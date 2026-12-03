@@ -967,8 +967,87 @@ REAL_HOTELS = {
     'venice': [
         {"name": "Hotel Danieli Venice", "address": "Riva degli Schiavoni, Castello, Venice, Italy", "rating": 4.9, "badge": "👑 14th-Century Doge Palace Hotel", "is_prestigious": True},
         {"name": "The Gritti Palace, Venice", "address": "Campo Santa Maria del Giglio, Grand Canal, Venice", "rating": 4.9}
+    ],
+    'jodhpur': [
+        {"name": "Umaid Bhawan Palace, Jodhpur", "address": "Circuit House Road, Cantt Area, Jodhpur, Rajasthan", "rating": 4.9, "badge": "👑 Royal Sandstone Palace Residence", "is_prestigious": True}
+    ],
+    'mussoorie': [
+        {"name": "Welcomhotel The Savoy Mussoorie", "address": "Library Bazar, Gandhi Chowk, Mussoorie, Uttarakhand", "rating": 4.8, "badge": "👑 Historic Gothic Hill Station Estate", "is_prestigious": True}
+    ],
+    'nainital': [
+        {"name": "The Naini Retreat, Nainital", "address": "Ayarpatta Slopes, Mallital, Nainital, Uttarakhand", "rating": 4.7, "badge": "👑 Heritage Maharaja Residence Overlooking Naini Lake", "is_prestigious": True}
+    ],
+    'gulmarg': [
+        {"name": "The Khyber Himalayan Resort & Spa", "address": "Hotel Hilltop Road, Gulmarg, Jammu & Kashmir", "rating": 4.9, "badge": "👑 Pine Valley & Affarwat Peak Luxury Resort", "is_prestigious": True}
+    ],
+    'srinagar': [
+        {"name": "The LaLiT Grand Palace Srinagar", "address": "Gupkar Road, Near Dal Lake, Srinagar, Jammu & Kashmir", "rating": 4.8, "badge": "👑 Historic Royal Palace & Chinar Gardens", "is_prestigious": True}
+    ],
+    'lonavala': [
+        {"name": "Della Resorts Lonavala", "address": "Kunegaon, Lonavala, Maharashtra", "rating": 4.7, "badge": "👑 Luxury Courtyard & Sahyadri Valley Resort", "is_prestigious": True}
+    ],
+    'mahabaleshwar': [
+        {"name": "Le Meridien Mahabaleshwar Resort & Spa", "address": "211/212 Medha Road, Mahabaleshwar, Maharashtra", "rating": 4.8, "badge": "👑 Rainforest & Valley Sanctuary", "is_prestigious": True}
+    ],
+    'puducherry': [
+        {"name": "The Promenade Pondicherry", "address": "23 Goubert Avenue, White Town, Puducherry", "rating": 4.7, "badge": "👑 Seafront Boulevard French Quarter Stay", "is_prestigious": True}
+    ],
+    'puri': [
+        {"name": "Mayfair Heritage Puri", "address": "Chakra Tirtha Road, Puri, Odisha", "rating": 4.8, "badge": "👑 Iconic Coastal Heritage Beachfront Resort", "is_prestigious": True}
+    ],
+    'gokarna': [
+        {"name": "SwaSwara Gokarna - CGH Earth", "address": "Om Beach, Gokarna, Karnataka", "rating": 4.8, "badge": "👑 Hilltop Wellness Sanctuary Overlooking Om Beach", "is_prestigious": True}
+    ],
+    'chikmagalur': [
+        {"name": "The Serai Chikmagalur", "address": "Mugthihalli Post, K M Road, Chikmagalur, Karnataka", "rating": 4.8, "badge": "👑 Private Pool Villas in Coffee Estate", "is_prestigious": True}
+    ],
+    'kabini': [
+        {"name": "Evolve Back Kabini", "address": "Bheeramballi Village, H.D. Kote Taluk, Kabini, Karnataka", "rating": 4.9, "badge": "👑 Backwater Luxury Safari Resort", "is_prestigious": True}
+    ],
+    'warangal': [
+        {"name": "Haritha Grand Warangal (Kakatiya)", "address": "Nakkalagutta, Hanamkonda, Warangal, Telangana", "rating": 4.4, "badge": "⭐ Heritage City Central Stay"}
+    ],
+    'hanoi': [
+        {"name": "Sofitel Legend Metropole Hanoi", "address": "15 Ngo Quyen Street, Hoan Kiem, Hanoi, Vietnam", "rating": 4.9, "badge": "👑 Historic French Colonial Landmark", "is_prestigious": True}
+    ],
+    'nice': [
+        {"name": "Hotel Negresco Nice", "address": "37 Promenade des Anglais, Nice, France", "rating": 4.8, "badge": "👑 Belle Époque Pink-Dome Côte d'Azur Icon", "is_prestigious": True}
+    ],
+    'rome': [
+        {"name": "Hotel Hassler Roma", "address": "Piazza Trinità dei Monti, Spanish Steps, Rome, Italy", "rating": 4.9, "badge": "👑 Skyline Terrace Above Spanish Steps", "is_prestigious": True}
+    ],
+    'barcelona': [
+        {"name": "Hotel Arts Barcelona", "address": "Carrer de la Marina 19-21, Vila Olímpica, Barcelona, Spain", "rating": 4.8, "badge": "👑 Iconic Beachfront Skyline Hotel", "is_prestigious": True}
+    ],
+    'athens': [
+        {"name": "Hotel Grande Bretagne, Athens", "address": "1 Vasileos Georgiou A, Syntagma Square, Athens, Greece", "rating": 4.9, "badge": "👑 1874 Neoclassical Palace Facing Acropolis", "is_prestigious": True}
+    ],
+    'swiss alps': [
+        {"name": "Badrutt's Palace Hotel, St. Moritz", "address": "Via Serlas 27, St. Moritz, Swiss Alps, Switzerland", "rating": 4.9, "badge": "👑 Legendary Alpine Grand Palace", "is_prestigious": True}
+    ],
+    'cape town': [
+        {"name": "One&Only Cape Town", "address": "Dock Road, V&A Waterfront, Cape Town, South Africa", "rating": 4.9, "badge": "👑 Waterfront Table Mountain View Suites", "is_prestigious": True}
+    ],
+    'cairo': [
+        {"name": "Marriott Mena House, Cairo", "address": "6 Pyramids Road, Giza, Cairo, Egypt", "rating": 4.9, "badge": "👑 Historic Palace Direct Pyramids Views", "is_prestigious": True}
+    ],
+    'las vegas': [
+        {"name": "Bellagio Las Vegas", "address": "3600 S Las Vegas Blvd, Las Vegas, Nevada, USA", "rating": 4.8, "badge": "👑 Iconic Fountains & Lake Resort", "is_prestigious": True}
+    ],
+    'los angeles': [
+        {"name": "The Beverly Hills Hotel", "address": "9641 Sunset Blvd, Beverly Hills, Los Angeles, USA", "rating": 4.9, "badge": "👑 Iconic Sunset Boulevard Pink Palace", "is_prestigious": True}
+    ],
+    'rio de janeiro': [
+        {"name": "Belmond Copacabana Palace", "address": "Avenida Atlântica 1702, Copacabana, Rio de Janeiro, Brazil", "rating": 4.9, "badge": "👑 Art-Deco Copacabana Beachfront Icon", "is_prestigious": True}
+    ],
+    'cancun': [
+        {"name": "Nizuc Resort & Spa Cancun", "address": "Blvd. Kukulcan Km 21.2, Punta Nizuc, Cancun, Mexico", "rating": 4.8, "badge": "👑 Secluded Mayan Coast Oceanfront Retreat", "is_prestigious": True}
     ]
 }
+
+REAL_HOTELS['pondicherry'] = REAL_HOTELS['puducherry']
+REAL_HOTELS['khandala'] = REAL_HOTELS['lonavala']
+REAL_HOTELS['bandipur'] = REAL_HOTELS['kabini']
 
 REAL_HOTELS['trivandrum'] = REAL_HOTELS['thiruvananthapuram']
 REAL_HOTELS['cochin'] = REAL_HOTELS['kochi']

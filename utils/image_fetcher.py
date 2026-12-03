@@ -419,6 +419,82 @@ EXACT_VERIFIED_PHOTOS = {
     ],
     "gritti palace": [
         "https://travelport.leonardocontentcloud.com/imageRepo/6/0/102/195/539/vcegl-exterior-8521-hor-clsc_S.jpg"
+    ],
+    "umaid bhawan palace": [
+        "https://upload.wikimedia.org/wikipedia/commons/2/23/%22Umaid_Bhawan_Palace%2C_jodhpur%28_Far_View%29.jpg"
+    ],
+    "bellagio las vegas": [
+        "https://upload.wikimedia.org/wikipedia/commons/2/2a/Bellagio_Las_Vegas.jpg",
+        "https://upload.wikimedia.org/wikipedia/commons/e/ec/Bellagio_Fountain.jpg"
+    ],
+    "beverly hills hotel": [
+        "https://upload.wikimedia.org/wikipedia/commons/4/42/A_glimpse_of_the_Beverly_Hills_Hotel%2C_Beverly_Hills%2C_California_%2815485394351%29.jpg"
+    ],
+    "copacabana palace": [
+        "https://upload.wikimedia.org/wikipedia/commons/4/43/Belmond_Copacabana_Palace_entrance_at_night%2C_Rio_de_Janeiro%2C_Brazil.jpg"
+    ],
+    "savoy mussoorie": [
+        "https://www.itchotels.com/content/dam/itchotels/in/umbrella/welcomHotel/hotels/welcomhotelthesavoy-mussoorie/gallery/overview/thumbnails/exterior-welcomhotel-the-savoy.png"
+    ],
+    "naini retreat": [
+        "https://r2imghtlak.mmtcdn.com/r2-mmt-htl-image/htl-imgs/200701242047358470-770c8d7cbc7811e6b7db02755708f0b3.jpg"
+    ],
+    "khyber himalayan resort": [
+        "https://r1imghtlak.mmtcdn.com/9c8efff4-80f4-4d51-92cd-130beb8016b1.jpg"
+    ],
+    "lalit grand palace": [
+        "https://www.thelalit.com/wp-content/uploads/2022/05/srinagar1.jpg"
+    ],
+    "della resorts": [
+        "https://r1imghtlak.mmtcdn.com/d0cb647aae6f11e797a60a209fbd0127.jpg"
+    ],
+    "le meridien mahabaleshwar": [
+        "https://cache.marriott.com/content/dam/marriott-renditions/PNQDM/pnqdm-entrance-4326-hor-wide.jpg"
+    ],
+    "the promenade": [
+        "https://images.prismic.io/sarovar/PrucRwrfkrfg8AmK_promenade2.webp"
+    ],
+    "mayfair heritage puri": [
+        "https://assets.simplotel.com/simplotel/image/upload/x_0,y_157,w_3000,h_1688,r_0,c_crop/q_80,w_900,dpr_1,f_auto,fl_progressive,c_limit/mayfair-heritage-puri/grand-entrance.jpg"
+    ],
+    "swaswara gokarna": [
+        "https://upload.wikimedia.org/wikipedia/commons/2/2e/SwaSwara_Gokarna_image.jpg"
+    ],
+    "serai chikmagalur": [
+        "https://assets.simplotel.com/simplotel/image/upload/x_52,y_0,w_666,h_500,r_0,c_crop/q_90,fl_progressive/w_500,f_auto,c_fit/the-serai-chikmagalur/the-residence-facade"
+    ],
+    "evolve back kabini": [
+        "https://assets.simplotel.com/simplotel/image/upload/w_5000,h_2812/x_0,y_0,w_5000,h_2812,r_0,c_crop/q_95,w_900,dpr_1,f_auto,fl_progressive,c_limit/evolve-back-kabini/kabini-reservoir-island-landscape"
+    ],
+    "haritha grand warangal": [
+        "https://rukmini-ct.flixcart.com/w_2048,f_auto,q_auto/ct-hotel-images/places/hotels/cms/4285/4285502/images/image_4285502_1c0baa5f-115d-4064-abcc-52a4e38f7e76.jpeg"
+    ],
+    "sofitel legend metropole hanoi": [
+        "https://historic.cdn.tambourine.com/sofitel-legend-metropole-hanoi/media/heritage-wing-facade-1-resized-6ab6d2658b1b1.jpg"
+    ],
+    "hotel negresco": [
+        "https://mozcp.lenegresco.com/wp-content/uploads/2026/03/Le-Negresco_%C2%A9Gregoire_Gardette-768x1037.jpg"
+    ],
+    "hotel hassler": [
+        "https://www.hotelhasslerroma.com/wp-content/uploads/2026/06/PROFILE-PHOTO.webp"
+    ],
+    "nizuc resort": [
+        "https://www.nizuc.com/wp-content/uploads/2015/06/homepage-background1.jpg"
+    ],
+    "hotel arts barcelona": [
+        "https://marriott.scene7.com/is/image/marriotts7prod/arts-hotel-010:Wide-Hor?wid=1200&fit=constrain"
+    ],
+    "hotel grande bretagne": [
+        "https://marriott.scene7.com/is/image/marriotts7prod/lc-athlc-hotel-building-exte-23349-39245:Wide-Hor?wid=1200&fit=constrain"
+    ],
+    "badrutt's palace": [
+        "https://badruttspalace.com/media/kgiduadc/badrutts-palace-gallery-building-architecture-001-s.jpg?format=webp&v=1dc2d3096e655b0"
+    ],
+    "one&only cape town": [
+        "https://dam.kerzner.com/i/kerzner/OO_CapeTown_Accommodation_MarinaMountainKing_Bedroom_Wide_MountainView_212-072"
+    ],
+    "marriott mena house": [
+        "https://marriott.scene7.com/is/image/marriotts7prod/caimn-grounds-0019:Wide-Hor?wid=1200&fit=constrain"
     ]
 }
 
@@ -472,7 +548,8 @@ BAD_MEDIA_TERMS = [
     'speech', 'meeting', 'g-20', 'summit', 'cesar_ritz', 'c%c3%a9sar', 'oval_crop',
     '1897', '1913', 'header.jpg', 'lay_out_plan', 'biodiverstiy', 'hospital',
     'sidney_', 'floor_plan', 'plaque', '1885_', 'ad_harpers', 'la_d%c3%a9fense',
-    'brics', 'bust_of_', 'zoological', 'vuda', 'passiflora', 'neophron', 'rakhi_flower'
+    'brics', 'bust_of_', 'zoological', 'vuda', 'passiflora', 'neophron', 'rakhi_flower',
+    'rahasyam', 'postcard', 'nby_', '18th-century', '17th-century', 'film_poster'
 ]
 
 CITY_TOKENS = {
@@ -640,6 +717,59 @@ def _fetch_wikipedia_exact(search_q, subject_q, limit, is_hotel_query=False):
     return out
 
 
+def _fetch_wikidata_p18(search_q, subject_q, limit, is_hotel_query=False):
+    """Queries Wikidata entities for a matching landmark/hotel and resolves its P18 Wikimedia Commons photo."""
+    out = []
+    hdr = {'User-Agent': 'TripTics/1.0 (https://github.com/chowdary-yashwanth18/TripTics; travel@triptics.org)'}
+    try:
+        wd_url = f"https://www.wikidata.org/w/api.php?action=wbsearchentities&search={urllib.parse.quote(search_q)}&language=en&format=json&limit=4"
+        with urllib.request.urlopen(urllib.request.Request(wd_url, headers=hdr), timeout=4) as resp:
+            search_data = json.loads(resp.read().decode())
+        cand_ids = []
+        for item in search_data.get('search', []):
+            eid = item.get('id', '')
+            label = item.get('label', '')
+            desc = (item.get('description') or '').lower()
+            if not eid or not label:
+                continue
+            if any(b in desc for b in ['disambiguation', 'film', 'song', 'album', 'novel', 'species', 'taxon', 'athlete', 'politician', 'actor', 'municipality']):
+                continue
+            if is_hotel_query and desc and not any(hk in desc for hk in ['hotel', 'resort', 'palace', 'inn', 'hospitality', 'building', 'ryokan', 'castle', 'casino']):
+                continue
+            if _score_media_match(subject_q, f"{label} {desc}", is_hotel_query=is_hotel_query) >= 3:
+                cand_ids.append(eid)
+        if not cand_ids:
+            return out
+
+        ent_url = f"https://www.wikidata.org/w/api.php?action=wbgetentities&ids={urllib.parse.quote('|'.join(cand_ids[:2]))}&props=claims&format=json"
+        with urllib.request.urlopen(urllib.request.Request(ent_url, headers=hdr), timeout=4) as resp2:
+            ent_data = json.loads(resp2.read().decode())
+        filenames = []
+        for eid in cand_ids[:2]:
+            p18 = ent_data.get('entities', {}).get(eid, {}).get('claims', {}).get('P18', [])
+            for claim in p18[:2]:
+                val = claim.get('mainsnak', {}).get('datavalue', {}).get('value')
+                if isinstance(val, str) and not any(b in val.lower() for b in BAD_MEDIA_TERMS):
+                    filenames.append(f"File:{val}")
+        if not filenames:
+            return out
+
+        ci_url = f"https://commons.wikimedia.org/w/api.php?action=query&titles={urllib.parse.quote('|'.join(filenames[:limit]))}&prop=imageinfo&iiprop=url|mime&format=json"
+        with urllib.request.urlopen(urllib.request.Request(ci_url, headers=hdr), timeout=4) as resp3:
+            ci_data = json.loads(resp3.read().decode())
+        for pinfo in ci_data.get('query', {}).get('pages', {}).values():
+            ii = pinfo.get('imageinfo', [])
+            if ii and ii[0].get('mime') in ['image/jpeg', 'image/jpg', 'image/png', 'image/webp']:
+                u = ii[0].get('url', '')
+                if _is_valid_image_url(u) and not any(b in u.lower() for b in BAD_MEDIA_TERMS) and u not in out:
+                    out.append(u)
+                    if len(out) >= limit:
+                        return out
+    except Exception:
+        pass
+    return out
+
+
 def fetch_image_meta(query, limit=3):
     """
     Returns exact verified photographs with provenance metadata:
@@ -699,7 +829,7 @@ def fetch_image_meta(query, limit=3):
         except Exception:
             pass
 
-    # 3. For hotels, search Wikimedia Commons first by core name; for landmarks, check Wikipedia lead article first
+    # 3. For hotels, search Wikimedia Commons first by core name; for landmarks, check Wikipedia lead article first, then Wikidata P18
     clean_full = re.sub(r'[(),]+', ' ', raw_q).strip()
     if is_hotel:
         urls = _fetch_commons_ranked(core_q, core_q, limit, is_hotel_query=True)
@@ -707,6 +837,8 @@ def fetch_image_meta(query, limit=3):
             urls = _fetch_commons_ranked(clean_full, core_q, limit, is_hotel_query=True)
         if not urls:
             urls = _fetch_wikipedia_exact(core_q, core_q, limit, is_hotel_query=True)
+        if not urls:
+            urls = _fetch_wikidata_p18(core_q, core_q, limit, is_hotel_query=True)
     else:
         urls = _fetch_wikipedia_exact(clean_full, core_q, limit, is_hotel_query=False)
         if len(urls) < limit:
@@ -716,6 +848,10 @@ def fetch_image_meta(query, limit=3):
                     urls.append(u)
         if not urls and core_q != clean_full:
             urls = _fetch_wikipedia_exact(core_q, core_q, limit, is_hotel_query=False) or _fetch_commons_ranked(core_q, core_q, limit, is_hotel_query=False)
+        if not urls:
+            urls = _fetch_wikidata_p18(core_q, core_q, limit, is_hotel_query=False) or (
+                _fetch_wikidata_p18(clean_full, core_q, limit, is_hotel_query=False) if core_q != clean_full else []
+            )
 
     if urls:
         is_exact = True
