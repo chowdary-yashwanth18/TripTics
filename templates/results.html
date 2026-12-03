@@ -138,206 +138,47 @@
                             <!-- TAB 2: Categorized Visiting Spots -->
                             <div class="tab-pane fade" id="tab-spots-{{ dest_id }}" role="tabpanel">
                                 <div class="accordion accordion-flush" id="spotsAccordion-{{ dest_id }}">
-                                    <!-- Temples -->
-                                    {% if guide.tourist_spots.temples %}
-                                    <div class="accordion-item border rounded-2 mb-1">
-                                        <h2 class="accordion-header">
-                                            <button class="accordion-button collapsed py-2 px-3 fw-bold small text-warning" type="button" data-bs-toggle="collapse" data-bs-target="#collapseTemples-{{ dest_id }}">
-                                                🛕 Temples & Sacred Shrines ({{ guide.tourist_spots.temples|length }})
-                                            </button>
-                                        </h2>
-                                        <div id="collapseTemples-{{ dest_id }}" class="accordion-collapse collapse" data-bs-parent="#spotsAccordion-{{ dest_id }}">
-                                            <div class="accordion-body p-2" style="font-size: 0.72rem;">
-                                                {% for item in guide.tourist_spots.temples %}
-                                                <div class="mb-2 pb-1 border-bottom">
-                                                    <div class="fw-bold text-dark">{{ item.name }}</div>
-                                                    <div class="text-muted small"><i class="bi bi-geo-alt-fill text-danger"></i> {{ item.landmark }}</div>
-                                                    <div class="text-secondary">{{ item.desc }}</div>
-                                                    {% if item.timing %}<div class="text-success small fw-medium"><i class="bi bi-clock-fill"></i> {{ item.timing }}</div>{% endif %}
+                                    {% set spot_categories = [
+                                        ('temples', 'collapseTemples', '🛕 Temples & Sacred Shrines', 'text-warning'),
+                                        ('heritage_monuments', 'collapseHeritage', '🏛️ Heritage Monuments & Historic Forts', 'text-dark'),
+                                        ('hills_viewpoints', 'collapseHills', '🌄 Hill Stations & Scenic Viewpoints', 'text-primary'),
+                                        ('beaches_lakes', 'collapseBeaches', '🏖️ Beaches, Backwaters & Lakes', 'text-info'),
+                                        ('waterfalls', 'collapseFalls', '🌊 Waterfalls & Cascades', 'text-info'),
+                                        ('parks_botanical', 'collapseParks', '🌳 Botanical Gardens & Parks', 'text-success'),
+                                        ('zoo_wildlife', 'collapseZoo', '🦁 Zoo & Wildlife Sanctuaries', 'text-danger'),
+                                        ('shopping_malls', 'collapseMalls', '🛍️ Shopping Malls & Bazaars', 'text-secondary'),
+                                        ('fun_zones_waterparks', 'collapseFuns', '🎢 Fun Zones & Waterparks', 'text-dark')
+                                    ] %}
+                                    {% for cat_key, collapse_prefix, cat_label, text_cls in spot_categories %}
+                                        {% set cat_items = guide.tourist_spots[cat_key] if guide.tourist_spots and cat_key in guide.tourist_spots else [] %}
+                                        {% if cat_items %}
+                                        <div class="accordion-item border rounded-2 mb-1">
+                                            <h2 class="accordion-header">
+                                                <button class="accordion-button collapsed py-2 px-3 fw-bold small {{ text_cls }}" type="button" data-bs-toggle="collapse" data-bs-target="#{{ collapse_prefix }}-{{ dest_id }}">
+                                                    {{ cat_label }} ({{ cat_items|length }})
+                                                </button>
+                                            </h2>
+                                            <div id="{{ collapse_prefix }}-{{ dest_id }}" class="accordion-collapse collapse" data-bs-parent="#spotsAccordion-{{ dest_id }}">
+                                                <div class="accordion-body p-2" style="font-size: 0.72rem;">
+                                                    {% for item in cat_items %}
+                                                    <div class="mb-2 pb-2 border-bottom">
+                                                        <div class="d-flex justify-content-between align-items-start gap-2">
+                                                            <div class="fw-bold text-dark">{{ item.name }}</div>
+                                                            <button type="button" class="btn btn-xs btn-outline-primary rounded-pill py-0 px-2 flex-shrink-0" style="font-size: 0.64rem;" data-bs-toggle="modal" data-bs-target="#imageModal" data-place="{{ item.name }}" data-state="{{ rec.Destination }} {{ rec.State }}">
+                                                                📷 Photos
+                                                            </button>
+                                                        </div>
+                                                        <div class="text-muted small"><i class="bi bi-geo-alt-fill text-danger"></i> {{ item.landmark }}</div>
+                                                        <div class="text-secondary">{{ item.desc }}</div>
+                                                        {% if item.timing %}<div class="text-success small fw-medium"><i class="bi bi-clock-fill"></i> {{ item.timing }}</div>{% endif %}
+                                                        {% if item.highlight %}<div class="text-primary small fw-medium"><i class="bi bi-star-fill text-warning"></i> {{ item.highlight }}</div>{% endif %}
+                                                    </div>
+                                                    {% endfor %}
                                                 </div>
-                                                {% endfor %}
                                             </div>
                                         </div>
-                                    </div>
-                                    {% endif %}
-
-                                    <!-- Heritage Monuments & Historic Forts -->
-                                    {% if guide.tourist_spots.heritage_monuments %}
-                                    <div class="accordion-item border rounded-2 mb-1">
-                                        <h2 class="accordion-header">
-                                            <button class="accordion-button collapsed py-2 px-3 fw-bold small text-dark" type="button" data-bs-toggle="collapse" data-bs-target="#collapseHeritage-{{ dest_id }}">
-                                                🏛️ Heritage Monuments & Historic Forts ({{ guide.tourist_spots.heritage_monuments|length }})
-                                            </button>
-                                        </h2>
-                                        <div id="collapseHeritage-{{ dest_id }}" class="accordion-collapse collapse" data-bs-parent="#spotsAccordion-{{ dest_id }}">
-                                            <div class="accordion-body p-2" style="font-size: 0.72rem;">
-                                                {% for item in guide.tourist_spots.heritage_monuments %}
-                                                <div class="mb-2 pb-1 border-bottom">
-                                                    <div class="fw-bold text-dark">{{ item.name }}</div>
-                                                    <div class="text-muted small"><i class="bi bi-geo-alt-fill text-danger"></i> {{ item.landmark }}</div>
-                                                    <div class="text-secondary">{{ item.desc }}</div>
-                                                    {% if item.highlight %}<div class="text-primary small fw-medium"><i class="bi bi-star-fill text-warning"></i> {{ item.highlight }}</div>{% endif %}
-                                                </div>
-                                                {% endfor %}
-                                            </div>
-                                        </div>
-                                    </div>
-                                    {% endif %}
-
-                                    <!-- Hills & Viewpoints -->
-                                    {% if guide.tourist_spots.hills_viewpoints %}
-                                    <div class="accordion-item border rounded-2 mb-1">
-                                        <h2 class="accordion-header">
-                                            <button class="accordion-button collapsed py-2 px-3 fw-bold small text-primary" type="button" data-bs-toggle="collapse" data-bs-target="#collapseHills-{{ dest_id }}">
-                                                🌄 Hill Stations & Scenic Viewpoints ({{ guide.tourist_spots.hills_viewpoints|length }})
-                                            </button>
-                                        </h2>
-                                        <div id="collapseHills-{{ dest_id }}" class="accordion-collapse collapse" data-bs-parent="#spotsAccordion-{{ dest_id }}">
-                                            <div class="accordion-body p-2" style="font-size: 0.72rem;">
-                                                {% for item in guide.tourist_spots.hills_viewpoints %}
-                                                <div class="mb-2 pb-1 border-bottom">
-                                                    <div class="fw-bold text-dark">{{ item.name }}</div>
-                                                    <div class="text-muted small"><i class="bi bi-geo-alt-fill text-danger"></i> {{ item.landmark }}</div>
-                                                    <div class="text-secondary">{{ item.desc }}</div>
-                                                </div>
-                                                {% endfor %}
-                                            </div>
-                                        </div>
-                                    </div>
-                                    {% endif %}
-
-                                    <!-- Beaches, Backwaters & Lakes -->
-                                    {% if guide.tourist_spots.beaches_lakes %}
-                                    <div class="accordion-item border rounded-2 mb-1">
-                                        <h2 class="accordion-header">
-                                            <button class="accordion-button collapsed py-2 px-3 fw-bold small text-info" type="button" data-bs-toggle="collapse" data-bs-target="#collapseBeaches-{{ dest_id }}">
-                                                🏖️ Beaches, Backwaters &amp; Lakes ({{ guide.tourist_spots.beaches_lakes|length }})
-                                            </button>
-                                        </h2>
-                                        <div id="collapseBeaches-{{ dest_id }}" class="accordion-collapse collapse" data-bs-parent="#spotsAccordion-{{ dest_id }}">
-                                            <div class="accordion-body p-2" style="font-size: 0.72rem;">
-                                                {% for item in guide.tourist_spots.beaches_lakes %}
-                                                <div class="mb-2 pb-1 border-bottom">
-                                                    <div class="fw-bold text-dark">{{ item.name }}</div>
-                                                    <div class="text-muted small"><i class="bi bi-geo-alt-fill text-danger"></i> {{ item.landmark }}</div>
-                                                    <div class="text-secondary">{{ item.desc }}</div>
-                                                    {% if item.highlight %}<div class="text-primary small fw-medium"><i class="bi bi-star-fill text-warning"></i> {{ item.highlight }}</div>{% endif %}
-                                                </div>
-                                                {% endfor %}
-                                            </div>
-                                        </div>
-                                    </div>
-                                    {% endif %}
-
-                                    <!-- Waterfalls -->
-                                    {% if guide.tourist_spots.waterfalls %}
-                                    <div class="accordion-item border rounded-2 mb-1">
-                                        <h2 class="accordion-header">
-                                            <button class="accordion-button collapsed py-2 px-3 fw-bold small text-info" type="button" data-bs-toggle="collapse" data-bs-target="#collapseFalls-{{ dest_id }}">
-                                                🌊 Waterfalls & Cascades ({{ guide.tourist_spots.waterfalls|length }})
-                                            </button>
-                                        </h2>
-                                        <div id="collapseFalls-{{ dest_id }}" class="accordion-collapse collapse" data-bs-parent="#spotsAccordion-{{ dest_id }}">
-                                            <div class="accordion-body p-2" style="font-size: 0.72rem;">
-                                                {% for item in guide.tourist_spots.waterfalls %}
-                                                <div class="mb-2 pb-1 border-bottom">
-                                                    <div class="fw-bold text-dark">{{ item.name }}</div>
-                                                    <div class="text-muted small"><i class="bi bi-geo-alt-fill text-danger"></i> {{ item.landmark }}</div>
-                                                    <div class="text-secondary">{{ item.desc }}</div>
-                                                </div>
-                                                {% endfor %}
-                                            </div>
-                                        </div>
-                                    </div>
-                                    {% endif %}
-
-                                    <!-- Parks & Botanical -->
-                                    {% if guide.tourist_spots.parks_botanical %}
-                                    <div class="accordion-item border rounded-2 mb-1">
-                                        <h2 class="accordion-header">
-                                            <button class="accordion-button collapsed py-2 px-3 fw-bold small text-success" type="button" data-bs-toggle="collapse" data-bs-target="#collapseParks-{{ dest_id }}">
-                                                🌳 Botanical Gardens & Parks ({{ guide.tourist_spots.parks_botanical|length }})
-                                            </button>
-                                        </h2>
-                                        <div id="collapseParks-{{ dest_id }}" class="accordion-collapse collapse" data-bs-parent="#spotsAccordion-{{ dest_id }}">
-                                            <div class="accordion-body p-2" style="font-size: 0.72rem;">
-                                                {% for item in guide.tourist_spots.parks_botanical %}
-                                                <div class="mb-2 pb-1 border-bottom">
-                                                    <div class="fw-bold text-dark">{{ item.name }}</div>
-                                                    <div class="text-muted small"><i class="bi bi-geo-alt-fill text-danger"></i> {{ item.landmark }}</div>
-                                                    <div class="text-secondary">{{ item.desc }}</div>
-                                                </div>
-                                                {% endfor %}
-                                            </div>
-                                        </div>
-                                    </div>
-                                    {% endif %}
-
-                                    <!-- Zoo & Wildlife -->
-                                    {% if guide.tourist_spots.zoo_wildlife %}
-                                    <div class="accordion-item border rounded-2 mb-1">
-                                        <h2 class="accordion-header">
-                                            <button class="accordion-button collapsed py-2 px-3 fw-bold small text-danger" type="button" data-bs-toggle="collapse" data-bs-target="#collapseZoo-{{ dest_id }}">
-                                                🦁 Zoo & Wildlife Sanctuaries ({{ guide.tourist_spots.zoo_wildlife|length }})
-                                            </button>
-                                        </h2>
-                                        <div id="collapseZoo-{{ dest_id }}" class="accordion-collapse collapse" data-bs-parent="#spotsAccordion-{{ dest_id }}">
-                                            <div class="accordion-body p-2" style="font-size: 0.72rem;">
-                                                {% for item in guide.tourist_spots.zoo_wildlife %}
-                                                <div class="mb-2 pb-1 border-bottom">
-                                                    <div class="fw-bold text-dark">{{ item.name }}</div>
-                                                    <div class="text-muted small"><i class="bi bi-geo-alt-fill text-danger"></i> {{ item.landmark }}</div>
-                                                    <div class="text-secondary">{{ item.desc }}</div>
-                                                </div>
-                                                {% endfor %}
-                                            </div>
-                                        </div>
-                                    </div>
-                                    {% endif %}
-
-                                    <!-- Shopping Malls -->
-                                    {% if guide.tourist_spots.shopping_malls %}
-                                    <div class="accordion-item border rounded-2 mb-1">
-                                        <h2 class="accordion-header">
-                                            <button class="accordion-button collapsed py-2 px-3 fw-bold small text-secondary" type="button" data-bs-toggle="collapse" data-bs-target="#collapseMalls-{{ dest_id }}">
-                                                🛍️ Shopping Malls & Bazaars ({{ guide.tourist_spots.shopping_malls|length }})
-                                            </button>
-                                        </h2>
-                                        <div id="collapseMalls-{{ dest_id }}" class="accordion-collapse collapse" data-bs-parent="#spotsAccordion-{{ dest_id }}">
-                                            <div class="accordion-body p-2" style="font-size: 0.72rem;">
-                                                {% for item in guide.tourist_spots.shopping_malls %}
-                                                <div class="mb-2 pb-1 border-bottom">
-                                                    <div class="fw-bold text-dark">{{ item.name }}</div>
-                                                    <div class="text-muted small"><i class="bi bi-geo-alt-fill text-danger"></i> {{ item.landmark }}</div>
-                                                    <div class="text-secondary">{{ item.desc }}</div>
-                                                </div>
-                                                {% endfor %}
-                                            </div>
-                                        </div>
-                                    </div>
-                                    {% endif %}
-
-                                    <!-- Fun Zones -->
-                                    {% if guide.tourist_spots.fun_zones_waterparks %}
-                                    <div class="accordion-item border rounded-2 mb-1">
-                                        <h2 class="accordion-header">
-                                            <button class="accordion-button collapsed py-2 px-3 fw-bold small text-dark" type="button" data-bs-toggle="collapse" data-bs-target="#collapseFuns-{{ dest_id }}">
-                                                🎢 Fun Zones & Waterparks ({{ guide.tourist_spots.fun_zones_waterparks|length }})
-                                            </button>
-                                        </h2>
-                                        <div id="collapseFuns-{{ dest_id }}" class="accordion-collapse collapse" data-bs-parent="#spotsAccordion-{{ dest_id }}">
-                                            <div class="accordion-body p-2" style="font-size: 0.72rem;">
-                                                {% for item in guide.tourist_spots.fun_zones_waterparks %}
-                                                <div class="mb-2 pb-1 border-bottom">
-                                                    <div class="fw-bold text-dark">{{ item.name }}</div>
-                                                    <div class="text-muted small"><i class="bi bi-geo-alt-fill text-danger"></i> {{ item.landmark }}</div>
-                                                    <div class="text-secondary">{{ item.desc }}</div>
-                                                </div>
-                                                {% endfor %}
-                                            </div>
-                                        </div>
-                                    </div>
-                                    {% endif %}
+                                        {% endif %}
+                                    {% endfor %}
                                 </div>
                             </div>
 
@@ -346,28 +187,38 @@
                                 <div class="d-flex flex-column gap-2" style="font-size: 0.72rem;">
                                     {% for stay in guide.stays %}
                                     <div class="p-2 bg-light rounded-3 border">
-                                        <div class="d-flex justify-content-between align-items-center mb-1">
-                                            <span class="fw-bold text-dark">🏨 {{ stay.name }}</span>
-                                            <span class="badge bg-warning text-dark font-semibold py-0 px-2" style="font-size: 0.65rem;">
-                                                ⭐ {{ stay.rating }}
-                                            </span>
+                                        <div class="d-flex gap-2 align-items-start mb-1">
+                                            <img src="{{ stay.outer_image_url }}" alt="{{ stay.name }}" class="rounded-2 flex-shrink-0 border shadow-2xs" style="width: 60px; height: 60px; object-fit: cover; cursor: pointer;" data-bs-toggle="modal" data-bs-target="#imageModal" data-place="{{ stay.name }}" data-state="{{ rec.Destination }} {{ rec.State }}" data-fallback-imgs="{{ stay.outer_image_url }},{{ stay.inner_image_url }}" onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=400&q=80';">
+                                            <div class="flex-grow-1 min-w-0">
+                                                <div class="d-flex justify-content-between align-items-center mb-1">
+                                                    <span class="fw-bold text-dark text-truncate" style="max-width: 72%;">🏨 {{ stay.name }}</span>
+                                                    <span class="badge bg-warning text-dark font-semibold py-0 px-2" style="font-size: 0.65rem;">
+                                                        ⭐ {{ stay.rating }}
+                                                    </span>
+                                                </div>
+                                                {% if stay.badge %}
+                                                <div class="mb-1">
+                                                    <span class="badge bg-primary-subtle text-primary border border-primary-subtle font-semibold py-0 px-2" style="font-size: 0.62rem;">
+                                                        {{ stay.badge }}
+                                                    </span>
+                                                </div>
+                                                {% endif %}
+                                                <div class="text-muted small"><i class="bi bi-geo-alt-fill text-danger"></i> {{ stay.address }}</div>
+                                            </div>
                                         </div>
-                                        {% if stay.badge %}
-                                        <div class="mb-1">
-                                            <span class="badge bg-primary-subtle text-primary border border-primary-subtle font-semibold py-0 px-2" style="font-size: 0.62rem;">
-                                                {{ stay.badge }}
-                                            </span>
-                                        </div>
-                                        {% endif %}
-                                        <div class="text-muted small mb-1"><i class="bi bi-geo-alt-fill text-danger"></i> {{ stay.address }}</div>
-                                        <div class="d-flex justify-content-between align-items-center mt-1 pt-1 border-top" style="font-size: 0.7rem;">
+                                        <div class="d-flex justify-content-between align-items-center mt-1 pt-1 border-top gap-1" style="font-size: 0.7rem;">
                                             <a href="tel:{{ stay.phone }}" class="text-decoration-none text-primary fw-semibold">
                                                 <i class="bi bi-telephone-fill me-1"></i> {{ stay.phone }}
                                             </a>
-                                            <a href="{{ stay.primary_app.url if stay.primary_app else ('https://www.makemytrip.com/hotels/' ~ (rec.Destination|urlencode) ~ '-hotels.html') }}" target="_blank" class="btn btn-sm btn-primary rounded-pill py-0 px-2 shadow-xs d-inline-flex align-items-center gap-1" style="font-size: 0.66rem;">
-                                                <span>Book Official</span>
-                                                <i class="bi bi-box-arrow-up-right" style="font-size: 0.58rem;"></i>
-                                            </a>
+                                            <div class="d-flex align-items-center gap-1">
+                                                <button type="button" class="btn btn-xs btn-outline-secondary rounded-pill py-0 px-2" style="font-size: 0.64rem;" data-bs-toggle="modal" data-bs-target="#imageModal" data-place="{{ stay.name }}" data-state="{{ rec.Destination }} {{ rec.State }}" data-fallback-imgs="{{ stay.outer_image_url }},{{ stay.inner_image_url }}">
+                                                    📷 Photos
+                                                </button>
+                                                <a href="{{ stay.primary_app.url if stay.primary_app else ('https://www.makemytrip.com/hotels/' ~ (rec.Destination|urlencode) ~ '-hotels.html') }}" target="_blank" class="btn btn-sm btn-primary rounded-pill py-0 px-2 shadow-xs d-inline-flex align-items-center gap-1" style="font-size: 0.66rem;">
+                                                    <span>Book Official</span>
+                                                    <i class="bi bi-box-arrow-up-right" style="font-size: 0.58rem;"></i>
+                                                </a>
+                                            </div>
                                         </div>
                                     </div>
                                     {% endfor %}
@@ -521,32 +372,43 @@
                 <div class="d-flex flex-column gap-2 mt-2">
                     {% for stay in local_stays[:4] %}
                     <div class="p-2 bg-white rounded-3 border shadow-xs d-flex flex-column gap-1">
-                        <div class="d-flex justify-content-between align-items-center">
-                            <span class="fw-bold text-dark small text-truncate" style="max-width: 68%;">🏨 {{ stay.name }}</span>
-                            <span class="badge bg-warning text-dark font-semibold py-0 px-2" style="font-size: 0.68rem;">
-                                <i class="bi bi-star-fill text-dark me-1"></i> {{ stay.rating }}
-                            </span>
+                        <div class="d-flex gap-2 align-items-start">
+                            <img src="{{ stay.outer_image_url }}" alt="{{ stay.name }}" class="rounded-3 flex-shrink-0 border shadow-2xs" style="width: 64px; height: 64px; object-fit: cover; cursor: pointer;" data-bs-toggle="modal" data-bs-target="#imageModal" data-place="{{ stay.name }}" data-state="{{ rec.Destination }} {{ rec.State }}" data-fallback-imgs="{{ stay.outer_image_url }},{{ stay.inner_image_url }}" onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=400&q=80';">
+                            <div class="flex-grow-1 min-w-0">
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <span class="fw-bold text-dark small text-truncate" style="max-width: 72%;">🏨 {{ stay.name }}</span>
+                                    <span class="badge bg-warning text-dark font-semibold py-0 px-2" style="font-size: 0.68rem;">
+                                        <i class="bi bi-star-fill text-dark me-1"></i> {{ stay.rating }}
+                                    </span>
+                                </div>
+                                {% if stay.badge %}
+                                <div class="mt-1">
+                                    <span class="badge bg-primary-subtle text-primary border border-primary-subtle font-semibold py-0 px-2" style="font-size: 0.64rem;">
+                                        {{ stay.badge }}
+                                    </span>
+                                </div>
+                                {% endif %}
+                                <div class="text-muted text-truncate mt-1" style="font-size: 0.68rem;"><i class="bi bi-geo-alt-fill text-danger"></i> {{ stay.address }}</div>
+                            </div>
                         </div>
-                        {% if stay.badge %}
-                        <div>
-                            <span class="badge bg-primary-subtle text-primary border border-primary-subtle font-semibold py-0 px-2" style="font-size: 0.64rem;">
-                                {{ stay.badge }}
-                            </span>
-                        </div>
-                        {% endif %}
-                        <div class="d-flex flex-wrap gap-1">
+                        <div class="d-flex flex-wrap gap-1 mt-1">
                             {% for fac in stay.facilities[:3] %}
                             <span class="badge bg-light text-secondary border font-normal py-0 px-1" style="font-size: 0.62rem;"><i class="bi {{ fac.icon }}"></i> {{ fac.name }}</span>
                             {% endfor %}
                         </div>
-                        <div class="d-flex justify-content-between align-items-center mt-1 pt-1 border-top" style="font-size: 0.7rem;">
+                        <div class="d-flex justify-content-between align-items-center mt-1 pt-1 border-top gap-1" style="font-size: 0.7rem;">
                             <a href="tel:{{ stay.phone }}" class="text-decoration-none text-primary fw-semibold" title="Click to call reception">
                                 <i class="bi bi-telephone-fill me-1"></i> {{ stay.phone }}
                             </a>
-                            <a href="{{ stay.primary_app.url if stay.primary_app else ('https://www.makemytrip.com/hotels/' ~ (rec.Destination|urlencode) ~ '-hotels.html') }}" target="_blank" class="btn btn-sm btn-primary rounded-pill py-0 px-2 shadow-xs d-inline-flex align-items-center gap-1" style="font-size: 0.66rem;">
-                                <span>Book on {{ stay.primary_app.app_name.split(' ')[0] if stay.primary_app else 'Official Site' }}</span>
-                                <i class="bi bi-box-arrow-up-right" style="font-size: 0.58rem;"></i>
-                            </a>
+                            <div class="d-flex align-items-center gap-1">
+                                <button type="button" class="btn btn-xs btn-outline-secondary rounded-pill py-0 px-2" style="font-size: 0.64rem;" data-bs-toggle="modal" data-bs-target="#imageModal" data-place="{{ stay.name }}" data-state="{{ rec.Destination }} {{ rec.State }}" data-fallback-imgs="{{ stay.outer_image_url }},{{ stay.inner_image_url }}">
+                                    📷 Photos
+                                </button>
+                                <a href="{{ stay.primary_app.url if stay.primary_app else ('https://www.makemytrip.com/hotels/' ~ (rec.Destination|urlencode) ~ '-hotels.html') }}" target="_blank" class="btn btn-sm btn-primary rounded-pill py-0 px-2 shadow-xs d-inline-flex align-items-center gap-1" style="font-size: 0.66rem;">
+                                    <span>Book on {{ stay.primary_app.app_name.split(' ')[0] if stay.primary_app else 'Official Site' }}</span>
+                                    <i class="bi bi-box-arrow-up-right" style="font-size: 0.58rem;"></i>
+                                </a>
+                            </div>
                         </div>
                     </div>
                     {% endfor %}
@@ -1517,7 +1379,9 @@ document.addEventListener('DOMContentLoaded', function() {
         imageModal.addEventListener('show.bs.modal', function (event) {
             var button = event.relatedTarget
             var place = button.getAttribute('data-place');
-            var state = button.getAttribute('data-state');
+            var state = button.getAttribute('data-state') || '';
+            var fallbackRaw = button.getAttribute('data-fallback-imgs') || '';
+            var fallbackImgs = fallbackRaw ? fallbackRaw.split(',').map(s => s.trim()).filter(Boolean) : [];
             var modalTitle = imageModal.querySelector('#modalTitle')
             var carousel = imageModal.querySelector('#modalCarousel')
             var carouselInner = imageModal.querySelector('#carouselInner')
@@ -1542,14 +1406,24 @@ document.addEventListener('DOMContentLoaded', function() {
                 carousel.style.opacity = '1';
             }
 
-            // 1. Search Google Images via our backend API for the exact place photograph
+            // 1. Search real photos via backend API (Google Places / Wikipedia / Wikimedia Commons)
             var fetchUrl = '/api/image?q=' + encodeURIComponent(place + ' ' + state);
             
             fetch(fetchUrl)
                 .then(response => response.json())
                 .then(data => {
+                    var merged = [];
                     if (data.urls && data.urls.length > 0) {
-                        buildCarousel(data.urls);
+                        data.urls.forEach(u => {
+                            if (u && merged.indexOf(u) === -1) merged.push(u);
+                        });
+                    }
+                    // For stays/hotels, also include curated Exterior & Room Interior photos if available
+                    fallbackImgs.forEach(u => {
+                        if (u && merged.indexOf(u) === -1) merged.push(u);
+                    });
+                    if (merged.length > 0) {
+                        buildCarousel(merged);
                         return;
                     }
                     // 2. Fallback: Search for the State/Country landscape if specific place fails
@@ -1563,9 +1437,12 @@ document.addEventListener('DOMContentLoaded', function() {
                     });
                 })
                 .catch(error => {
-                    console.log("Google image fetch failed for", place, error);
-                    // Absolute worst case fallback
-                    buildCarousel(['https://images.unsplash.com/photo-1476514525535-07fb3b4ae5f1?auto=format&fit=crop&w=1000&q=80']);
+                    console.log("Image fetch fallback for", place, error);
+                    if (fallbackImgs.length > 0) {
+                        buildCarousel(fallbackImgs);
+                    } else {
+                        buildCarousel(['https://images.unsplash.com/photo-1476514525535-07fb3b4ae5f1?auto=format&fit=crop&w=1000&q=80']);
+                    }
                 });
         })
     }

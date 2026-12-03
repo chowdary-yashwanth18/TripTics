@@ -119,12 +119,13 @@ HOTEL_IMAGE_SETS = {
             "https://images.unsplash.com/photo-1611892440504-42a792e24d32?auto=format&fit=crop&w=800&q=80"   # Spacious family suite
         ]
     },
-    # ── Lakeside & Backwaters (Alleppey, Kumarakom, Lake Pichola Udaipur, Venice)
+    # ── Lakeside & Backwaters (Alleppey, Kumarakom, Kollam, Udaipur, Venice)
     "lakeside": {
         "exteriors": [
+            "https://images.unsplash.com/photo-1602216056096-3b40cc0c9944?auto=format&fit=crop&w=800&q=80",  # Kerala emerald backwaters resort & houseboat
+            "https://images.unsplash.com/photo-1593693397690-362cb9666fc2?auto=format&fit=crop&w=800&q=80",  # Serenity lagoon waterfront stay
             "https://images.unsplash.com/photo-1540555700478-4be289fbecef?auto=format&fit=crop&w=800&q=80",  # Lakeside luxury resort & pool
             "https://images.unsplash.com/photo-1520250497591-112f2f40a3f4?auto=format&fit=crop&w=800&q=80",  # Waterfront deck resort
-            "https://images.unsplash.com/photo-1571003123894-1f0594d2b5d9?auto=format&fit=crop&w=800&q=80",  # Water-edge resort
             "https://images.unsplash.com/photo-1582719508461-905c673771fd?auto=format&fit=crop&w=800&q=80"   # Serene lagoon stay
         ],
         "interiors": [
@@ -816,8 +817,124 @@ REAL_HOTELS = {
             "outer_img": "https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&w=800&q=80",
             "inner_img": "https://images.unsplash.com/photo-1590490360182-c33d57733427?auto=format&fit=crop&w=800&q=80"
         }
+    ],
+
+    # ── KERALA CURATED STAYS & RESORTS ────────────────────────────────────────
+    'alleppey': [
+        {"name": "Punnamada Resort Alleppey", "address": "Punnamada, Alappuzha Backwaters, Kerala", "rating": 4.7, "badge": "⭐ Iconic Backwater Heritage Resort", "outer_img": "https://images.unsplash.com/photo-1602216056096-3b40cc0c9944?auto=format&fit=crop&w=800&q=80", "inner_img": "https://images.unsplash.com/photo-1618773928121-c32242e63f39?auto=format&fit=crop&w=800&q=80"},
+        {"name": "Marari Beach Resort - CGH Earth", "address": "Mararikulam North, Alappuzha, Kerala", "rating": 4.8, "badge": "👑 Eco-Luxury Beachfront Cottages", "is_prestigious": True, "outer_img": "https://images.unsplash.com/photo-1571003123894-1f0594d2b5d9?auto=format&fit=crop&w=800&q=80", "inner_img": "https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?auto=format&fit=crop&w=800&q=80"},
+        {"name": "Sterling Lake Palace Alleppey", "address": "Thirumala Ward, Chungam, Alappuzha, Kerala", "rating": 4.6, "outer_img": "https://images.unsplash.com/photo-1593693397690-362cb9666fc2?auto=format&fit=crop&w=800&q=80", "inner_img": "https://images.unsplash.com/photo-1590490360182-c33d57733427?auto=format&fit=crop&w=800&q=80"},
+        {"name": "Ramada by Wyndham Alleppey", "address": "Nehru Trophy Finishing Point, Alappuzha, Kerala", "rating": 4.5, "outer_img": "https://images.unsplash.com/photo-1540555700478-4be289fbecef?auto=format&fit=crop&w=800&q=80", "inner_img": "https://images.unsplash.com/photo-1611892440504-42a792e24d32?auto=format&fit=crop&w=800&q=80"}
+    ],
+    'kochi': [
+        {"name": "Taj Malabar Resort & Spa, Cochin", "address": "Willingdon Island, Kochi, Kerala", "rating": 4.9, "badge": "👑 5-Star Harbour Heritage Landmark", "is_prestigious": True, "outer_img": "https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=800&q=80", "inner_img": "https://images.unsplash.com/photo-1618773928121-c32242e63f39?auto=format&fit=crop&w=800&q=80"},
+        {"name": "Brunton Boatyard - CGH Earth", "address": "Calvetty Road, Fort Kochi, Kerala", "rating": 4.8, "badge": "⭐ Historic Seafront Mansion", "is_prestigious": True, "outer_img": "https://images.unsplash.com/photo-1582719508461-905c673771fd?auto=format&fit=crop&w=800&q=80", "inner_img": "https://images.unsplash.com/photo-1590073844006-33379778ae09?auto=format&fit=crop&w=800&q=80"},
+        {"name": "Grand Hyatt Kochi Bolgatty", "address": "Bolgatty Island, Mulavukad, Kochi, Kerala", "rating": 4.8, "badge": "⭐ Waterfront Backwater Luxury", "outer_img": "https://images.unsplash.com/photo-1520250497591-112f2f40a3f4?auto=format&fit=crop&w=800&q=80", "inner_img": "https://images.unsplash.com/photo-1631049307264-da0ec9d70304?auto=format&fit=crop&w=800&q=80"},
+        {"name": "Forte Kochi Heritage Boutique", "address": "Princess Street, Fort Kochi, Kerala", "rating": 4.7, "outer_img": "https://images.unsplash.com/photo-1564501049412-61c2a3083791?auto=format&fit=crop&w=800&q=80", "inner_img": "https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?auto=format&fit=crop&w=800&q=80"}
+    ],
+    'wayanad': [
+        {"name": "Vythiri Resort Wayanad", "address": "Lakkidi P.O., Vythiri, Wayanad, Kerala", "rating": 4.8, "badge": "👑 Canopy Rainforest Eco-Resort", "is_prestigious": True, "outer_img": "https://images.unsplash.com/photo-1596394516093-501ba68a0ba6?auto=format&fit=crop&w=800&q=80", "inner_img": "https://images.unsplash.com/photo-1618773928121-c32242e63f39?auto=format&fit=crop&w=800&q=80"},
+        {"name": "Banasura Hill Resort", "address": "Vellamunda, Wayanad, Kerala", "rating": 4.7, "badge": "⭐ Earth-Architecture Eco Stay", "outer_img": "https://images.unsplash.com/photo-1587061949409-02df41d5e562?auto=format&fit=crop&w=800&q=80", "inner_img": "https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?auto=format&fit=crop&w=800&q=80"},
+        {"name": "Taj Wayanad Resort & Spa", "address": "Manjoora East, Banasura Sagar Dam Road, Wayanad", "rating": 4.9, "badge": "⭐ Scenic Dam & Hill View", "outer_img": "https://images.unsplash.com/photo-1544735716-392fe2489ffa?auto=format&fit=crop&w=800&q=80", "inner_img": "https://images.unsplash.com/photo-1590490360182-c33d57733427?auto=format&fit=crop&w=800&q=80"},
+        {"name": "Sharoy Resort Banasura Sagar", "address": "Manjoora, Banasura Sagar, Wayanad, Kerala", "rating": 4.6, "outer_img": "https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=800&q=80", "inner_img": "https://images.unsplash.com/photo-1611892440504-42a792e24d32?auto=format&fit=crop&w=800&q=80"}
+    ],
+    'thekkady': [
+        {"name": "Spice Village Thekkady - CGH Earth", "address": "Kumily-Munnar Road, Thekkady, Kerala", "rating": 4.8, "badge": "👑 Eco-Luxury Spice Plantation Stay", "is_prestigious": True, "outer_img": "https://images.unsplash.com/photo-1596394516093-501ba68a0ba6?auto=format&fit=crop&w=800&q=80", "inner_img": "https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?auto=format&fit=crop&w=800&q=80"},
+        {"name": "Cardamom County by Xandari", "address": "Periyar Tiger Reserve Road, Thekkady, Kerala", "rating": 4.6, "outer_img": "https://images.unsplash.com/photo-1510798831971-661eb04b3739?auto=format&fit=crop&w=800&q=80", "inner_img": "https://images.unsplash.com/photo-1590490360182-c33d57733427?auto=format&fit=crop&w=800&q=80"},
+        {"name": "Niraamaya Retreats Cardamom Club", "address": "Spring Valley, Kumily, Thekkady, Kerala", "rating": 4.7, "outer_img": "https://images.unsplash.com/photo-1587061949409-02df41d5e562?auto=format&fit=crop&w=800&q=80", "inner_img": "https://images.unsplash.com/photo-1618773928121-c32242e63f39?auto=format&fit=crop&w=800&q=80"}
+    ],
+    'kovalam': [
+        {"name": "The Leela Kovalam, A Raviz Hotel", "address": "Beach Road, Kovalam, Thiruvananthapuram, Kerala", "rating": 4.9, "badge": "👑 Iconic Clifftop Arabian Sea Resort", "is_prestigious": True, "outer_img": "https://images.unsplash.com/photo-1571003123894-1f0594d2b5d9?auto=format&fit=crop&w=800&q=80", "inner_img": "https://images.unsplash.com/photo-1618773928121-c32242e63f39?auto=format&fit=crop&w=800&q=80"},
+        {"name": "Taj Green Cove Resort & Spa Kovalam", "address": "G.V. Raja Vattapara Road, Kovalam, Kerala", "rating": 4.8, "badge": "⭐ Lagoon & Sea-Facing Villas", "outer_img": "https://images.unsplash.com/photo-1540555700478-4be289fbecef?auto=format&fit=crop&w=800&q=80", "inner_img": "https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?auto=format&fit=crop&w=800&q=80"},
+        {"name": "Uday Samudra Leisure Beach Hotel", "address": "GV Raja Road, Samudra Beach, Kovalam, Kerala", "rating": 4.5, "outer_img": "https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=800&q=80", "inner_img": "https://images.unsplash.com/photo-1631049307264-da0ec9d70304?auto=format&fit=crop&w=800&q=80"}
+    ],
+    'varkala': [
+        {"name": "Gateway Varkala - IHCL SeleQtions", "address": "Janardhanapuram, Near Papanasam Beach, Varkala, Kerala", "rating": 4.7, "badge": "👑 Cliffside Heritage Resort", "is_prestigious": True, "outer_img": "https://images.unsplash.com/photo-1582719508461-905c673771fd?auto=format&fit=crop&w=800&q=80", "inner_img": "https://images.unsplash.com/photo-1590490360182-c33d57733427?auto=format&fit=crop&w=800&q=80"},
+        {"name": "Elixir Cliff Beach Resort & Spa", "address": "South Cliff, Varkala, Kerala", "rating": 4.6, "outer_img": "https://images.unsplash.com/photo-1520250497591-112f2f40a3f4?auto=format&fit=crop&w=800&q=80", "inner_img": "https://images.unsplash.com/photo-1611892440504-42a792e24d32?auto=format&fit=crop&w=800&q=80"},
+        {"name": "Maadathil Cottages Varkala", "address": "Odayam Beach Road, North Cliff, Varkala, Kerala", "rating": 4.6, "outer_img": "https://images.unsplash.com/photo-1571003123894-1f0594d2b5d9?auto=format&fit=crop&w=800&q=80", "inner_img": "https://images.unsplash.com/photo-1631049307264-da0ec9d70304?auto=format&fit=crop&w=800&q=80"}
+    ],
+    'kumarakom': [
+        {"name": "Kumarakom Lake Resort", "address": "Kumarakom North P.O., Kottayam, Kerala", "rating": 4.9, "badge": "👑 World-Renowned Vembanad Heritage Resort", "is_prestigious": True, "outer_img": "https://images.unsplash.com/photo-1602216056096-3b40cc0c9944?auto=format&fit=crop&w=800&q=80", "inner_img": "https://images.unsplash.com/photo-1618773928121-c32242e63f39?auto=format&fit=crop&w=800&q=80"},
+        {"name": "Taj Kumarakom Resort & Spa", "address": "1/404, Kavanattinkara, Kumarakom, Kerala", "rating": 4.8, "badge": "⭐ Colonial Bungalow & Lagoon", "outer_img": "https://images.unsplash.com/photo-1593693397690-362cb9666fc2?auto=format&fit=crop&w=800&q=80", "inner_img": "https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?auto=format&fit=crop&w=800&q=80"},
+        {"name": "Coconut Lagoon - CGH Earth", "address": "Kavanattinkara, Kumarakom, Kottayam, Kerala", "rating": 4.8, "outer_img": "https://images.unsplash.com/photo-1540555700478-4be289fbecef?auto=format&fit=crop&w=800&q=80", "inner_img": "https://images.unsplash.com/photo-1590490360182-c33d57733427?auto=format&fit=crop&w=800&q=80"}
+    ],
+    'thiruvananthapuram': [
+        {"name": "Vivanta Thiruvananthapuram", "address": "CV Raman Pillai Road, Thycaud, Thiruvananthapuram, Kerala", "rating": 4.7, "badge": "👑 Iconic Capital City Hotel", "is_prestigious": True, "outer_img": "https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=800&q=80", "inner_img": "https://images.unsplash.com/photo-1618773928121-c32242e63f39?auto=format&fit=crop&w=800&q=80"},
+        {"name": "Hyatt Regency Trivandrum", "address": "CV Raman Pillai Road, Vazhuthacaud, Thiruvananthapuram", "rating": 4.8, "outer_img": "https://images.unsplash.com/photo-1549294413-26f195200c16?auto=format&fit=crop&w=800&q=80", "inner_img": "https://images.unsplash.com/photo-1590490360182-c33d57733427?auto=format&fit=crop&w=800&q=80"},
+        {"name": "Hilton Garden Inn Trivandrum", "address": "Punnen Road, Statue Junction, Thiruvananthapuram", "rating": 4.6, "outer_img": "https://images.unsplash.com/photo-1445019980597-93fa8acb246c?auto=format&fit=crop&w=800&q=80", "inner_img": "https://images.unsplash.com/photo-1631049307264-da0ec9d70304?auto=format&fit=crop&w=800&q=80"}
+    ],
+    'kollam': [
+        {"name": "The Raviz Ashtamudi Resort", "address": "Mathilil P.O., Kadavoor, Kollam, Kerala", "rating": 4.8, "badge": "👑 Luxury Ashtamudi Backwater Resort", "is_prestigious": True, "outer_img": "https://images.unsplash.com/photo-1602216056096-3b40cc0c9944?auto=format&fit=crop&w=800&q=80", "inner_img": "https://images.unsplash.com/photo-1618773928121-c32242e63f39?auto=format&fit=crop&w=800&q=80"},
+        {"name": "The Quilon Beach Hotel", "address": "Pallithottam, Beach Road, Kollam, Kerala", "rating": 4.6, "badge": "⭐ 5-Star Coastal Seafront Stay", "outer_img": "https://images.unsplash.com/photo-1571003123894-1f0594d2b5d9?auto=format&fit=crop&w=800&q=80", "inner_img": "https://images.unsplash.com/photo-1590490360182-c33d57733427?auto=format&fit=crop&w=800&q=80"},
+        {"name": "Fragrant Nature Backwater Resort", "address": "Mala Lake Road, Paravur, Kollam, Kerala", "rating": 4.7, "outer_img": "https://images.unsplash.com/photo-1593693397690-362cb9666fc2?auto=format&fit=crop&w=800&q=80", "inner_img": "https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?auto=format&fit=crop&w=800&q=80"}
+    ],
+    'bekal': [
+        {"name": "Taj Bekal Resort & Spa", "address": "Kappil Beach, Bekal, Kasaragod, Kerala", "rating": 4.9, "badge": "👑 Iconic Ketuvallam-Inspired Beach Resort", "is_prestigious": True, "outer_img": "https://images.unsplash.com/photo-1540555700478-4be289fbecef?auto=format&fit=crop&w=800&q=80", "inner_img": "https://images.unsplash.com/photo-1618773928121-c32242e63f39?auto=format&fit=crop&w=800&q=80"},
+        {"name": "The Lalit Resort & Spa Bekal", "address": "Bevoor Udma, Kasaragod, Kerala", "rating": 4.7, "outer_img": "https://images.unsplash.com/photo-1582719508461-905c673771fd?auto=format&fit=crop&w=800&q=80", "inner_img": "https://images.unsplash.com/photo-1590490360182-c33d57733427?auto=format&fit=crop&w=800&q=80"}
+    ],
+    'vagamon': [
+        {"name": "Vagamon Hideout Misty Mountain Resort", "address": "Pullikkanam Road, Vagamon, Idukki, Kerala", "rating": 4.6, "outer_img": "https://images.unsplash.com/photo-1544735716-392fe2489ffa?auto=format&fit=crop&w=800&q=80", "inner_img": "https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?auto=format&fit=crop&w=800&q=80"},
+        {"name": "Chillax Vagamon Resort", "address": "Karikkadu View Point Road, Vagamon, Kerala", "rating": 4.5, "outer_img": "https://images.unsplash.com/photo-1587061949409-02df41d5e562?auto=format&fit=crop&w=800&q=80", "inner_img": "https://images.unsplash.com/photo-1590490360182-c33d57733427?auto=format&fit=crop&w=800&q=80"},
+        {"name": "Vanilla County Heritage Plantation Stay", "address": "Mavady, Vagamon Foothills, Kerala", "rating": 4.7, "outer_img": "https://images.unsplash.com/photo-1510798831971-661eb04b3739?auto=format&fit=crop&w=800&q=80", "inner_img": "https://images.unsplash.com/photo-1611892440504-42a792e24d32?auto=format&fit=crop&w=800&q=80"}
+    ],
+    'thrissur': [
+        {"name": "Hyatt Regency Thrissur", "address": "Civil Lines Road, Puzhakkal, Thrissur, Kerala", "rating": 4.8, "badge": "⭐ 5-Star Cultural Capital Stay", "outer_img": "https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=800&q=80", "inner_img": "https://images.unsplash.com/photo-1618773928121-c32242e63f39?auto=format&fit=crop&w=800&q=80"},
+        {"name": "Joys Palace Thrissur", "address": "T.B. Road, Near Swaraj Round, Thrissur, Kerala", "rating": 4.5, "outer_img": "https://images.unsplash.com/photo-1549294413-26f195200c16?auto=format&fit=crop&w=800&q=80", "inner_img": "https://images.unsplash.com/photo-1590490360182-c33d57733427?auto=format&fit=crop&w=800&q=80"}
+    ],
+    'kozhikode': [
+        {"name": "The Raviz Kadavu Kozhikode", "address": "NH-17 Calicut Bypass, Azhinjilam, Kozhikode, Kerala", "rating": 4.7, "badge": "⭐ Riverfront Heritage Resort", "outer_img": "https://images.unsplash.com/photo-1520250497591-112f2f40a3f4?auto=format&fit=crop&w=800&q=80", "inner_img": "https://images.unsplash.com/photo-1618773928121-c32242e63f39?auto=format&fit=crop&w=800&q=80"},
+        {"name": "The Gateway Hotel Beach Road Calicut", "address": "PT Usha Road, Kozhikode, Kerala", "rating": 4.6, "outer_img": "https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=800&q=80", "inner_img": "https://images.unsplash.com/photo-1590490360182-c33d57733427?auto=format&fit=crop&w=800&q=80"}
+    ],
+    'guruvayur': [
+        {"name": "Sterling Guruvayur", "address": "Near East Nada, Guruvayur, Thrissur, Kerala", "rating": 4.6, "outer_img": "https://images.unsplash.com/photo-1568495248636-6432b97bd949?auto=format&fit=crop&w=800&q=80", "inner_img": "https://images.unsplash.com/photo-1631049307264-da0ec9d70304?auto=format&fit=crop&w=800&q=80"},
+        {"name": "Krishna Inn Guruvayur", "address": "East Nada, 200m from Sree Krishna Temple, Guruvayur", "rating": 4.5, "outer_img": "https://images.unsplash.com/photo-1549294413-26f195200c16?auto=format&fit=crop&w=800&q=80", "inner_img": "https://images.unsplash.com/photo-1598928506311-c55ded91a20c?auto=format&fit=crop&w=800&q=80"}
+    ],
+    'athirappilly': [
+        {"name": "Niraamaya Retreats Samroha Athirappilly", "address": "Opposite Athirappilly Waterfalls, Thrissur, Kerala", "rating": 4.8, "badge": "👑 Waterfall-Facing Luxury Villas", "is_prestigious": True, "outer_img": "https://images.unsplash.com/photo-1596394516093-501ba68a0ba6?auto=format&fit=crop&w=800&q=80", "inner_img": "https://images.unsplash.com/photo-1618773928121-c32242e63f39?auto=format&fit=crop&w=800&q=80"},
+        {"name": "Rainforest Resort Athirappilly", "address": "Kannamkuzhy, Near Athirappilly Falls, Kerala", "rating": 4.7, "outer_img": "https://images.unsplash.com/photo-1587061949409-02df41d5e562?auto=format&fit=crop&w=800&q=80", "inner_img": "https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?auto=format&fit=crop&w=800&q=80"}
+    ],
+    'kannur': [
+        {"name": "Mascot Beach Resort Kannur", "address": "Near Baby Beach, Burnassery, Kannur, Kerala", "rating": 4.6, "outer_img": "https://images.unsplash.com/photo-1571003123894-1f0594d2b5d9?auto=format&fit=crop&w=800&q=80", "inner_img": "https://images.unsplash.com/photo-1590490360182-c33d57733427?auto=format&fit=crop&w=800&q=80"},
+        {"name": "State Beach Retreat Kannur", "address": "Payyambalam Beach Road, Kannur, Kerala", "rating": 4.5, "outer_img": "https://images.unsplash.com/photo-1520250497591-112f2f40a3f4?auto=format&fit=crop&w=800&q=80", "inner_img": "https://images.unsplash.com/photo-1611892440504-42a792e24d32?auto=format&fit=crop&w=800&q=80"}
+    ],
+
+    # ── OTHER MAJOR INDIAN HUBS (ENSURING EXACT NAMED STAYS) ───────────────────
+    'chennai': [
+        {"name": "ITC Grand Chola Chennai", "address": "Mount Road, Guindy, Chennai, Tamil Nadu", "rating": 4.9, "badge": "👑 Palatial 5-Star Luxury", "is_prestigious": True, "outer_img": "https://images.unsplash.com/photo-1564501049412-61c2a3083791?auto=format&fit=crop&w=800&q=80", "inner_img": "https://images.unsplash.com/photo-1618773928121-c32242e63f39?auto=format&fit=crop&w=800&q=80"},
+        {"name": "Taj Fisherman's Cove Resort & Spa", "address": "Covelong Beach, ECR, Chennai, Tamil Nadu", "rating": 4.8, "outer_img": "https://images.unsplash.com/photo-1571003123894-1f0594d2b5d9?auto=format&fit=crop&w=800&q=80", "inner_img": "https://images.unsplash.com/photo-1590490360182-c33d57733427?auto=format&fit=crop&w=800&q=80"},
+        {"name": "The Leela Palace Chennai", "address": "MRC Nagar, Adyar Seaface, Chennai", "rating": 4.9, "outer_img": "https://images.unsplash.com/photo-1582719508461-905c673771fd?auto=format&fit=crop&w=800&q=80", "inner_img": "https://images.unsplash.com/photo-1590073844006-33379778ae09?auto=format&fit=crop&w=800&q=80"}
+    ],
+    'mysore': [
+        {"name": "Lalitha Mahal Palace Hotel", "address": "Lalitha Mahal Nagar, Siddhartha Layout, Mysuru", "rating": 4.7, "badge": "👑 Royal Maharaja Heritage Palace", "is_prestigious": True, "outer_img": "https://images.unsplash.com/photo-1564501049412-61c2a3083791?auto=format&fit=crop&w=800&q=80", "inner_img": "https://images.unsplash.com/photo-1578683010236-d716f9a3f461?auto=format&fit=crop&w=800&q=80"},
+        {"name": "Radisson Blu Plaza Hotel Mysore", "address": "MG Road, Indiranagar, Mysuru, Karnataka", "rating": 4.7, "outer_img": "https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=800&q=80", "inner_img": "https://images.unsplash.com/photo-1618773928121-c32242e63f39?auto=format&fit=crop&w=800&q=80"}
+    ],
+    'agra': [
+        {"name": "The Oberoi Amarvilas Agra", "address": "Taj East Gate Road (600m from Taj Mahal), Agra", "rating": 4.9, "badge": "👑 Direct Taj Mahal View Suites", "is_prestigious": True, "outer_img": "https://images.unsplash.com/photo-1564501049412-61c2a3083791?auto=format&fit=crop&w=800&q=80", "inner_img": "https://images.unsplash.com/photo-1618773928121-c32242e63f39?auto=format&fit=crop&w=800&q=80"},
+        {"name": "ITC Mughal, A Luxury Collection Resort", "address": "Taj Ganj, Fatehabad Road, Agra", "rating": 4.7, "outer_img": "https://images.unsplash.com/photo-1585506942812-e72b29cef752?auto=format&fit=crop&w=800&q=80", "inner_img": "https://images.unsplash.com/photo-1590490360182-c33d57733427?auto=format&fit=crop&w=800&q=80"}
+    ],
+    'udaipur': [
+        {"name": "Taj Lake Palace Udaipur", "address": "Lake Pichola, Udaipur, Rajasthan", "rating": 4.9, "badge": "👑 Floating Marble Palace on Lake Pichola", "is_prestigious": True, "outer_img": "https://images.unsplash.com/photo-1564501049412-61c2a3083791?auto=format&fit=crop&w=800&q=80", "inner_img": "https://images.unsplash.com/photo-1578683010236-d716f9a3f461?auto=format&fit=crop&w=800&q=80"},
+        {"name": "The Oberoi Udaivilas", "address": "Haridasji Ki Magri, Pichola, Udaipur, Rajasthan", "rating": 4.9, "outer_img": "https://images.unsplash.com/photo-1585506942812-e72b29cef752?auto=format&fit=crop&w=800&q=80", "inner_img": "https://images.unsplash.com/photo-1618773928121-c32242e63f39?auto=format&fit=crop&w=800&q=80"}
+    ],
+    'varanasi': [
+        {"name": "Taj Ganges Varanasi", "address": "Nadesar Palace Grounds, Varanasi, Uttar Pradesh", "rating": 4.8, "badge": "👑 Heritage Palace Gardens", "is_prestigious": True, "outer_img": "https://images.unsplash.com/photo-1564501049412-61c2a3083791?auto=format&fit=crop&w=800&q=80", "inner_img": "https://images.unsplash.com/photo-1618773928121-c32242e63f39?auto=format&fit=crop&w=800&q=80"},
+        {"name": "BrijRama Palace - Heritage Hotel by the Ganges", "address": "Darbhanga Ghat, Dashashwamedh, Varanasi", "rating": 4.8, "outer_img": "https://images.unsplash.com/photo-1590073844006-33379778ae09?auto=format&fit=crop&w=800&q=80", "inner_img": "https://images.unsplash.com/photo-1590490360182-c33d57733427?auto=format&fit=crop&w=800&q=80"}
+    ],
+    'manali': [
+        {"name": "The Himalayan Resort & Spa Manali", "address": "Hadimba Road, Manali, Himachal Pradesh", "rating": 4.8, "badge": "👑 Gothic Castle Mountain Retreat", "is_prestigious": True, "outer_img": "https://images.unsplash.com/photo-1486870591958-9b9d0d1dda99?auto=format&fit=crop&w=800&q=80", "inner_img": "https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?auto=format&fit=crop&w=800&q=80"},
+        {"name": "Span Resort & Spa Manali", "address": "Kullu-Manali Highway, Beas Riverbank", "rating": 4.7, "outer_img": "https://images.unsplash.com/photo-1587061949409-02df41d5e562?auto=format&fit=crop&w=800&q=80", "inner_img": "https://images.unsplash.com/photo-1618773928121-c32242e63f39?auto=format&fit=crop&w=800&q=80"}
+    ],
+    'shimla': [
+        {"name": "Wildflower Hall, An Oberoi Resort", "address": "Chharabra, Shimla, Himachal Pradesh", "rating": 4.9, "badge": "👑 Pine Forest Himalayan Castle", "is_prestigious": True, "outer_img": "https://images.unsplash.com/photo-1486870591958-9b9d0d1dda99?auto=format&fit=crop&w=800&q=80", "inner_img": "https://images.unsplash.com/photo-1618773928121-c32242e63f39?auto=format&fit=crop&w=800&q=80"},
+        {"name": "The Oberoi Cecil Shimla", "address": "Chaura Maidan, Mall Road, Shimla", "rating": 4.8, "outer_img": "https://images.unsplash.com/photo-1564501049412-61c2a3083791?auto=format&fit=crop&w=800&q=80", "inner_img": "https://images.unsplash.com/photo-1590490360182-c33d57733427?auto=format&fit=crop&w=800&q=80"}
     ]
 }
+
+REAL_HOTELS['trivandrum'] = REAL_HOTELS['thiruvananthapuram']
+REAL_HOTELS['cochin'] = REAL_HOTELS['kochi']
+REAL_HOTELS['calicut'] = REAL_HOTELS['kozhikode']
+REAL_HOTELS['alappuzha'] = REAL_HOTELS['alleppey']
+REAL_HOTELS['mysuru'] = REAL_HOTELS['mysore']
 
 # Alias mappings for common search terms
 REAL_HOTELS['vizag'] = REAL_HOTELS['visakhapatnam']
@@ -890,7 +1007,7 @@ def get_hotel_category(location_str):
     # 1. Beach & Coastal
     if any(k in loc for k in [
         'beach', 'vizag', 'visakhapatnam', 'goa', 'baga', 'calangute', 'palolem',
-        'gokarna', 'kovalam', 'varkala', 'sea', 'coast', 'suryalanka', 'bheemili',
+        'gokarna', 'kovalam', 'varkala', 'marari', 'bekal', 'kannur', 'sea', 'coast', 'suryalanka', 'bheemili',
         'rushikonda', 'mangalore', 'udupi', 'murudeshwar', 'alibaug', 'tarkarli',
         'puri', 'konark', 'mahabalipuram', 'kanyakumari', 'phuket', 'bali', 'cancun',
         'nice', 'amalfi', 'ibiza', 'santorini', 'havelock', 'andaman'
@@ -899,7 +1016,7 @@ def get_hotel_category(location_str):
 
     # 2. Jungle, Deep Forest & Wildlife Nature Lodges
     if any(k in loc for k in [
-        'maredumilli', 'tyda', 'dandeli', 'kabini', 'bandipur', 'thekkady',
+        'maredumilli', 'tyda', 'dandeli', 'kabini', 'bandipur', 'thekkady', 'athirappilly',
         'silent valley', 'mudumalai', 'coringa', 'nallamala', 'kaziranga',
         'sundarbans', 'gir', 'serengeti', 'safari', 'wildlife', 'jungle'
     ]):
@@ -907,7 +1024,7 @@ def get_hotel_category(location_str):
 
     # 3. Hill Stations, Mountain Tea Plantations & Valleys
     if any(k in loc for k in [
-        'araku', 'ooty', 'kodaikanal', 'munnar', 'coorg', 'wayanad', 'chikmagalur',
+        'araku', 'ooty', 'kodaikanal', 'munnar', 'coorg', 'wayanad', 'vagamon', 'ponmudi', 'chikmagalur',
         'sakleshpur', 'lambasingi', 'horsley', 'lonavala', 'mahabaleshwar', 'khandala',
         'panchgani', 'matheran', 'shimla', 'manali', 'dharamshala', 'mussoorie',
         'nainital', 'srinagar', 'gulmarg', 'darjeeling', 'gangtok', 'shillong',
@@ -961,7 +1078,8 @@ def generate_hotels(location):
     Runs with 0ms network latency and guarantees 100% working, relevant image URLs.
     """
     loc_clean = location.strip().lower()
-    loc_title = location.strip().title()
+    loc_city = location.split(',')[0].strip()
+    loc_title = loc_city.title() if loc_city else location.strip().title()
 
     # Deterministic seeding per location for stable outputs across page refreshes
     hash_val = int(hashlib.md5(loc_clean.encode('utf-8')).hexdigest(), 16)
