@@ -119,6 +119,84 @@ EXACT_VERIFIED_PHOTOS = {
     ],
     "quilon beach hotel": [
         "https://upload.wikimedia.org/wikipedia/commons/4/4f/Distant_view_of_Quilon_Beach_Hotel%2C_Oct_2016.jpg"
+    ],
+    "radisson blu resort rushikonda": [
+        "https://media.radissonhotels.net/image/radisson-blu-resort-visakhapatnam/exterior/16256-126787-m29670317.jpg?impolicy=HomeHero",
+        "https://media.radissonhotels.net/image/radisson-blu-resort-visakhapatnam/guest-room/16256-126787-f72717231_3XL.jpg?impolicy=HomeHero"
+    ],
+    "the park visakhapatnam": [
+        "https://r2imghtlak.mmtcdn.com/r2-mmt-htl-image/htl-imgs/200701161024592063-523009c6213d11e4a520daf4768ad8d9.jpg?&output-quality=75&downsize=800:500"
+    ],
+    "gateway hotel beach road": [
+        "https://pix10.agoda.net/hotelImages/178021/980520/c4be80f291c8b4edbdf3a4d81db4b730.jpeg?ce=0&s=800x600"
+    ],
+    "bheemili resort": [
+        "https://r1imghtlak.mmtcdn.com/9948d358789011e7b580025f77df004f.jpg?&output-quality=75&downsize=800:500"
+    ],
+    "dolphin hotel": [
+        "https://upload.wikimedia.org/wikipedia/commons/1/17/Dolphin_Hotel_Visakhapatnam.jpg"
+    ],
+    "taj green cove": [
+        "https://ik.imgkit.net/3vlqs5axxjf/external/ik-seo/https://www.cfmedia.vfmleonardo.com/imageRepo/1/0/32/731/66/Facade_O/Taj-Green-Cove-Resort-and-Spa-Exterior.jpg"
+    ],
+    "taj bekal": [
+        "https://static.prod.r53.tablethotels.com/media/hotels/slideshow_images_staged/large/1068742.jpg"
+    ],
+    "taj wayanad": [
+        "https://www.tata.com/content/dam/tata/images/newsroom/business/mobile/taj_wayanad_banner_mobile_320x568.jpg"
+    ],
+    "marari beach resort": [
+        "https://www.cghearth.com/uploads/DestinationImages/20250714075129amdestimgcgh-marari-beach-pool-villa.png"
+    ],
+    "coconut lagoon": [
+        "https://www.cghearth.com/uploads/DestinationImages/20190828072807amdestimg1.jpg"
+    ],
+    "itc mughal": [
+        "https://marriott.scene7.com/is/image/marriotts7prod/agrlc-lobby-5739:Feature-Hor?wid=1200&fit=constrain",
+        "https://cache.marriott.com/content/dam/marriott-renditions/AGRLC/agrlc-king-mugalchamber-4039-hor-feat.jpg?output-quality=70&interpolation=progressive-bilinear&downsize=1200px:*"
+    ],
+    "savoy": [
+        "https://cf.bstatic.com/xdata/images/hotel/max1024x768/258836624.jpg?k=a5f3cee7ce5bc2a6fa89738fa13af83babfecead6669e1e288b5d49445581341&o="
+    ],
+    "savoy hotel": [
+        "https://upload.wikimedia.org/wikipedia/commons/b/b1/H%C3%B4tel_Savoy_The_Strand_Londres_-_edited.jpg"
+    ],
+    "the savoy hotel": [
+        "https://upload.wikimedia.org/wikipedia/commons/b/b1/H%C3%B4tel_Savoy_The_Strand_Londres_-_edited.jpg"
+    ],
+    "itc rajputana": [
+        "https://cache.marriott.com/content/dam/marriott-renditions/JAILC/jailc-exterior-6607-hor-wide.jpg?output-quality=70&interpolation=progressive-bilinear&downsize=1200px:*"
+    ],
+    "novotel hyderabad": [
+        "https://d2e5ushqwiltxm.cloudfront.net/wp-content/uploads/sites/120/2017/04/11083356/Novotel-Hyderabad-05-Cop-1500x400.jpg"
+    ],
+    "w goa": [
+        "https://cache.marriott.com/content/dam/marriott-renditions/GOIWH/goiwh-exterior-2324-hor-wide.jpg?output-quality=70&interpolation=progressive-bilinear&downsize=1200px:*"
+    ],
+    "taj exotica": [
+        "https://upload.wikimedia.org/wikipedia/commons/a/a2/Fountain_at_Taj_Exotica_Goa%2C_2010.JPG",
+        "https://upload.wikimedia.org/wikipedia/commons/c/ce/Illuminated_fountain%2C_Taj_Exotica_Goa_2010.JPG"
+    ],
+    "leela palace new delhi": [
+        "https://bharataggarwal.com/wp-content/uploads/2016/02/leela_delhi_chanakya_puri_hotel_Interior_exterior_architecture_hospitality_rooms_restaurant_spa_photography_bharat_aggarwal_-6-1024x683.jpg"
+    ],
+    "the ritz london": [
+        "https://upload.wikimedia.org/wikipedia/commons/0/01/Ritz_Hotel_London.jpg"
+    ],
+    "pullman paris tour eiffel": [
+        "https://upload.wikimedia.org/wikipedia/commons/f/f6/Pullman_Eiffel_Tower_Hotel_Paris_France_1.jpg",
+        "https://upload.wikimedia.org/wikipedia/commons/5/54/Pullman_Eiffel_Tower_Hotel_Paris_France_2.jpg"
+    ],
+    "marina bay sands": [
+        "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c7/Marina_Bay_Sands_%28I%29.jpg/3840px-Marina_Bay_Sands_%28I%29.jpg",
+        "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/16/Marina_Bay_Singapore-3499.jpg/3840px-Marina_Bay_Singapore-3499.jpg"
+    ],
+    "raffles hotel singapore": [
+        "https://upload.wikimedia.org/wikipedia/commons/a/ae/Al-fresco_area_of_Raffles_Hotel%2C_Singapore_2005.jpg"
+    ],
+    "hotel danieli": [
+        "https://upload.wikimedia.org/wikipedia/commons/5/51/Danieli_venice.JPG",
+        "https://upload.wikimedia.org/wikipedia/commons/3/34/Hotel_Danieli_%28Palazzo_Dandolo%29%2C_Venice_%2830642134650%29.jpg"
     ]
 }
 
@@ -144,8 +222,8 @@ THEME_FALLBACK_IMAGES = {
         "https://images.unsplash.com/photo-1599661046289-e31897846e41?auto=format&fit=crop&w=1200&q=80"
     ],
     "hill": [
-        "https://images.unsplash.com/photo-1544735716-392fe2489ffa?auto=format&fit=crop&w=1200&q=80",
-        "https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=1200&q=80"
+        "https://images.unsplash.com/photo-1587061949409-02df41d5e562?auto=format&fit=crop&w=1200&q=80",
+        "https://images.unsplash.com/photo-1510798831971-661eb04b3739?auto=format&fit=crop&w=1200&q=80"
     ],
     "wildlife": [
         "https://images.unsplash.com/photo-1516426122078-c23e76319801?auto=format&fit=crop&w=1200&q=80",
@@ -170,8 +248,16 @@ BAD_MEDIA_TERMS = [
     'banner_of', 'inquisition', 'oregon', 'portland', 'journalist', 'speaking',
     'conference', 'award', 'ceremony', 'minister', 'actor', 'actress', 'at_the_',
     'speech', 'meeting', 'g-20', 'summit', 'cesar_ritz', 'c%c3%a9sar', 'oval_crop',
-    '1897', '1913', 'header.jpg', 'lay_out_plan', 'biodiverstiy', 'hospital'
+    '1897', '1913', 'header.jpg', 'lay_out_plan', 'biodiverstiy', 'hospital',
+    'sidney_', 'floor_plan', 'plaque', '1885_', 'ad_harpers', 'la_d%c3%a9fense',
+    'brics', 'bust_of_', 'zoological', 'vuda', 'passiflora', 'neophron', 'rakhi_flower'
 ]
+
+CITY_TOKENS = {
+    'delhi', 'bengaluru', 'bangalore', 'chennai', 'mumbai', 'hyderabad',
+    'udaipur', 'jaipur', 'goa', 'visakhapatnam', 'paris', 'london', 'tokyo',
+    'kyoto', 'dubai', 'singapore', 'venice', 'agra', 'shimla', 'ooty', 'kochi'
+}
 
 STOP_SUBJECT_WORDS = {
     'the', 'hotel', 'resort', 'resorts', 'spa', 'and', 'by', 'at', 'in', 'of',
@@ -226,6 +312,19 @@ def _score_media_match(subject, cand_title, is_hotel_query=False):
             return -2
     elif len(distinctive) >= 2 and distinctive[0] not in t_low and distinctive[1] not in t_low:
         return -2
+    # Penalize images explicitly tagged with a DIFFERENT major city than requested
+    sub_low = subject.lower()
+    req_cities = {c for c in CITY_TOKENS if c in sub_low}
+    if req_cities:
+        cand_cities = {c for c in CITY_TOKENS if c in t_low}
+        # Normalize bangalore/bengaluru equivalence
+        if 'bangalore' in req_cities:
+            req_cities.add('bengaluru')
+        if 'bengaluru' in req_cities:
+            req_cities.add('bangalore')
+        if cand_cities and cand_cities.isdisjoint(req_cities):
+            return -5
+
     score = hits * 3
     if 'view_from' in t_low or 'view from' in t_low:
         score -= 2
@@ -336,10 +435,12 @@ def fetch_image_meta(query, limit=3):
         cached = _IMAGE_CACHE[cache_key]
         return {'urls': list(cached['urls']), 'is_exact': cached['is_exact'], 'source': cached['source']}
 
-    # 1. Exact curated property photo match (0ms, verified Wikimedia property photo)
+    # 1. Exact curated property photo match (0ms, verified property/Commons photo)
     for k in sorted(EXACT_VERIFIED_PHOTOS.keys(), key=len, reverse=True):
         if k in low_q:
-            res = {'urls': list(EXACT_VERIFIED_PHOTOS[k][:limit]), 'is_exact': True, 'source': 'Verified Wikimedia Commons'}
+            ex_urls = list(EXACT_VERIFIED_PHOTOS[k][:limit])
+            src_label = 'Verified Wikimedia Commons' if ex_urls and 'wikimedia.org' in ex_urls[0] else 'Verified Official Property Photo'
+            res = {'urls': ex_urls, 'is_exact': True, 'source': src_label}
             _IMAGE_CACHE[cache_key] = res
             return {'urls': list(res['urls']), 'is_exact': True, 'source': res['source']}
 

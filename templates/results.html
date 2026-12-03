@@ -188,7 +188,7 @@
                                     {% for stay in guide.stays %}
                                     <div class="p-2 bg-light rounded-3 border">
                                         <div class="d-flex gap-2 align-items-start mb-1">
-                                            <img src="{{ stay.outer_image_url }}" alt="{{ stay.name }}" class="rounded-2 flex-shrink-0 border shadow-2xs" style="width: 60px; height: 60px; object-fit: cover; cursor: pointer;" data-bs-toggle="modal" data-bs-target="#imageModal" data-place="{{ stay.name }}" data-state="{{ rec.Destination }} {{ rec.State }}" data-fallback-imgs="{{ stay.outer_image_url }},{{ stay.inner_image_url }}" onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=400&q=80';">
+                                            <img src="{{ stay.outer_image_url }}" alt="{{ stay.name }}" class="rounded-2 flex-shrink-0 border shadow-2xs" style="width: 60px; height: 60px; object-fit: cover; cursor: pointer;" data-bs-toggle="modal" data-bs-target="#imageModal" data-place="{{ stay.name }}" data-state="{{ rec.Destination }} {{ rec.State }}" data-exact="{{ 'true' if stay.has_exact_photo else 'false' }}" data-fallback-imgs="{{ (stay.exact_urls | join(',')) if (stay.has_exact_photo and stay.exact_urls) else (stay.outer_image_url ~ ',' ~ stay.inner_image_url) }}" onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=400&q=80';">
                                             <div class="flex-grow-1 min-w-0">
                                                 <div class="d-flex justify-content-between align-items-center mb-1">
                                                     <span class="fw-bold text-dark text-truncate" style="max-width: 72%;">🏨 {{ stay.name }}</span>
@@ -197,10 +197,15 @@
                                                     </span>
                                                 </div>
                                                 {% if stay.badge %}
-                                                <div class="mb-1">
+                                                <div class="mb-1 d-flex flex-wrap gap-1 align-items-center">
                                                     <span class="badge bg-primary-subtle text-primary border border-primary-subtle font-semibold py-0 px-2" style="font-size: 0.62rem;">
                                                         {{ stay.badge }}
                                                     </span>
+                                                    {% if stay.has_exact_photo %}
+                                                    <span class="badge bg-success-subtle text-success border border-success-subtle py-0 px-1" style="font-size: 0.58rem;"><i class="bi bi-patch-check-fill"></i> Real Photo</span>
+                                                    {% else %}
+                                                    <span class="badge bg-light text-muted border py-0 px-1" style="font-size: 0.58rem;">Style Preview</span>
+                                                    {% endif %}
                                                 </div>
                                                 {% endif %}
                                                 <div class="text-muted small"><i class="bi bi-geo-alt-fill text-danger"></i> {{ stay.address }}</div>
@@ -211,7 +216,7 @@
                                                 <i class="bi bi-telephone-fill me-1"></i> {{ stay.phone }}
                                             </a>
                                             <div class="d-flex align-items-center gap-1">
-                                                <button type="button" class="btn btn-xs btn-outline-secondary rounded-pill py-0 px-2" style="font-size: 0.64rem;" data-bs-toggle="modal" data-bs-target="#imageModal" data-place="{{ stay.name }}" data-state="{{ rec.Destination }} {{ rec.State }}" data-fallback-imgs="{{ stay.outer_image_url }},{{ stay.inner_image_url }}">
+                                                <button type="button" class="btn btn-xs btn-outline-secondary rounded-pill py-0 px-2" style="font-size: 0.64rem;" data-bs-toggle="modal" data-bs-target="#imageModal" data-place="{{ stay.name }}" data-state="{{ rec.Destination }} {{ rec.State }}" data-exact="{{ 'true' if stay.has_exact_photo else 'false' }}" data-fallback-imgs="{{ (stay.exact_urls | join(',')) if (stay.has_exact_photo and stay.exact_urls) else (stay.outer_image_url ~ ',' ~ stay.inner_image_url) }}">
                                                     📷 Photos
                                                 </button>
                                                 <a href="{{ stay.primary_app.url if stay.primary_app else ('https://www.makemytrip.com/hotels/' ~ (rec.Destination|urlencode) ~ '-hotels.html') }}" target="_blank" class="btn btn-sm btn-primary rounded-pill py-0 px-2 shadow-xs d-inline-flex align-items-center gap-1" style="font-size: 0.66rem;">
@@ -373,7 +378,7 @@
                     {% for stay in local_stays[:4] %}
                     <div class="p-2 bg-white rounded-3 border shadow-xs d-flex flex-column gap-1">
                         <div class="d-flex gap-2 align-items-start">
-                            <img src="{{ stay.outer_image_url }}" alt="{{ stay.name }}" class="rounded-3 flex-shrink-0 border shadow-2xs" style="width: 64px; height: 64px; object-fit: cover; cursor: pointer;" data-bs-toggle="modal" data-bs-target="#imageModal" data-place="{{ stay.name }}" data-state="{{ rec.Destination }} {{ rec.State }}" data-fallback-imgs="{{ stay.outer_image_url }},{{ stay.inner_image_url }}" onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=400&q=80';">
+                            <img src="{{ stay.outer_image_url }}" alt="{{ stay.name }}" class="rounded-3 flex-shrink-0 border shadow-2xs" style="width: 64px; height: 64px; object-fit: cover; cursor: pointer;" data-bs-toggle="modal" data-bs-target="#imageModal" data-place="{{ stay.name }}" data-state="{{ rec.Destination }} {{ rec.State }}" data-exact="{{ 'true' if stay.has_exact_photo else 'false' }}" data-fallback-imgs="{{ (stay.exact_urls | join(',')) if (stay.has_exact_photo and stay.exact_urls) else (stay.outer_image_url ~ ',' ~ stay.inner_image_url) }}" onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=400&q=80';">
                             <div class="flex-grow-1 min-w-0">
                                 <div class="d-flex justify-content-between align-items-center">
                                     <span class="fw-bold text-dark small text-truncate" style="max-width: 72%;">🏨 {{ stay.name }}</span>
@@ -382,10 +387,15 @@
                                     </span>
                                 </div>
                                 {% if stay.badge %}
-                                <div class="mt-1">
+                                <div class="mt-1 d-flex flex-wrap gap-1 align-items-center">
                                     <span class="badge bg-primary-subtle text-primary border border-primary-subtle font-semibold py-0 px-2" style="font-size: 0.64rem;">
                                         {{ stay.badge }}
                                     </span>
+                                    {% if stay.has_exact_photo %}
+                                    <span class="badge bg-success-subtle text-success border border-success-subtle py-0 px-1" style="font-size: 0.58rem;"><i class="bi bi-patch-check-fill"></i> Real Photo</span>
+                                    {% else %}
+                                    <span class="badge bg-light text-muted border py-0 px-1" style="font-size: 0.58rem;">Style Preview</span>
+                                    {% endif %}
                                 </div>
                                 {% endif %}
                                 <div class="text-muted text-truncate mt-1" style="font-size: 0.68rem;"><i class="bi bi-geo-alt-fill text-danger"></i> {{ stay.address }}</div>
@@ -401,7 +411,7 @@
                                 <i class="bi bi-telephone-fill me-1"></i> {{ stay.phone }}
                             </a>
                             <div class="d-flex align-items-center gap-1">
-                                <button type="button" class="btn btn-xs btn-outline-secondary rounded-pill py-0 px-2" style="font-size: 0.64rem;" data-bs-toggle="modal" data-bs-target="#imageModal" data-place="{{ stay.name }}" data-state="{{ rec.Destination }} {{ rec.State }}" data-fallback-imgs="{{ stay.outer_image_url }},{{ stay.inner_image_url }}">
+                                <button type="button" class="btn btn-xs btn-outline-secondary rounded-pill py-0 px-2" style="font-size: 0.64rem;" data-bs-toggle="modal" data-bs-target="#imageModal" data-place="{{ stay.name }}" data-state="{{ rec.Destination }} {{ rec.State }}" data-exact="{{ 'true' if stay.has_exact_photo else 'false' }}" data-fallback-imgs="{{ (stay.exact_urls | join(',')) if (stay.has_exact_photo and stay.exact_urls) else (stay.outer_image_url ~ ',' ~ stay.inner_image_url) }}">
                                     📷 Photos
                                 </button>
                                 <a href="{{ stay.primary_app.url if stay.primary_app else ('https://www.makemytrip.com/hotels/' ~ (rec.Destination|urlencode) ~ '-hotels.html') }}" target="_blank" class="btn btn-sm btn-primary rounded-pill py-0 px-2 shadow-xs d-inline-flex align-items-center gap-1" style="font-size: 0.66rem;">
@@ -1345,6 +1355,9 @@
         <button type="button" class="btn-close btn-close-white" style="background-color: rgba(0,0,0,0.6); border-radius: 50%; padding: 0.6rem;" data-bs-dismiss="modal" aria-label="Close"></button>
       </div>
       <div class="modal-body p-0 text-center position-relative rounded-4 overflow-hidden" style="min-height: 400px; background-color: #1a1a1a;">
+        <div id="modalPreviewWarning" class="position-absolute top-0 start-50 translate-middle-x mt-3 px-3 py-1 rounded-pill text-dark fw-semibold d-none shadow" style="background: rgba(255, 214, 102, 0.96); z-index: 6; font-size: 0.74rem; max-width: 82%;">
+            ⚠️ Sample Regional Architecture Only (Not an exact photo of this property)
+        </div>
         <div id="modalLoading" class="position-absolute top-50 start-50 translate-middle text-white" style="z-index: 10;">
             <div class="spinner-border text-light" role="status"></div>
             <p class="mt-2 small">Finding the best views...</p>
@@ -1390,14 +1403,19 @@ document.addEventListener('DOMContentLoaded', function() {
             var state = button.getAttribute('data-state') || '';
             var fallbackRaw = button.getAttribute('data-fallback-imgs') || '';
             var fallbackImgs = fallbackRaw ? fallbackRaw.split(',').map(s => s.trim()).filter(Boolean) : [];
+            var isPreVerified = button.getAttribute('data-exact') === 'true';
             var modalTitle = imageModal.querySelector('#modalTitle')
             var modalBadge = imageModal.querySelector('#modalSourceBadge')
+            var modalWarning = imageModal.querySelector('#modalPreviewWarning')
             var modalMapsLink = imageModal.querySelector('#modalMapsPhotoLink')
             var carousel = imageModal.querySelector('#modalCarousel')
             var carouselInner = imageModal.querySelector('#carouselInner')
             var modalLoading = imageModal.querySelector('#modalLoading')
             
             modalTitle.textContent = place
+            if (modalWarning) {
+                modalWarning.classList.add('d-none');
+            }
             if (modalMapsLink) {
                 modalMapsLink.href = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent((place + ' ' + state).trim());
             }
@@ -1420,12 +1438,20 @@ document.addEventListener('DOMContentLoaded', function() {
                         modalBadge.innerHTML = '✓ Verified Real Property / Landmark Photo' + (sourceText ? ' • ' + sourceText : '');
                     } else {
                         modalBadge.className = 'badge rounded-pill bg-warning text-dark fw-semibold';
-                        modalBadge.innerHTML = '🏨 Representative Area Style Preview (View exact guest photos via button →)';
+                        modalBadge.innerHTML = '🏨 Sample Area Style Preview — View real guest photos via button →';
                     }
+                }
+                if (modalWarning) {
+                    modalWarning.classList.toggle('d-none', !!isExact);
                 }
                 modalLoading.style.display = 'none';
                 carousel.style.transition = 'opacity 0.4s ease-in';
                 carousel.style.opacity = '1';
+            }
+
+            if (isPreVerified && fallbackImgs.length > 0) {
+                buildCarousel(fallbackImgs, true, 'Verified Property Photo');
+                return;
             }
 
             // 1. Search exact photos via backend API (Verified Property Registry / Wikipedia / Wikimedia Commons)
@@ -1447,7 +1473,7 @@ document.addEventListener('DOMContentLoaded', function() {
                         return;
                     }
                     if (fallbackImgs.length > 0) {
-                        buildCarousel(fallbackImgs, false, 'Representative Area Preview');
+                        buildCarousel(fallbackImgs, false, 'Sample Area Preview');
                         return;
                     }
                     if (data && data.urls && data.urls.length > 0) {
@@ -1462,7 +1488,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     if (exactFallback.length > 0) {
                         buildCarousel(exactFallback, true, 'Verified Property Photo');
                     } else if (fallbackImgs.length > 0) {
-                        buildCarousel(fallbackImgs, false, 'Representative Area Preview');
+                        buildCarousel(fallbackImgs, false, 'Sample Area Preview');
                     } else {
                         buildCarousel(['https://images.unsplash.com/photo-1476514525535-07fb3b4ae5f1?auto=format&fit=crop&w=1000&q=80'], false, 'Travel Preview');
                     }

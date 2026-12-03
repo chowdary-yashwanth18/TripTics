@@ -10,12 +10,10 @@ HOTEL_IMAGE_SETS = {
     # ── Hill Station & Mountain Tea Estates (Araku, Ooty, Munnar, Coorg, Manali, Shimla)
     "hill": {
         "exteriors": [
-            "https://images.unsplash.com/photo-1544735716-392fe2489ffa?auto=format&fit=crop&w=800&q=80",  # Tea garden valley resort
             "https://images.unsplash.com/photo-1587061949409-02df41d5e562?auto=format&fit=crop&w=800&q=80",  # Wooden mountain valley cottage
             "https://images.unsplash.com/photo-1510798831971-661eb04b3739?auto=format&fit=crop&w=800&q=80",  # Forest mountain hillside lodge
-            "https://images.unsplash.com/photo-1486870591958-9b9d0d1dda99?auto=format&fit=crop&w=800&q=80",  # Hill slope mountain chalet
-            "https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=800&q=80",  # Misty green valley retreat
-            "https://images.unsplash.com/photo-1571896349842-33c89424de2d?auto=format&fit=crop&w=800&q=80"   # Hillside resort villa
+            "https://images.unsplash.com/photo-1571896349842-33c89424de2d?auto=format&fit=crop&w=800&q=80",  # Hillside resort villa
+            "https://images.unsplash.com/photo-1596394516093-501ba68a0ba6?auto=format&fit=crop&w=800&q=80"   # Mountain eco-resort cottage
         ],
         "interiors": [
             "https://images.unsplash.com/photo-1618773928121-c32242e63f39?auto=format&fit=crop&w=800&q=80",  # Luxury mountain suite
@@ -30,9 +28,9 @@ HOTEL_IMAGE_SETS = {
             "https://images.unsplash.com/photo-1571003123894-1f0594d2b5d9?auto=format&fit=crop&w=800&q=80",  # Beachfront infinity pool & palms
             "https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=800&q=80",  # Coastal luxury resort
             "https://images.unsplash.com/photo-1582719508461-905c673771fd?auto=format&fit=crop&w=800&q=80",  # Tropical oceanfront stay
-            "https://images.unsplash.com/photo-1540555700478-4be289fbecef?auto=format&fit=crop&w=800&q=80",  # Luxury palm resort & pool
             "https://images.unsplash.com/photo-1520250497591-112f2f40a3f4?auto=format&fit=crop&w=800&q=80",  # Sea-facing pool deck
-            "https://images.unsplash.com/photo-1576013551627-0cc20b96c2a7?auto=format&fit=crop&w=800&q=80"   # Beach resort swimming pool
+            "https://images.unsplash.com/photo-1576013551627-0cc20b96c2a7?auto=format&fit=crop&w=800&q=80",  # Beach resort swimming pool
+            "https://images.unsplash.com/photo-1549294413-26f195200c16?auto=format&fit=crop&w=800&q=80"   # Coastal resort promenade & palms
         ],
         "interiors": [
             "https://images.unsplash.com/photo-1618773928121-c32242e63f39?auto=format&fit=crop&w=800&q=80",  # Oceanfront luxury suite
@@ -60,10 +58,9 @@ HOTEL_IMAGE_SETS = {
     "heritage": {
         "exteriors": [
             "https://images.unsplash.com/photo-1564501049412-61c2a3083791?auto=format&fit=crop&w=800&q=80",  # Royal Indian palace hotel
-            "https://images.unsplash.com/photo-1585506942812-e72b29cef752?auto=format&fit=crop&w=800&q=80",  # Ornate palace courtyard
-            "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=800&q=80",  # Heritage architecture
-            "https://images.unsplash.com/photo-1578683010236-d716f9a3f461?auto=format&fit=crop&w=800&q=80",  # Classical regal luxury
-            "https://images.unsplash.com/photo-1590073844006-33379778ae09?auto=format&fit=crop&w=800&q=80"   # Palace arches and colonnades
+            "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=800&q=80",  # Heritage architecture & gardens
+            "https://images.unsplash.com/photo-1571896349842-33c89424de2d?auto=format&fit=crop&w=800&q=80",  # Grand hotel courtyard & pool
+            "https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=800&q=80"   # Classic timber & stone resort villa
         ],
         "interiors": [
             "https://images.unsplash.com/photo-1618773928121-c32242e63f39?auto=format&fit=crop&w=800&q=80",  # Royal heritage suite
@@ -75,10 +72,10 @@ HOTEL_IMAGE_SETS = {
     # ── Pilgrimage & Sacred Temple Towns (Tirupati, Varanasi, Shirdi, Srisailam, Madurai)
     "pilgrimage": {
         "exteriors": [
-            "https://images.unsplash.com/photo-1564501049412-61c2a3083791?auto=format&fit=crop&w=800&q=80",  # Serene Indian courtyard
-            "https://images.unsplash.com/photo-1585506942812-e72b29cef752?auto=format&fit=crop&w=800&q=80",  # Traditional spiritual guest stay
+            "https://images.unsplash.com/photo-1564501049412-61c2a3083791?auto=format&fit=crop&w=800&q=80",  # Serene Indian palace/hotel courtyard
             "https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=800&q=80",  # Grand pilgrim hotel facade
-            "https://images.unsplash.com/photo-1568495248636-6432b97bd949?auto=format&fit=crop&w=800&q=80"   # Clean multi-story pilgrim hotel
+            "https://images.unsplash.com/photo-1568495248636-6432b97bd949?auto=format&fit=crop&w=800&q=80",  # Clean multi-story pilgrim hotel
+            "https://images.unsplash.com/photo-1549294413-26f195200c16?auto=format&fit=crop&w=800&q=80"   # Spacious hospitality residency
         ],
         "interiors": [
             "https://images.unsplash.com/photo-1631049307264-da0ec9d70304?auto=format&fit=crop&w=800&q=80",  # Clean peaceful family room
@@ -90,12 +87,12 @@ HOTEL_IMAGE_SETS = {
     # ── Modern Metro & Luxury Cities (Hyderabad, Bangalore, Mumbai, Delhi, Tokyo, Dubai, London, NY)
     "metro": {
         "exteriors": [
-            "https://images.unsplash.com/photo-1568495248636-6432b97bd949?auto=format&fit=crop&w=800&q=80",  # Luxury city hotel facade
-            "https://images.unsplash.com/photo-1445019980597-93fa8acb246c?auto=format&fit=crop&w=800&q=80",  # 5-Star international hotel
-            "https://images.unsplash.com/photo-1549294413-26f195200c16?auto=format&fit=crop&w=800&q=80",  # Modern hotel building
-            "https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&w=800&q=80",  # Contemporary high-rise hotel
-            "https://images.unsplash.com/photo-1503899036084-c55cdd92da26?auto=format&fit=crop&w=800&q=80",  # Metropolitan skyline hotel
-            "https://images.unsplash.com/photo-1512453979798-5ea266f8880c?auto=format&fit=crop&w=800&q=80"   # Futuristic luxury skyscraper
+            "https://images.unsplash.com/photo-1564501049412-61c2a3083791?auto=format&fit=crop&w=800&q=80",  # Luxury grand hotel facade
+            "https://images.unsplash.com/photo-1571896349842-33c89424de2d?auto=format&fit=crop&w=800&q=80",  # 5-Star contemporary hotel & pool
+            "https://images.unsplash.com/photo-1549294413-26f195200c16?auto=format&fit=crop&w=800&q=80",  # Modern city resort building
+            "https://images.unsplash.com/photo-1445019980597-93fa8acb246c?auto=format&fit=crop&w=800&q=80",  # City hotel scenic terrace
+            "https://images.unsplash.com/photo-1568495248636-6432b97bd949?auto=format&fit=crop&w=800&q=80",  # Modern urban hotel building
+            "https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=800&q=80"   # Upscale hospitality villa
         ],
         "interiors": [
             "https://images.unsplash.com/photo-1618773928121-c32242e63f39?auto=format&fit=crop&w=800&q=80",  # Executive luxury suite
@@ -124,7 +121,7 @@ HOTEL_IMAGE_SETS = {
         "exteriors": [
             "https://images.unsplash.com/photo-1602216056096-3b40cc0c9944?auto=format&fit=crop&w=800&q=80",  # Kerala emerald backwaters resort & houseboat
             "https://images.unsplash.com/photo-1593693397690-362cb9666fc2?auto=format&fit=crop&w=800&q=80",  # Serenity lagoon waterfront stay
-            "https://images.unsplash.com/photo-1540555700478-4be289fbecef?auto=format&fit=crop&w=800&q=80",  # Lakeside luxury resort & pool
+            "https://images.unsplash.com/photo-1571003123894-1f0594d2b5d9?auto=format&fit=crop&w=800&q=80",  # Waterfront pavilion resort
             "https://images.unsplash.com/photo-1520250497591-112f2f40a3f4?auto=format&fit=crop&w=800&q=80",  # Waterfront deck resort
             "https://images.unsplash.com/photo-1582719508461-905c673771fd?auto=format&fit=crop&w=800&q=80"   # Serene lagoon stay
         ],
@@ -145,7 +142,7 @@ REAL_HOTELS = {
         {
             "name": "Araku Haritha Hill Resort",
             "address": "Hilltop Road, Araku Valley, Andhra Pradesh",
-            "outer_img": "https://images.unsplash.com/photo-1544735716-392fe2489ffa?auto=format&fit=crop&w=800&q=80",
+            "outer_img": "https://images.unsplash.com/photo-1571896349842-33c89424de2d?auto=format&fit=crop&w=800&q=80",
             "inner_img": "https://images.unsplash.com/photo-1590490360182-c33d57733427?auto=format&fit=crop&w=800&q=80"
         },
         {
@@ -169,7 +166,7 @@ REAL_HOTELS = {
         {
             "name": "SRK Resort",
             "address": "Padmapuram Gardens Junction, Araku, Andhra Pradesh",
-            "outer_img": "https://images.unsplash.com/photo-1486870591958-9b9d0d1dda99?auto=format&fit=crop&w=800&q=80",
+            "outer_img": "https://images.unsplash.com/photo-1510798831971-661eb04b3739?auto=format&fit=crop&w=800&q=80",
             "inner_img": "https://images.unsplash.com/photo-1611892440504-42a792e24d32?auto=format&fit=crop&w=800&q=80"
         },
         {
@@ -224,7 +221,7 @@ REAL_HOTELS = {
         {
             "name": "Radisson Blu Resort Rushikonda",
             "address": "Rushikonda Beach Road, Visakhapatnam",
-            "outer_img": "https://images.unsplash.com/photo-1540555700478-4be289fbecef?auto=format&fit=crop&w=800&q=80",
+            "outer_img": "https://images.unsplash.com/photo-1571003123894-1f0594d2b5d9?auto=format&fit=crop&w=800&q=80",
             "inner_img": "https://images.unsplash.com/photo-1618773928121-c32242e63f39?auto=format&fit=crop&w=800&q=80",
             "rating": 4.8,
             "badge": "⭐ Hillside Oceanview Luxury",
@@ -328,7 +325,7 @@ REAL_HOTELS = {
         {
             "name": "River Bay Resort",
             "address": "Godavari Bund Road, Rajahmundry",
-            "outer_img": "https://images.unsplash.com/photo-1540555700478-4be289fbecef?auto=format&fit=crop&w=800&q=80",
+            "outer_img": "https://images.unsplash.com/photo-1571003123894-1f0594d2b5d9?auto=format&fit=crop&w=800&q=80",
             "inner_img": "https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?auto=format&fit=crop&w=800&q=80"
         }
     ],
@@ -390,7 +387,7 @@ REAL_HOTELS = {
         {
             "name": "Whispering Palms Beach Resort",
             "address": "Sinquerim, Candolim, Goa, India",
-            "outer_img": "https://images.unsplash.com/photo-1540555700478-4be289fbecef?auto=format&fit=crop&w=800&q=80",
+            "outer_img": "https://images.unsplash.com/photo-1571003123894-1f0594d2b5d9?auto=format&fit=crop&w=800&q=80",
             "inner_img": "https://images.unsplash.com/photo-1611892440504-42a792e24d32?auto=format&fit=crop&w=800&q=80"
         },
         {
@@ -412,7 +409,7 @@ REAL_HOTELS = {
         {
             "name": "Sterling Ooty Fern Hill",
             "address": "Fern Hill, Ooty, Tamil Nadu",
-            "outer_img": "https://images.unsplash.com/photo-1544735716-392fe2489ffa?auto=format&fit=crop&w=800&q=80",
+            "outer_img": "https://images.unsplash.com/photo-1571896349842-33c89424de2d?auto=format&fit=crop&w=800&q=80",
             "inner_img": "https://images.unsplash.com/photo-1590490360182-c33d57733427?auto=format&fit=crop&w=800&q=80"
         },
         {
@@ -428,7 +425,7 @@ REAL_HOTELS = {
         {
             "name": "Blanket Hotel & Spa Munnar",
             "address": "Attukad Waterfalls, Pallivasal, Munnar, Kerala",
-            "outer_img": "https://images.unsplash.com/photo-1544735716-392fe2489ffa?auto=format&fit=crop&w=800&q=80",
+            "outer_img": "https://images.unsplash.com/photo-1571896349842-33c89424de2d?auto=format&fit=crop&w=800&q=80",
             "inner_img": "https://images.unsplash.com/photo-1618773928121-c32242e63f39?auto=format&fit=crop&w=800&q=80"
         },
         {
@@ -448,7 +445,7 @@ REAL_HOTELS = {
         {
             "name": "Evolve Back Coorg",
             "address": "Karadigodu Post, Siddapur, Coorg, Karnataka",
-            "outer_img": "https://images.unsplash.com/photo-1540555700478-4be289fbecef?auto=format&fit=crop&w=800&q=80",
+            "outer_img": "https://images.unsplash.com/photo-1571003123894-1f0594d2b5d9?auto=format&fit=crop&w=800&q=80",
             "inner_img": "https://images.unsplash.com/photo-1618773928121-c32242e63f39?auto=format&fit=crop&w=800&q=80"
         },
         {
@@ -470,7 +467,7 @@ REAL_HOTELS = {
         {
             "name": "Heritage Resort Hampi",
             "address": "Hosapete-Hampi Road, Karnataka",
-            "outer_img": "https://images.unsplash.com/photo-1585506942812-e72b29cef752?auto=format&fit=crop&w=800&q=80",
+            "outer_img": "https://images.unsplash.com/photo-1564501049412-61c2a3083791?auto=format&fit=crop&w=800&q=80",
             "inner_img": "https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?auto=format&fit=crop&w=800&q=80"
         }
     ],
@@ -514,7 +511,7 @@ REAL_HOTELS = {
         {
             "name": "The Oberoi Bengaluru",
             "address": "MG Road, Bengaluru, Karnataka",
-            "outer_img": "https://images.unsplash.com/photo-1540555700478-4be289fbecef?auto=format&fit=crop&w=800&q=80",
+            "outer_img": "https://images.unsplash.com/photo-1571003123894-1f0594d2b5d9?auto=format&fit=crop&w=800&q=80",
             "inner_img": "https://images.unsplash.com/photo-1590490360182-c33d57733427?auto=format&fit=crop&w=800&q=80"
         },
         {
@@ -536,7 +533,7 @@ REAL_HOTELS = {
         {
             "name": "Trident Hotel Nariman Point",
             "address": "Marine Drive, Nariman Point, Mumbai",
-            "outer_img": "https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&w=800&q=80",
+            "outer_img": "https://images.unsplash.com/photo-1549294413-26f195200c16?auto=format&fit=crop&w=800&q=80",
             "inner_img": "https://images.unsplash.com/photo-1590490360182-c33d57733427?auto=format&fit=crop&w=800&q=80"
         },
         {
@@ -564,7 +561,7 @@ REAL_HOTELS = {
         {
             "name": "Pearl Palace Heritage",
             "address": "Ajmer Road, Jaipur, Rajasthan",
-            "outer_img": "https://images.unsplash.com/photo-1585506942812-e72b29cef752?auto=format&fit=crop&w=800&q=80",
+            "outer_img": "https://images.unsplash.com/photo-1564501049412-61c2a3083791?auto=format&fit=crop&w=800&q=80",
             "inner_img": "https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?auto=format&fit=crop&w=800&q=80"
         },
         {
@@ -580,7 +577,7 @@ REAL_HOTELS = {
         {
             "name": "Whistling Meadows Resort & Club",
             "address": "Sanand-Bopal Road, Ahmedabad, Gujarat",
-            "outer_img": "https://images.unsplash.com/photo-1540555700478-4be289fbecef?auto=format&fit=crop&w=800&q=80",
+            "outer_img": "https://images.unsplash.com/photo-1571003123894-1f0594d2b5d9?auto=format&fit=crop&w=800&q=80",
             "inner_img": "https://images.unsplash.com/photo-1618773928121-c32242e63f39?auto=format&fit=crop&w=800&q=80",
             "phone": "+91 79 2970 8888"
         },
@@ -617,7 +614,7 @@ REAL_HOTELS = {
         {
             "name": "Whistling Meadows Resort & Club",
             "address": "Sanand-Bopal Road, Ahmedabad, Gujarat",
-            "outer_img": "https://images.unsplash.com/photo-1540555700478-4be289fbecef?auto=format&fit=crop&w=800&q=80",
+            "outer_img": "https://images.unsplash.com/photo-1571003123894-1f0594d2b5d9?auto=format&fit=crop&w=800&q=80",
             "inner_img": "https://images.unsplash.com/photo-1618773928121-c32242e63f39?auto=format&fit=crop&w=800&q=80",
             "phone": "+91 79 2970 8888"
         },
@@ -696,7 +693,7 @@ REAL_HOTELS = {
         {
             "name": "Burj Al Arab Jumeirah",
             "address": "Umm Suqeim 3, Dubai, UAE",
-            "outer_img": "https://images.unsplash.com/photo-1512453979798-5ea266f8880c?auto=format&fit=crop&w=800&q=80",
+            "outer_img": "https://images.unsplash.com/photo-1571896349842-33c89424de2d?auto=format&fit=crop&w=800&q=80",
             "inner_img": "https://images.unsplash.com/photo-1618773928121-c32242e63f39?auto=format&fit=crop&w=800&q=80"
         },
         {
@@ -708,7 +705,7 @@ REAL_HOTELS = {
         {
             "name": "JW Marriott Marquis Hotel",
             "address": "Business Bay, Sheikh Zayed Road, Dubai",
-            "outer_img": "https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&w=800&q=80",
+            "outer_img": "https://images.unsplash.com/photo-1549294413-26f195200c16?auto=format&fit=crop&w=800&q=80",
             "inner_img": "https://images.unsplash.com/photo-1631049307264-da0ec9d70304?auto=format&fit=crop&w=800&q=80"
         }
     ],
@@ -718,7 +715,7 @@ REAL_HOTELS = {
         {
             "name": "Keio Plaza Hotel Tokyo",
             "address": "Shinjuku-ku, Tokyo, Japan",
-            "outer_img": "https://images.unsplash.com/photo-1503899036084-c55cdd92da26?auto=format&fit=crop&w=800&q=80",
+            "outer_img": "https://images.unsplash.com/photo-1568495248636-6432b97bd949?auto=format&fit=crop&w=800&q=80",
             "inner_img": "https://images.unsplash.com/photo-1590490360182-c33d57733427?auto=format&fit=crop&w=800&q=80"
         },
         {
@@ -738,13 +735,13 @@ REAL_HOTELS = {
         {
             "name": "The Ritz-Carlton Kyoto",
             "address": "Kamogawa, Nakagyo-ku, Kyoto, Japan",
-            "outer_img": "https://images.unsplash.com/photo-1540555700478-4be289fbecef?auto=format&fit=crop&w=800&q=80",
+            "outer_img": "https://images.unsplash.com/photo-1571003123894-1f0594d2b5d9?auto=format&fit=crop&w=800&q=80",
             "inner_img": "https://images.unsplash.com/photo-1618773928121-c32242e63f39?auto=format&fit=crop&w=800&q=80"
         },
         {
             "name": "Ryokan Gion Sano",
             "address": "Gion, Higashiyama-ku, Kyoto, Japan",
-            "outer_img": "https://images.unsplash.com/photo-1503899036084-c55cdd92da26?auto=format&fit=crop&w=800&q=80",
+            "outer_img": "https://images.unsplash.com/photo-1568495248636-6432b97bd949?auto=format&fit=crop&w=800&q=80",
             "inner_img": "https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?auto=format&fit=crop&w=800&q=80"
         }
     ],
@@ -760,7 +757,7 @@ REAL_HOTELS = {
         {
             "name": "Padma Resort Ubud",
             "address": "Payangan, Ubud, Bali, Indonesia",
-            "outer_img": "https://images.unsplash.com/photo-1540555700478-4be289fbecef?auto=format&fit=crop&w=800&q=80",
+            "outer_img": "https://images.unsplash.com/photo-1571003123894-1f0594d2b5d9?auto=format&fit=crop&w=800&q=80",
             "inner_img": "https://images.unsplash.com/photo-1590490360182-c33d57733427?auto=format&fit=crop&w=800&q=80"
         },
         {
@@ -782,7 +779,7 @@ REAL_HOTELS = {
         {
             "name": "Pullman Paris Tour Eiffel",
             "address": "Avenue de Suffren, Paris, France",
-            "outer_img": "https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&w=800&q=80",
+            "outer_img": "https://images.unsplash.com/photo-1549294413-26f195200c16?auto=format&fit=crop&w=800&q=80",
             "inner_img": "https://images.unsplash.com/photo-1590490360182-c33d57733427?auto=format&fit=crop&w=800&q=80"
         }
     ],
@@ -814,7 +811,7 @@ REAL_HOTELS = {
         {
             "name": "Arlo Midtown Manhattan",
             "address": "38th St, Midtown West, New York, USA",
-            "outer_img": "https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&w=800&q=80",
+            "outer_img": "https://images.unsplash.com/photo-1549294413-26f195200c16?auto=format&fit=crop&w=800&q=80",
             "inner_img": "https://images.unsplash.com/photo-1590490360182-c33d57733427?auto=format&fit=crop&w=800&q=80"
         }
     ],
@@ -824,19 +821,19 @@ REAL_HOTELS = {
         {"name": "Punnamada Resort Alleppey", "address": "Punnamada, Alappuzha Backwaters, Kerala", "rating": 4.7, "badge": "⭐ Iconic Backwater Heritage Resort", "outer_img": "https://images.unsplash.com/photo-1602216056096-3b40cc0c9944?auto=format&fit=crop&w=800&q=80", "inner_img": "https://images.unsplash.com/photo-1618773928121-c32242e63f39?auto=format&fit=crop&w=800&q=80"},
         {"name": "Marari Beach Resort - CGH Earth", "address": "Mararikulam North, Alappuzha, Kerala", "rating": 4.8, "badge": "👑 Eco-Luxury Beachfront Cottages", "is_prestigious": True, "outer_img": "https://images.unsplash.com/photo-1571003123894-1f0594d2b5d9?auto=format&fit=crop&w=800&q=80", "inner_img": "https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?auto=format&fit=crop&w=800&q=80"},
         {"name": "Sterling Lake Palace Alleppey", "address": "Thirumala Ward, Chungam, Alappuzha, Kerala", "rating": 4.6, "outer_img": "https://images.unsplash.com/photo-1593693397690-362cb9666fc2?auto=format&fit=crop&w=800&q=80", "inner_img": "https://images.unsplash.com/photo-1590490360182-c33d57733427?auto=format&fit=crop&w=800&q=80"},
-        {"name": "Ramada by Wyndham Alleppey", "address": "Nehru Trophy Finishing Point, Alappuzha, Kerala", "rating": 4.5, "outer_img": "https://images.unsplash.com/photo-1540555700478-4be289fbecef?auto=format&fit=crop&w=800&q=80", "inner_img": "https://images.unsplash.com/photo-1611892440504-42a792e24d32?auto=format&fit=crop&w=800&q=80"}
+        {"name": "Ramada by Wyndham Alleppey", "address": "Nehru Trophy Finishing Point, Alappuzha, Kerala", "rating": 4.5, "outer_img": "https://images.unsplash.com/photo-1571003123894-1f0594d2b5d9?auto=format&fit=crop&w=800&q=80", "inner_img": "https://images.unsplash.com/photo-1611892440504-42a792e24d32?auto=format&fit=crop&w=800&q=80"}
     ],
     'kochi': [
         {"name": "Taj Malabar Resort & Spa, Cochin", "address": "Willingdon Island, Kochi, Kerala", "rating": 4.9, "badge": "👑 5-Star Harbour Heritage Landmark", "is_prestigious": True, "outer_img": "https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=800&q=80", "inner_img": "https://images.unsplash.com/photo-1618773928121-c32242e63f39?auto=format&fit=crop&w=800&q=80"},
-        {"name": "Brunton Boatyard - CGH Earth", "address": "Calvetty Road, Fort Kochi, Kerala", "rating": 4.8, "badge": "⭐ Historic Seafront Mansion", "is_prestigious": True, "outer_img": "https://images.unsplash.com/photo-1582719508461-905c673771fd?auto=format&fit=crop&w=800&q=80", "inner_img": "https://images.unsplash.com/photo-1590073844006-33379778ae09?auto=format&fit=crop&w=800&q=80"},
+        {"name": "Brunton Boatyard - CGH Earth", "address": "Calvetty Road, Fort Kochi, Kerala", "rating": 4.8, "badge": "⭐ Historic Seafront Mansion", "is_prestigious": True, "outer_img": "https://images.unsplash.com/photo-1582719508461-905c673771fd?auto=format&fit=crop&w=800&q=80", "inner_img": "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=800&q=80"},
         {"name": "Grand Hyatt Kochi Bolgatty", "address": "Bolgatty Island, Mulavukad, Kochi, Kerala", "rating": 4.8, "badge": "⭐ Waterfront Backwater Luxury", "outer_img": "https://images.unsplash.com/photo-1520250497591-112f2f40a3f4?auto=format&fit=crop&w=800&q=80", "inner_img": "https://images.unsplash.com/photo-1631049307264-da0ec9d70304?auto=format&fit=crop&w=800&q=80"},
         {"name": "Forte Kochi Heritage Boutique", "address": "Princess Street, Fort Kochi, Kerala", "rating": 4.7, "outer_img": "https://images.unsplash.com/photo-1564501049412-61c2a3083791?auto=format&fit=crop&w=800&q=80", "inner_img": "https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?auto=format&fit=crop&w=800&q=80"}
     ],
     'wayanad': [
         {"name": "Vythiri Resort Wayanad", "address": "Lakkidi P.O., Vythiri, Wayanad, Kerala", "rating": 4.8, "badge": "👑 Canopy Rainforest Eco-Resort", "is_prestigious": True, "outer_img": "https://images.unsplash.com/photo-1596394516093-501ba68a0ba6?auto=format&fit=crop&w=800&q=80", "inner_img": "https://images.unsplash.com/photo-1618773928121-c32242e63f39?auto=format&fit=crop&w=800&q=80"},
         {"name": "Banasura Hill Resort", "address": "Vellamunda, Wayanad, Kerala", "rating": 4.7, "badge": "⭐ Earth-Architecture Eco Stay", "outer_img": "https://images.unsplash.com/photo-1587061949409-02df41d5e562?auto=format&fit=crop&w=800&q=80", "inner_img": "https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?auto=format&fit=crop&w=800&q=80"},
-        {"name": "Taj Wayanad Resort & Spa", "address": "Manjoora East, Banasura Sagar Dam Road, Wayanad", "rating": 4.9, "badge": "⭐ Scenic Dam & Hill View", "outer_img": "https://images.unsplash.com/photo-1544735716-392fe2489ffa?auto=format&fit=crop&w=800&q=80", "inner_img": "https://images.unsplash.com/photo-1590490360182-c33d57733427?auto=format&fit=crop&w=800&q=80"},
-        {"name": "Sharoy Resort Banasura Sagar", "address": "Manjoora, Banasura Sagar, Wayanad, Kerala", "rating": 4.6, "outer_img": "https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=800&q=80", "inner_img": "https://images.unsplash.com/photo-1611892440504-42a792e24d32?auto=format&fit=crop&w=800&q=80"}
+        {"name": "Taj Wayanad Resort & Spa", "address": "Manjoora East, Banasura Sagar Dam Road, Wayanad", "rating": 4.9, "badge": "⭐ Scenic Dam & Hill View", "outer_img": "https://images.unsplash.com/photo-1571896349842-33c89424de2d?auto=format&fit=crop&w=800&q=80", "inner_img": "https://images.unsplash.com/photo-1590490360182-c33d57733427?auto=format&fit=crop&w=800&q=80"},
+        {"name": "Sharoy Resort Banasura Sagar", "address": "Manjoora, Banasura Sagar, Wayanad, Kerala", "rating": 4.6, "outer_img": "https://images.unsplash.com/photo-1587061949409-02df41d5e562?auto=format&fit=crop&w=800&q=80", "inner_img": "https://images.unsplash.com/photo-1611892440504-42a792e24d32?auto=format&fit=crop&w=800&q=80"}
     ],
     'thekkady': [
         {"name": "Spice Village Thekkady - CGH Earth", "address": "Kumily-Munnar Road, Thekkady, Kerala", "rating": 4.8, "badge": "👑 Eco-Luxury Spice Plantation Stay", "is_prestigious": True, "outer_img": "https://images.unsplash.com/photo-1596394516093-501ba68a0ba6?auto=format&fit=crop&w=800&q=80", "inner_img": "https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?auto=format&fit=crop&w=800&q=80"},
@@ -845,7 +842,7 @@ REAL_HOTELS = {
     ],
     'kovalam': [
         {"name": "The Leela Kovalam, A Raviz Hotel", "address": "Beach Road, Kovalam, Thiruvananthapuram, Kerala", "rating": 4.9, "badge": "👑 Iconic Clifftop Arabian Sea Resort", "is_prestigious": True, "outer_img": "https://images.unsplash.com/photo-1571003123894-1f0594d2b5d9?auto=format&fit=crop&w=800&q=80", "inner_img": "https://images.unsplash.com/photo-1618773928121-c32242e63f39?auto=format&fit=crop&w=800&q=80"},
-        {"name": "Taj Green Cove Resort & Spa Kovalam", "address": "G.V. Raja Vattapara Road, Kovalam, Kerala", "rating": 4.8, "badge": "⭐ Lagoon & Sea-Facing Villas", "outer_img": "https://images.unsplash.com/photo-1540555700478-4be289fbecef?auto=format&fit=crop&w=800&q=80", "inner_img": "https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?auto=format&fit=crop&w=800&q=80"},
+        {"name": "Taj Green Cove Resort & Spa Kovalam", "address": "G.V. Raja Vattapara Road, Kovalam, Kerala", "rating": 4.8, "badge": "⭐ Lagoon & Sea-Facing Villas", "outer_img": "https://images.unsplash.com/photo-1571003123894-1f0594d2b5d9?auto=format&fit=crop&w=800&q=80", "inner_img": "https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?auto=format&fit=crop&w=800&q=80"},
         {"name": "Uday Samudra Leisure Beach Hotel", "address": "GV Raja Road, Samudra Beach, Kovalam, Kerala", "rating": 4.5, "outer_img": "https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=800&q=80", "inner_img": "https://images.unsplash.com/photo-1631049307264-da0ec9d70304?auto=format&fit=crop&w=800&q=80"}
     ],
     'varkala': [
@@ -856,7 +853,7 @@ REAL_HOTELS = {
     'kumarakom': [
         {"name": "Kumarakom Lake Resort", "address": "Kumarakom North P.O., Kottayam, Kerala", "rating": 4.9, "badge": "👑 World-Renowned Vembanad Heritage Resort", "is_prestigious": True, "outer_img": "https://images.unsplash.com/photo-1602216056096-3b40cc0c9944?auto=format&fit=crop&w=800&q=80", "inner_img": "https://images.unsplash.com/photo-1618773928121-c32242e63f39?auto=format&fit=crop&w=800&q=80"},
         {"name": "Taj Kumarakom Resort & Spa", "address": "1/404, Kavanattinkara, Kumarakom, Kerala", "rating": 4.8, "badge": "⭐ Colonial Bungalow & Lagoon", "outer_img": "https://images.unsplash.com/photo-1593693397690-362cb9666fc2?auto=format&fit=crop&w=800&q=80", "inner_img": "https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?auto=format&fit=crop&w=800&q=80"},
-        {"name": "Coconut Lagoon - CGH Earth", "address": "Kavanattinkara, Kumarakom, Kottayam, Kerala", "rating": 4.8, "outer_img": "https://images.unsplash.com/photo-1540555700478-4be289fbecef?auto=format&fit=crop&w=800&q=80", "inner_img": "https://images.unsplash.com/photo-1590490360182-c33d57733427?auto=format&fit=crop&w=800&q=80"}
+        {"name": "Coconut Lagoon - CGH Earth", "address": "Kavanattinkara, Kumarakom, Kottayam, Kerala", "rating": 4.8, "outer_img": "https://images.unsplash.com/photo-1571003123894-1f0594d2b5d9?auto=format&fit=crop&w=800&q=80", "inner_img": "https://images.unsplash.com/photo-1590490360182-c33d57733427?auto=format&fit=crop&w=800&q=80"}
     ],
     'thiruvananthapuram': [
         {"name": "Vivanta Thiruvananthapuram", "address": "CV Raman Pillai Road, Thycaud, Thiruvananthapuram, Kerala", "rating": 4.7, "badge": "👑 Iconic Capital City Hotel", "is_prestigious": True, "outer_img": "https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=800&q=80", "inner_img": "https://images.unsplash.com/photo-1618773928121-c32242e63f39?auto=format&fit=crop&w=800&q=80"},
@@ -869,11 +866,11 @@ REAL_HOTELS = {
         {"name": "Fragrant Nature Backwater Resort", "address": "Mala Lake Road, Paravur, Kollam, Kerala", "rating": 4.7, "outer_img": "https://images.unsplash.com/photo-1593693397690-362cb9666fc2?auto=format&fit=crop&w=800&q=80", "inner_img": "https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?auto=format&fit=crop&w=800&q=80"}
     ],
     'bekal': [
-        {"name": "Taj Bekal Resort & Spa", "address": "Kappil Beach, Bekal, Kasaragod, Kerala", "rating": 4.9, "badge": "👑 Iconic Ketuvallam-Inspired Beach Resort", "is_prestigious": True, "outer_img": "https://images.unsplash.com/photo-1540555700478-4be289fbecef?auto=format&fit=crop&w=800&q=80", "inner_img": "https://images.unsplash.com/photo-1618773928121-c32242e63f39?auto=format&fit=crop&w=800&q=80"},
+        {"name": "Taj Bekal Resort & Spa", "address": "Kappil Beach, Bekal, Kasaragod, Kerala", "rating": 4.9, "badge": "👑 Iconic Ketuvallam-Inspired Beach Resort", "is_prestigious": True, "outer_img": "https://images.unsplash.com/photo-1571003123894-1f0594d2b5d9?auto=format&fit=crop&w=800&q=80", "inner_img": "https://images.unsplash.com/photo-1618773928121-c32242e63f39?auto=format&fit=crop&w=800&q=80"},
         {"name": "The Lalit Resort & Spa Bekal", "address": "Bevoor Udma, Kasaragod, Kerala", "rating": 4.7, "outer_img": "https://images.unsplash.com/photo-1582719508461-905c673771fd?auto=format&fit=crop&w=800&q=80", "inner_img": "https://images.unsplash.com/photo-1590490360182-c33d57733427?auto=format&fit=crop&w=800&q=80"}
     ],
     'vagamon': [
-        {"name": "Vagamon Hideout Misty Mountain Resort", "address": "Pullikkanam Road, Vagamon, Idukki, Kerala", "rating": 4.6, "outer_img": "https://images.unsplash.com/photo-1544735716-392fe2489ffa?auto=format&fit=crop&w=800&q=80", "inner_img": "https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?auto=format&fit=crop&w=800&q=80"},
+        {"name": "Vagamon Hideout Misty Mountain Resort", "address": "Pullikkanam Road, Vagamon, Idukki, Kerala", "rating": 4.6, "outer_img": "https://images.unsplash.com/photo-1571896349842-33c89424de2d?auto=format&fit=crop&w=800&q=80", "inner_img": "https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?auto=format&fit=crop&w=800&q=80"},
         {"name": "Chillax Vagamon Resort", "address": "Karikkadu View Point Road, Vagamon, Kerala", "rating": 4.5, "outer_img": "https://images.unsplash.com/photo-1587061949409-02df41d5e562?auto=format&fit=crop&w=800&q=80", "inner_img": "https://images.unsplash.com/photo-1590490360182-c33d57733427?auto=format&fit=crop&w=800&q=80"},
         {"name": "Vanilla County Heritage Plantation Stay", "address": "Mavady, Vagamon Foothills, Kerala", "rating": 4.7, "outer_img": "https://images.unsplash.com/photo-1510798831971-661eb04b3739?auto=format&fit=crop&w=800&q=80", "inner_img": "https://images.unsplash.com/photo-1611892440504-42a792e24d32?auto=format&fit=crop&w=800&q=80"}
     ],
@@ -902,7 +899,7 @@ REAL_HOTELS = {
     'chennai': [
         {"name": "ITC Grand Chola Chennai", "address": "Mount Road, Guindy, Chennai, Tamil Nadu", "rating": 4.9, "badge": "👑 Palatial 5-Star Luxury", "is_prestigious": True, "outer_img": "https://images.unsplash.com/photo-1564501049412-61c2a3083791?auto=format&fit=crop&w=800&q=80", "inner_img": "https://images.unsplash.com/photo-1618773928121-c32242e63f39?auto=format&fit=crop&w=800&q=80"},
         {"name": "Taj Fisherman's Cove Resort & Spa", "address": "Covelong Beach, ECR, Chennai, Tamil Nadu", "rating": 4.8, "outer_img": "https://images.unsplash.com/photo-1571003123894-1f0594d2b5d9?auto=format&fit=crop&w=800&q=80", "inner_img": "https://images.unsplash.com/photo-1590490360182-c33d57733427?auto=format&fit=crop&w=800&q=80"},
-        {"name": "The Leela Palace Chennai", "address": "MRC Nagar, Adyar Seaface, Chennai", "rating": 4.9, "outer_img": "https://images.unsplash.com/photo-1582719508461-905c673771fd?auto=format&fit=crop&w=800&q=80", "inner_img": "https://images.unsplash.com/photo-1590073844006-33379778ae09?auto=format&fit=crop&w=800&q=80"}
+        {"name": "The Leela Palace Chennai", "address": "MRC Nagar, Adyar Seaface, Chennai", "rating": 4.9, "outer_img": "https://images.unsplash.com/photo-1582719508461-905c673771fd?auto=format&fit=crop&w=800&q=80", "inner_img": "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=800&q=80"}
     ],
     'mysore': [
         {"name": "Lalitha Mahal Palace Hotel", "address": "Lalitha Mahal Nagar, Siddhartha Layout, Mysuru", "rating": 4.7, "badge": "👑 Royal Maharaja Heritage Palace", "is_prestigious": True, "outer_img": "https://images.unsplash.com/photo-1564501049412-61c2a3083791?auto=format&fit=crop&w=800&q=80", "inner_img": "https://images.unsplash.com/photo-1578683010236-d716f9a3f461?auto=format&fit=crop&w=800&q=80"},
@@ -910,22 +907,22 @@ REAL_HOTELS = {
     ],
     'agra': [
         {"name": "The Oberoi Amarvilas Agra", "address": "Taj East Gate Road (600m from Taj Mahal), Agra", "rating": 4.9, "badge": "👑 Direct Taj Mahal View Suites", "is_prestigious": True, "outer_img": "https://images.unsplash.com/photo-1564501049412-61c2a3083791?auto=format&fit=crop&w=800&q=80", "inner_img": "https://images.unsplash.com/photo-1618773928121-c32242e63f39?auto=format&fit=crop&w=800&q=80"},
-        {"name": "ITC Mughal, A Luxury Collection Resort", "address": "Taj Ganj, Fatehabad Road, Agra", "rating": 4.7, "outer_img": "https://images.unsplash.com/photo-1585506942812-e72b29cef752?auto=format&fit=crop&w=800&q=80", "inner_img": "https://images.unsplash.com/photo-1590490360182-c33d57733427?auto=format&fit=crop&w=800&q=80"}
+        {"name": "ITC Mughal, A Luxury Collection Resort", "address": "Taj Ganj, Fatehabad Road, Agra", "rating": 4.7, "outer_img": "https://images.unsplash.com/photo-1564501049412-61c2a3083791?auto=format&fit=crop&w=800&q=80", "inner_img": "https://images.unsplash.com/photo-1590490360182-c33d57733427?auto=format&fit=crop&w=800&q=80"}
     ],
     'udaipur': [
         {"name": "Taj Lake Palace Udaipur", "address": "Lake Pichola, Udaipur, Rajasthan", "rating": 4.9, "badge": "👑 Floating Marble Palace on Lake Pichola", "is_prestigious": True, "outer_img": "https://images.unsplash.com/photo-1564501049412-61c2a3083791?auto=format&fit=crop&w=800&q=80", "inner_img": "https://images.unsplash.com/photo-1578683010236-d716f9a3f461?auto=format&fit=crop&w=800&q=80"},
-        {"name": "The Oberoi Udaivilas", "address": "Haridasji Ki Magri, Pichola, Udaipur, Rajasthan", "rating": 4.9, "outer_img": "https://images.unsplash.com/photo-1585506942812-e72b29cef752?auto=format&fit=crop&w=800&q=80", "inner_img": "https://images.unsplash.com/photo-1618773928121-c32242e63f39?auto=format&fit=crop&w=800&q=80"}
+        {"name": "The Oberoi Udaivilas", "address": "Haridasji Ki Magri, Pichola, Udaipur, Rajasthan", "rating": 4.9, "outer_img": "https://images.unsplash.com/photo-1564501049412-61c2a3083791?auto=format&fit=crop&w=800&q=80", "inner_img": "https://images.unsplash.com/photo-1618773928121-c32242e63f39?auto=format&fit=crop&w=800&q=80"}
     ],
     'varanasi': [
         {"name": "Taj Ganges Varanasi", "address": "Nadesar Palace Grounds, Varanasi, Uttar Pradesh", "rating": 4.8, "badge": "👑 Heritage Palace Gardens", "is_prestigious": True, "outer_img": "https://images.unsplash.com/photo-1564501049412-61c2a3083791?auto=format&fit=crop&w=800&q=80", "inner_img": "https://images.unsplash.com/photo-1618773928121-c32242e63f39?auto=format&fit=crop&w=800&q=80"},
-        {"name": "BrijRama Palace - Heritage Hotel by the Ganges", "address": "Darbhanga Ghat, Dashashwamedh, Varanasi", "rating": 4.8, "outer_img": "https://images.unsplash.com/photo-1590073844006-33379778ae09?auto=format&fit=crop&w=800&q=80", "inner_img": "https://images.unsplash.com/photo-1590490360182-c33d57733427?auto=format&fit=crop&w=800&q=80"}
+        {"name": "BrijRama Palace - Heritage Hotel by the Ganges", "address": "Darbhanga Ghat, Dashashwamedh, Varanasi", "rating": 4.8, "outer_img": "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=800&q=80", "inner_img": "https://images.unsplash.com/photo-1590490360182-c33d57733427?auto=format&fit=crop&w=800&q=80"}
     ],
     'manali': [
-        {"name": "The Himalayan Resort & Spa Manali", "address": "Hadimba Road, Manali, Himachal Pradesh", "rating": 4.8, "badge": "👑 Gothic Castle Mountain Retreat", "is_prestigious": True, "outer_img": "https://images.unsplash.com/photo-1486870591958-9b9d0d1dda99?auto=format&fit=crop&w=800&q=80", "inner_img": "https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?auto=format&fit=crop&w=800&q=80"},
+        {"name": "The Himalayan Resort & Spa Manali", "address": "Hadimba Road, Manali, Himachal Pradesh", "rating": 4.8, "badge": "👑 Gothic Castle Mountain Retreat", "is_prestigious": True, "outer_img": "https://images.unsplash.com/photo-1510798831971-661eb04b3739?auto=format&fit=crop&w=800&q=80", "inner_img": "https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?auto=format&fit=crop&w=800&q=80"},
         {"name": "Span Resort & Spa Manali", "address": "Kullu-Manali Highway, Beas Riverbank", "rating": 4.7, "outer_img": "https://images.unsplash.com/photo-1587061949409-02df41d5e562?auto=format&fit=crop&w=800&q=80", "inner_img": "https://images.unsplash.com/photo-1618773928121-c32242e63f39?auto=format&fit=crop&w=800&q=80"}
     ],
     'shimla': [
-        {"name": "Wildflower Hall, An Oberoi Resort", "address": "Chharabra, Shimla, Himachal Pradesh", "rating": 4.9, "badge": "👑 Pine Forest Himalayan Castle", "is_prestigious": True, "outer_img": "https://images.unsplash.com/photo-1486870591958-9b9d0d1dda99?auto=format&fit=crop&w=800&q=80", "inner_img": "https://images.unsplash.com/photo-1618773928121-c32242e63f39?auto=format&fit=crop&w=800&q=80"},
+        {"name": "Wildflower Hall, An Oberoi Resort", "address": "Chharabra, Shimla, Himachal Pradesh", "rating": 4.9, "badge": "👑 Pine Forest Himalayan Castle", "is_prestigious": True, "outer_img": "https://images.unsplash.com/photo-1510798831971-661eb04b3739?auto=format&fit=crop&w=800&q=80", "inner_img": "https://images.unsplash.com/photo-1618773928121-c32242e63f39?auto=format&fit=crop&w=800&q=80"},
         {"name": "The Oberoi Cecil Shimla", "address": "Chaura Maidan, Mall Road, Shimla", "rating": 4.8, "outer_img": "https://images.unsplash.com/photo-1564501049412-61c2a3083791?auto=format&fit=crop&w=800&q=80", "inner_img": "https://images.unsplash.com/photo-1590490360182-c33d57733427?auto=format&fit=crop&w=800&q=80"}
     ]
 }
@@ -1261,7 +1258,8 @@ def generate_hotels(location):
             'primary_app': primary_app,
             'outer_image_url': outer_img,
             'inner_image_url': inner_img,
-            'has_exact_photo': has_exact_photo
+            'has_exact_photo': has_exact_photo,
+            'exact_urls': exact_urls if exact_urls else ([outer_img] if has_exact_photo else [])
         })
 
     # For curated real hotels, preserve their prestigious priority ranking!
