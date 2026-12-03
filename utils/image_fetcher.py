@@ -117,7 +117,8 @@ BAD_MEDIA_TERMS = [
     'stamp', 'sign', 'chart', 'poster', 'seal', 'emblem', 'location_map',
     'locator', 'blank', 'silhouette', 'graph', 'portrait', 'unveiling',
     'rocking_bench', 'air_hole', 'mmts_stn', 'station', 'austin', 'texas',
-    'geograph.org.uk', 'tayrona', 'colombia', 'ream_beach', 'cambodia'
+    'geograph.org.uk', 'tayrona', 'colombia', 'ream_beach', 'cambodia',
+    'kingfisher', 'stork-billed', 'insect', 'beetle', 'butterfly', 'mushroom'
 ]
 
 STOP_SUBJECT_WORDS = {
@@ -162,8 +163,13 @@ def _score_media_match(subject, cand_title, is_hotel_query=False):
     hits = sum(1 for w in distinctive if w in t_low)
     if hits == 0:
         return -5
-    # Require stronger overlap for multi-word hotel properties so a city skyline isn't confused with the hotel
-    if is_hotel_query and len(distinctive) >= 2 and hits < 2:
+    # Require strong multi-word overlap (avoid matching ONLY city name at the end!)
+    if is_hotel_query:
+        if len(distinctive) >= 2 and hits < 2:
+            return -2
+        if distinctive and distinctive[0] not in t_low:
+            return -2
+    elif len(distinctive) >= 2 and distinctive[0] not in t_low and distinctive[1] not in t_low:
         return -2
     score = hits * 3
     if 'view_from' in t_low or 'view from' in t_low:
@@ -278,7 +284,7 @@ def fetch_image_meta(query, limit=3):
             _IMAGE_CACHE[cache_key] = res
             return {'urls': list(res['urls']), 'is_exact': True, 'source': res['source']}
 
-    is_hotel = any(h in low_q for h in ['hotel', 'resort', 'palace', 'inn', 'residency', 'suites', 'taj ', 'leela', 'hyatt', 'oberoi', 'novotel', 'radisson', 'itc ', 'boatyard', 'marriott', 'vivanta', 'hilton', 'sheraton', 'wyndham', 'sterling'])
+    is_hotel = any(h in low_q for h in ['hotel', 'resort', 'palace', 'inn', 'residency', 'suites', 'taj ', 'leela', 'hyatt', 'oberoi', 'novotel', 'radisson', 'itc ', 'boatyard', 'marriott', 'vivanta', 'hilton', 'sheraton', 'wyndham', 'sterling', 'wildflower hall', 'coconut lagoon', 'cottage', 'retreat', 'lodge'])
     core_q = _clean_core_entity(raw_q)
 
     urls = []
