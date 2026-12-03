@@ -197,6 +197,228 @@ EXACT_VERIFIED_PHOTOS = {
     "hotel danieli": [
         "https://upload.wikimedia.org/wikipedia/commons/5/51/Danieli_venice.JPG",
         "https://upload.wikimedia.org/wikipedia/commons/3/34/Hotel_Danieli_%28Palazzo_Dandolo%29%2C_Venice_%2830642134650%29.jpg"
+    ],
+    "punnamada resort": [
+        "https://www.punnamada.com/assets/img/gallery/1726141984.jpg"
+    ],
+    "sterling lake palace": [
+        "https://www.sterlingholidays.com/resorts/herobanner/may2024/lake-palace-alleppey.jpg"
+    ],
+    "ramada by wyndham alleppey": [
+        "https://ramadaalleppey.com/uploads/gallery_image/3871912junior-suite-1.jpg"
+    ],
+    "forte kochi": [
+        "https://fortekochi.in/images/gallery/big/view-of-the-hotel-from-princess-street.jpg"
+    ],
+    "banasura hill resort": [
+        "https://www.banasura.com/img/image-gallery/rooms/Earth%20rooms/Earth-rooms_img4.jpg"
+    ],
+    "sharoy resort": [
+        "https://www.sharoyresort.com/images/albums/01.jpeg"
+    ],
+    "spice village thekkady": [
+        "https://r1imghtlak.mmtcdn.com/0ffda39c4d5b11ea97250242ac110009.jpeg"
+    ],
+    "gateway varkala": [
+        "https://cdn.sanity.io/images/ocl5w36p/ihcl_prod/d0b36a455d14b58d128207205df31a9df6b9cb39-800x438.jpg?w=980"
+    ],
+    "taj kumarakom": [
+        "https://pix10.agoda.net/hotelImages/43858/0/aaa180db8445228114e4c4ce4af7a7c0.jpeg?ce=3&s=800x600"
+    ],
+    "fortune select grand ridge": [
+        "https://www.itchotels.com/content/dam/itchotels/in/umbrella/fortune/hotels/fortuneselectgrandridge-tirupati/image/overview-landing-page/headmast/d/lobby.jpg"
+    ],
+    "marasa sarovar premiere": [
+        "https://r1imghtlak.mmtcdn.com/8204997c585c11eea8870a58a9feac02.jpg"
+    ],
+    "minerva grand tirupati": [
+        "https://minervahotels.in/wp-content/uploads/2023/08/tirupati-main-banner-scaled.webp"
+    ],
+    "golkonda hotel": [
+        "https://pix10.agoda.net/hotelImages/110363/0/61592688f88d670ea4c83b87f4fed186.jpeg"
+    ],
+    "hyatt regency trivandrum": [
+        "https://pix8.agoda.net/hotelImages/36386254/0/61cffa8bcc39b454b7624630d5f90391.jpg"
+    ],
+    "hilton garden inn trivandrum": [
+        "https://pix10.agoda.net/hotelImages/546178/0/242fd6a1d40f7417a50da15b03181fdf.jpeg"
+    ],
+    "lalit resort & spa bekal": [
+        "https://www.thelalit.com/wp-content/uploads/2020/12/Weddings-The-Lalit-Bekal.jpg"
+    ],
+    "vivanta thiruvananthapuram": [
+        "https://cdn.sanity.io/images/ocl5w36p/ihcl_prod/218b18b7cac6954b993db4fe9e53904584ac72e2-1856x638.jpg"
+    ],
+    "blanket hotel": [
+        "https://www.blanketmunnar.com/images/room-camellia-slider.jpg"
+    ],
+    "tea county munnar": [
+        "https://www.ktdc.com/photo-gallery/large/tea-county/1.jpg"
+    ],
+    "sterling ooty fern hill": [
+        "https://www.sterlingholidays.com/resorts/herobanner/may2024/ooty-fern-hill.jpg"
+    ],
+    "evolve back coorg": [
+        "https://assets.simplotel.com/simplotel/image/upload/x_0,y_84,w_900,h_507,r_0,c_crop/q_95,w_900,dpr_1,f_auto,fl_progressive,c_limit/evolve-back/home_coorg_banner_1_of_1_mparui_wrvc0d"
+    ],
+    "evolve back kamalapura": [
+        "https://assets.simplotel.com/simplotel/image/upload/w_5000,h_2812/x_0,y_0,w_5000,h_2812,r_0,c_crop/q_95,w_900,dpr_1,f_auto,fl_progressive,c_limit/evolve-back-hampi/aerial-hampi-ruins"
+    ],
+    "oberoi bengaluru": [
+        "https://pix10.agoda.net/hotelImages/8898/0/9dac50bebd3f39b734d538cfb745ab5d.jpeg"
+    ],
+    "radisson blu atria": [
+        "https://pix10.agoda.net/hotelImages/1785304/0/63757aaa5807b18c739139ee98b79fcf.jpeg"
+    ],
+    "taj fisherman's cove": [
+        "https://pix10.agoda.net/hotelImages/43739/0/9563148e6179fa7aef3e9424e217c15a.jpeg"
+    ],
+    "taj ganges varanasi": [
+        "https://cdn.sanity.io/images/ocl5w36p/ihcl_prod/27f5c9b880af2bea09cd7c01c4fb0ddc0237cac6-1280x1760.jpg"
+    ],
+    "hoshinoya tokyo": [
+        "https://media.hoshinoresorts.com/image/authenticated/s--OxC6YO2t--/c_fill,g_auto,h_600/f_auto,q_auto/v1695790458/tokyo_feature_1-3_pzqnac.jpg"
+    ],
+    "padma resort ubud": [
+        "https://cdn.webhotelier.net/photos/w=1920/padmaubud/L532326.jpg"
+    ],
+    "w bali seminyak": [
+        "https://marriott.scene7.com/is/image/marriotts7prod/wh-dpswh-birdeye-shot-wet-deck-13517:Feature-Hor?wid=1200&fit=constrain"
+    ],
+    "hyatt regency ahmedabad": [
+        "https://assets.hyatt.com/content/dam/hyatt/hyattdam/images/2022/12/13/0117/AMDHR-P0281-Exterior-Nighttime-View.jpg/AMDHR-P0281-Exterior-Nighttime-View.16x9.jpg"
+    ],
+    "courtyard by marriott ahmedabad": [
+        "https://images.trvl-media.com/lodging/4000000/3020000/3010600/3010597/f9706087.jpg?impolicy=resizecrop&rw=800&rh=575&ra=fill"
+    ],
+    "rann utsav": [
+        "https://www.rannutsav.com/assets/front/gallerynew/Gallery_New_%20(1).jpg"
+    ],
+    "niraamaya retreats cardamom": [
+        "https://niraamaya.com/wp-content/uploads/2025/02/01_Mountain-View-Cottages-min.jpg"
+    ],
+    "elixir cliff": [
+        "https://elixircliff.com/videos/ElixirCliff_Video_Website_2-poster-00001.jpg"
+    ],
+    "fragrant nature backwater": [
+        "https://assets.simplotel.com/simplotel/image/upload/x_0,y_0,w_1111,h_625,r_0,c_crop/q_80,w_900,dpr_1,f_auto,fl_progressive,c_limit/fragrant-nature-kollam/2_17ba49b6.png"
+    ],
+    "uday samudra": [
+        "https://cf.bstatic.com/xdata/images/hotel/max1024x768/526904646.jpg?k=3f15578743cf53996f44f7afe7444c3e87a75601f5057dd2ba4eb13d3bc5f12c&o="
+    ],
+    "hyatt regency thrissur": [
+        "https://assets.hyatt.com/content/dam/hyatt/hyattdam/images/2020/01/23/1144/Hyatt-Regency-Thrissur-P003-Facade-Evening.jpg/Hyatt-Regency-Thrissur-P003-Facade-Evening.16x9.jpg"
+    ],
+    "raviz kadavu": [
+        "https://www.theraviz.com/wp-content/uploads/2025/02/kadavu-tile-1-1300x731.jpg"
+    ],
+    "sterling guruvayur": [
+        "https://ik.imagekit.io/hotelzifyprod/Exterior_Day_V2_364407c6-45db-4c8a-b224-bb08ac06a9b9.jpg"
+    ],
+    "mascot beach resort": [
+        "https://content.jdmagicbox.com/comp/kannur/15/9999pmulblrstd2000015/catalogue/mascot-beach-resort-burnacherry-kannur-hotels-zhobxvr.jpg"
+    ],
+    "rainforest resort athirappilly": [
+        "https://pix10.agoda.net/hotelImages/301944/0/2b07ccb4249b706d5aa28e165e7b9390.jpeg"
+    ],
+    "heritage resort hampi": [
+        "https://api.blessingsonthenet.com/uploads/hotels/7907223289fd67bf70098053fc48ed49-1689612503553-Heritage%20Resort%20Hampi.jpg"
+    ],
+    "whispering palms": [
+        "https://pix10.agoda.net/hotelImages/43807/0/097d229243d43ab18c3c230eeed58f83.jpeg"
+    ],
+    "sinclairs retreat ooty": [
+        "https://cf.bstatic.com/xdata/images/hotel/max1024x768/27766481.jpg?k=00ba1607c6a42b3f1597b098b3b85bc196ea2fed8ab2ceb0bf5d55eaa946f957&o="
+    ],
+    "radisson blu plaza": [
+        "https://media.radissonhotels.net/image/radisson-blu-plaza-hotel-mysore/exterior/16256-114090-f65761931_4K.jpg"
+    ],
+    "wildflower hall": [
+        "https://cf.bstatic.com/xdata/images/hotel/max1024x768/49282847.jpg?k=fc23591b72c0de580800534c1f3dcb032d6485ab04d1a6c5680622f2fc6cfb2f&o="
+    ],
+    "himalayan resort": [
+        "https://cf.bstatic.com/xdata/images/hotel/max1024x768/578766469.jpg?k=72146c65ad58346f7bdd3ead3192402d243325547bc487e38e72026c9f34dda5&o="
+    ],
+    "span resort": [
+        "https://cf.bstatic.com/xdata/images/hotel/max1024x768/122481230.jpg?k=ae35f607aaaa1481fb8caacff4ec8d4b4bc6776b9cccc1e32f6df6bd7781f30a&o="
+    ],
+    "pearl palace heritage": [
+        "https://cf.bstatic.com/xdata/images/hotel/max1024x768/940081000.jpg?k=249466286bc5d9c56d1bf0b1b4cd9de4bb33764330ce95e5aa5a163915b110d6&o="
+    ],
+    "zostel goa": [
+        "https://proxy.cdn.zostel.com/zostel/gallery/images/H-U2EsB7Tkmly6RJyNZJXw/zostel-goa-morjim-20230208042144.jpg"
+    ],
+    "zostel jaipur": [
+        "https://r1imghtlak.mmtcdn.com/6134d543-5d18-4d45-a6c9-fa5c88242356.png"
+    ],
+    "fragrant nature munnar": [
+        "https://ak-d.tripcdn.com/images/0581a12000ssqckbt7573.jpg"
+    ],
+    "woods resort maredumilli": [
+        "https://images.jdmagicbox.com/v2/comp/east-godavari/p5/9999px883.x883.191219125146.s7p5/catalogue/wood-resort-maredumilli-east-godavari-resorts-bsz5llztr1.jpg"
+    ],
+    "river bay resort": [
+        "https://content.jdmagicbox.com/comp/rajahmundry/n1/9999px883.x883.150918160747.d9n1/catalogue/river-bay-hotels-and-resort-godavari-bund-rajahmundry-hotels-sqhuro3.jpg"
+    ],
+    "shelton hotel rajahmundry": [
+        "https://r1imghtlak.mmtcdn.com/44132a06-bd92-4479-a2e5-97a2425b5b34.jpg"
+    ],
+    "manjeera sarovar": [
+        "https://r2imghtlak.mmtcdn.com/r2-mmt-htl-image/htl-imgs/202104211401108642-8bc0013e33e811edbfc10a58a9feac02.jpg"
+    ],
+    "araku haritha hill resort": [
+        "https://cdn.yatradham.org/media/roomtypes/27288/unnamed_2__94.jpg"
+    ],
+    "arlo midtown": [
+        "https://images.squarespace-cdn.com/content/v1/5ef36a1b8390b120c83052c3/a3fe4f32-417d-49f8-a55d-19d66f067d31/ArloMidtown-9.jpg"
+    ],
+    "ryokan gion sano": [
+        "https://aw-d.tripcdn.com/images/0225o12000k7fr8zaC91E.jpg"
+    ],
+    "joys palace thrissur": [
+        "https://content.jdmagicbox.com/comp/thrissur/a7/9999px487.x487.120604133225.z1a7/catalogue/hotel-joys-palace-thrissur-railway-station-thrissur-hotels-1g1c4pq.jpeg"
+    ],
+    "novotel vijayawada": [
+        "https://r1imghtlak.mmtcdn.com/7bbcc9e497d211e9bb490242ac110002.jpg"
+    ],
+    "vivanta vijayawada": [
+        "https://ak-d.tripcdn.com/images/0226z12000q7lo2ehA5CE.jpg"
+    ],
+    "the carlton kodaikanal": [
+        "https://www.carlton-kodaikanal.com/images/homepage/image/Homepage1.webp"
+    ],
+    "heritage madurai": [
+        "https://cdn.mahlatini.com/_2400x1350_crop_center-center_none/Heritage-Madurai-hero-1.jpg"
+    ],
+    "taj rishikesh": [
+        "https://cdn.sanity.io/images/ocl5w36p/ihcl_prod/d4057763ba9a2381a3979c6ab9977fb787ff0272-1280x1760.jpg"
+    ],
+    "mayfair darjeeling": [
+        "https://upload.wikimedia.org/wikipedia/commons/8/84/Mayfair_Hotel%2C_Darjeeling%2C_West_Bengal%2C_India.jpg"
+    ],
+    "mayfair spa resort & casino gangtok": [
+        "https://assets.simplotel.com/simplotel/image/upload/x_59,y_0,w_3990,h_2244,r_0,c_crop/q_80,w_900,dpr_1,f_auto,fl_progressive,c_limit/mayfair-spa-resort-casino-gangtok/G4_my5gly"
+    ],
+    "taj swarna amritsar": [
+        "https://cdn.sanity.io/images/ocl5w36p/ihcl_prod/bdb956e2826da5a30ce7cd1bd5c0f9f316daef4b-1280x1760.jpg"
+    ],
+    "itc royal bengal": [
+        "https://upload.wikimedia.org/wikipedia/commons/9/96/ITC_Royal_Bengal%2C_Kolkata.jpg"
+    ],
+    "ritz-carlton pune": [
+        "https://cache.marriott.com/content/dam/marriott-renditions/PNQRZ/pnqrz-deluxe-queen-5059-hor-wide.jpg"
+    ],
+    "jw marriott pune": [
+        "https://cache.marriott.com/content/dam/marriott-renditions/PNQMC/pnqmc-lobby-6297-hor-wide.jpg"
+    ],
+    "four seasons bangkok": [
+        "https://press.fourseasons.com/content/dam/fourseasons/images/web/BPY/BPY_126_aspect16x9.jpg"
+    ],
+    "katikies santorini": [
+        "https://www.designboom.com/wp-content/uploads/2012/12/02kati.jpg"
+    ],
+    "gritti palace": [
+        "https://travelport.leonardocontentcloud.com/imageRepo/6/0/102/195/539/vcegl-exterior-8521-hor-clsc_S.jpg"
     ]
 }
 
@@ -430,6 +652,7 @@ def fetch_image_meta(query, limit=3):
 
     raw_q = re.sub(r'\s+', ' ', str(query)).strip()
     low_q = raw_q.lower()
+    norm_q = re.sub(r'[,\s]+', ' ', low_q).strip()
     cache_key = (low_q, int(limit))
     if cache_key in _IMAGE_CACHE:
         cached = _IMAGE_CACHE[cache_key]
@@ -437,7 +660,7 @@ def fetch_image_meta(query, limit=3):
 
     # 1. Exact curated property photo match (0ms, verified property/Commons photo)
     for k in sorted(EXACT_VERIFIED_PHOTOS.keys(), key=len, reverse=True):
-        if k in low_q:
+        if k in low_q or k in norm_q:
             ex_urls = list(EXACT_VERIFIED_PHOTOS[k][:limit])
             src_label = 'Verified Wikimedia Commons' if ex_urls and 'wikimedia.org' in ex_urls[0] else 'Verified Official Property Photo'
             res = {'urls': ex_urls, 'is_exact': True, 'source': src_label}

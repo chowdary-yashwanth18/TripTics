@@ -924,6 +924,49 @@ REAL_HOTELS = {
     'shimla': [
         {"name": "Wildflower Hall, An Oberoi Resort", "address": "Chharabra, Shimla, Himachal Pradesh", "rating": 4.9, "badge": "👑 Pine Forest Himalayan Castle", "is_prestigious": True, "outer_img": "https://images.unsplash.com/photo-1510798831971-661eb04b3739?auto=format&fit=crop&w=800&q=80", "inner_img": "https://images.unsplash.com/photo-1618773928121-c32242e63f39?auto=format&fit=crop&w=800&q=80"},
         {"name": "The Oberoi Cecil Shimla", "address": "Chaura Maidan, Mall Road, Shimla", "rating": 4.8, "outer_img": "https://images.unsplash.com/photo-1564501049412-61c2a3083791?auto=format&fit=crop&w=800&q=80", "inner_img": "https://images.unsplash.com/photo-1590490360182-c33d57733427?auto=format&fit=crop&w=800&q=80"}
+    ],
+    'vijayawada': [
+        {"name": "Novotel Vijayawada Varun", "address": "Bharathi Nagar, Ring Road, Vijayawada, Andhra Pradesh", "rating": 4.8, "badge": "👑 5-Star Luxury Rooftop Pool & City Views", "is_prestigious": True},
+        {"name": "Vivanta Vijayawada, MG Road", "address": "MG Road, Labbipet, Vijayawada, Andhra Pradesh", "rating": 4.7, "badge": "⭐ Iconic Central Hospitality Landmark"}
+    ],
+    'kodaikanal': [
+        {"name": "The Carlton Kodaikanal", "address": "Lake Road, Kodaikanal, Tamil Nadu", "rating": 4.8, "badge": "👑 Historic 5-Star Lakefront Heritage Resort", "is_prestigious": True}
+    ],
+    'madurai': [
+        {"name": "Heritage Madurai", "address": "Melakkal Main Road, Kochadai, Madurai, Tamil Nadu", "rating": 4.7, "badge": "👑 Geoffrey Bawa-Designed Courtyard Sanctuary", "is_prestigious": True}
+    ],
+    'rishikesh': [
+        {"name": "Taj Rishikesh Resort & Spa", "address": "Singthali, Near Rishikesh, Uttarakhand", "rating": 4.9, "badge": "👑 Himalayan Foothills & Ganges Sanctuary", "is_prestigious": True}
+    ],
+    'darjeeling': [
+        {"name": "Mayfair Darjeeling", "address": "The Mall, Opposite Governor House, Darjeeling, West Bengal", "rating": 4.8, "badge": "👑 Colonial Ridge Heritage Resort", "is_prestigious": True}
+    ],
+    'gangtok': [
+        {"name": "Mayfair Spa Resort & Casino Gangtok", "address": "Lower Samdur Block, Ranipool, Gangtok, Sikkim", "rating": 4.8, "badge": "👑 Sikkimese Monastery-Inspired Valley Resort", "is_prestigious": True}
+    ],
+    'amritsar': [
+        {"name": "Taj Swarna, Amritsar", "address": "Plot C-3, Outer Circular Road, Amritsar, Punjab", "rating": 4.8, "badge": "👑 Contemporary 5-Star Punjabi Hospitality", "is_prestigious": True}
+    ],
+    'kolkata': [
+        {"name": "ITC Royal Bengal, Kolkata", "address": "1 JBS Haldane Avenue, Tangra, Kolkata, West Bengal", "rating": 4.9, "badge": "👑 Grand Palatial Landmark of Bengal", "is_prestigious": True}
+    ],
+    'pune': [
+        {"name": "The Ritz-Carlton, Pune", "address": "Golf Course Square, Airport Road, Yerwada, Pune", "rating": 4.9, "badge": "👑 Ultra-Luxury Skyline & Golf Views", "is_prestigious": True},
+        {"name": "JW Marriott Pune", "address": "Senapati Bapat Road, Shivajinagar, Pune", "rating": 4.8}
+    ],
+    'singapore': [
+        {"name": "Marina Bay Sands Singapore", "address": "10 Bayfront Avenue, Marina Bay, Singapore", "rating": 4.9, "badge": "👑 Iconic Rooftop Infinity Pool Landmark", "is_prestigious": True},
+        {"name": "Raffles Hotel Singapore", "address": "1 Beach Road, Colonial District, Singapore", "rating": 4.9}
+    ],
+    'bangkok': [
+        {"name": "Four Seasons Bangkok at Chao Phraya River", "address": "300/1 Charoen Krung Road, Sathorn, Bangkok", "rating": 4.9, "badge": "👑 Riverfront Urban Luxury Resort", "is_prestigious": True}
+    ],
+    'santorini': [
+        {"name": "Katikies Santorini", "address": "Oia Cliffs, Santorini, Greece", "rating": 4.9, "badge": "👑 Cliffside Aegean Caldera Suite", "is_prestigious": True}
+    ],
+    'venice': [
+        {"name": "Hotel Danieli Venice", "address": "Riva degli Schiavoni, Castello, Venice, Italy", "rating": 4.9, "badge": "👑 14th-Century Doge Palace Hotel", "is_prestigious": True},
+        {"name": "The Gritti Palace, Venice", "address": "Campo Santa Maria del Giglio, Grand Canal, Venice", "rating": 4.9}
     ]
 }
 
@@ -1217,11 +1260,13 @@ def generate_hotels(location):
         primary_app = next((opt for opt in booking_options if opt.get('is_primary')), booking_options[0] if booking_options else None)
 
         # ── Authentic, Verified Photography Assignment ───────────────────────
-        # 1. Prioritize exact verified Wikimedia Commons property photo if available
+        # 1. Prioritize exact verified official/Wikimedia Commons property photo if available
+        import re as _re
         from utils.image_fetcher import EXACT_VERIFIED_PHOTOS
         exact_urls = None
+        n_norm = _re.sub(r'[,\s]+', ' ', n_lower).strip()
         for k in sorted(EXACT_VERIFIED_PHOTOS.keys(), key=len, reverse=True):
-            if k in n_lower:
+            if k in n_lower or k in n_norm:
                 exact_urls = EXACT_VERIFIED_PHOTOS[k]
                 break
 
