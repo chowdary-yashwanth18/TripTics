@@ -91,6 +91,26 @@
       "travelers": 2,
       "notes": "5-Day trip to Paris",
       "created_at": "2026-11-24T11:17:43.205801"
+    },
+    {
+      "id": "maredumilli-2026-12-02",
+      "destination": "Maredumilli",
+      "origin": "Kakinada",
+      "start_date": "2026-12-02",
+      "end_date": "2026-12-05",
+      "travelers": 2,
+      "notes": "3-Day trip to maredumilli",
+      "created_at": "2026-12-02T07:29:28.869621"
+    },
+    {
+      "id": "kerala-2026-12-03",
+      "destination": "Kerala",
+      "origin": "Visakhapatnam",
+      "start_date": "2026-12-03",
+      "end_date": "2026-12-07",
+      "travelers": 2,
+      "notes": "4-Day trip to Kerala",
+      "created_at": "2026-12-03T18:50:42.979477"
     }
   ],
   "expenses": [
@@ -475,6 +495,78 @@
       "is_prebooked": true,
       "payment_mode": "Confirmed Reservation",
       "date": "2026-12-01",
+      "time": "12:00",
+      "notes": ""
+    },
+    {
+      "id": "ad88bd71",
+      "trip_id": "maredumilli-2026-12-02",
+      "title": "Outbound Flight: IndiGo Flight 6E 543 (Via Hyderabad Airport) + Connecting Transfer",
+      "amount": 7500.0,
+      "category": "transport",
+      "is_prebooked": true,
+      "payment_mode": "Confirmed Online Booking",
+      "date": "2026-12-02",
+      "time": "08:00",
+      "notes": ""
+    },
+    {
+      "id": "9217fbb4",
+      "trip_id": "maredumilli-2026-12-02",
+      "title": "Return Flight: IndiGo Flight 6E 593 (Via Hyderabad Airport) + Connecting Transfer",
+      "amount": 7500.0,
+      "category": "transport",
+      "is_prebooked": true,
+      "payment_mode": "Confirmed Online Booking",
+      "date": "2026-12-05",
+      "time": "18:00",
+      "notes": ""
+    },
+    {
+      "id": "c8dbce1c",
+      "trip_id": "maredumilli-2026-12-02",
+      "title": "Hotel Accommodation (3 Nights)",
+      "amount": 7148.0,
+      "category": "stay_lounge",
+      "is_prebooked": true,
+      "payment_mode": "Confirmed Reservation",
+      "date": "2026-12-02",
+      "time": "12:00",
+      "notes": ""
+    },
+    {
+      "id": "ca030f44",
+      "trip_id": "kerala-2026-12-03",
+      "title": "Outbound Flight: IndiGo Flight 6E 581 (Via Hyderabad Airport) + Connecting Transfer",
+      "amount": 13300.0,
+      "category": "transport",
+      "is_prebooked": true,
+      "payment_mode": "Confirmed Online Booking",
+      "date": "2026-12-03",
+      "time": "08:00",
+      "notes": ""
+    },
+    {
+      "id": "3fffc447",
+      "trip_id": "kerala-2026-12-03",
+      "title": "Return Flight: Scenic Transfer + IndiGo Flight 6E 543 (Via Hyderabad Airport)",
+      "amount": 12100.0,
+      "category": "transport",
+      "is_prebooked": true,
+      "payment_mode": "Confirmed Online Booking",
+      "date": "2026-12-07",
+      "time": "18:00",
+      "notes": ""
+    },
+    {
+      "id": "117a68cc",
+      "trip_id": "kerala-2026-12-03",
+      "title": "Hotel Accommodation (4 Nights)",
+      "amount": 3168.0,
+      "category": "stay_lounge",
+      "is_prebooked": true,
+      "payment_mode": "Confirmed Reservation",
+      "date": "2026-12-03",
       "time": "12:00",
       "notes": ""
     }

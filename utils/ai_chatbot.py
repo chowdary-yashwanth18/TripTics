@@ -732,11 +732,30 @@ DESTINATION_ALIASES = {
     'north goa': 'goa',
     'south goa': 'goa',
 
+    'kerala': 'kerala',
+    'keralam': 'kerala',
     'munnar': 'munnar',
-    'kerala': 'munnar',
+    'alleppey': 'alleppey',
+    'alappuzha': 'alleppey',
+    'kochi': 'kochi',
+    'cochin': 'kochi',
+    'wayanad': 'wayanad',
+    'thekkady': 'thekkady',
+    'kovalam': 'kovalam',
+    'varkala': 'varkala',
+    'trivandrum': 'trivandrum',
+    'thiruvananthapuram': 'trivandrum',
+    'kollam': 'kollam',
+    'jatayu': 'kollam',
+    'vagamon': 'vagamon',
+    'bekal': 'bekal',
+    'athirappilly': 'athirappilly',
+    'guruvayur': 'guruvayur',
+    'thrissur': 'thrissur',
+    'sabarimala': 'sabarimala',
 
     'jaipur': 'jaipur',
-    'rajasthan': 'jaipur',
+    'rajasthan': 'rajasthan',
 
     'delhi': 'delhi',
     'new delhi': 'delhi',
@@ -1674,11 +1693,12 @@ def _format_all_tourist_spots(guide):
         'temples': '🛕 Temples & Sacred Shrines',
         'heritage_monuments': '🏛️ Heritage Monuments & Historic Forts',
         'hills_viewpoints': '🌄 Hill Stations & Scenic Viewpoints',
+        'beaches_lakes': '🏖️ Beaches, Backwaters & Lakes',
         'waterfalls': '🌊 Waterfalls & Natural Cascades',
-        'parks_botanical': '🌳 Botanical Gardens & Nature Parks',
+        'parks_botanical': '🌳 Botanical Gardens & Plantations',
         'zoo_wildlife': '🦁 Zoo, Wildlife & National Parks',
         'shopping_malls': '🛍️ Shopping Malls & Traditional Bazaars',
-        'fun_zones_waterparks': '🎢 Waterparks & High-Energy Fun Zones'
+        'fun_zones_waterparks': '🎢 Theme Landmarks, Waterparks & Fun Zones'
     }
     for cat_key, cat_title in category_titles.items():
         items = spots.get(cat_key, [])
@@ -1704,12 +1724,35 @@ def get_ai_chat_response(user_message, destination='', days=1, travelers=1, budg
     dest_clean = (destination or 'Gujarat').strip()
     dest_lower = dest_clean.lower()
     
-    # Check if user mentioned a specific destination or keyword in their prompt
-    for alias_key, target_key in DESTINATION_ALIASES.items():
-        if alias_key in query_lower:
+    # Check if user mentioned a specific destination or state in their prompt (aliases + all 193 destinations)
+    matched_alias = False
+    for alias_key in sorted(DESTINATION_ALIASES.keys(), key=len, reverse=True):
+        if re.search(rf'\b{re.escape(alias_key)}\b', query_lower):
+            target_key = DESTINATION_ALIASES[alias_key]
             dest_lower = target_key
             dest_clean = CURATED_DESTINATIONS.get(target_key, {}).get('name', target_key.title())
+            matched_alias = True
             break
+
+    if not matched_alias:
+        try:
+            import csv
+            csv_path = os.path.join(os.path.dirname(__file__), '..', 'data', 'destinations.csv')
+            if os.path.exists(csv_path):
+                with open(csv_path, mode='r', encoding='utf-8') as f:
+                    all_names = set()
+                    for row in csv.DictReader(f):
+                        for col in ('Destination', 'State'):
+                            v = (row.get(col) or '').strip()
+                            if v:
+                                all_names.add(v)
+                for cand in sorted(all_names, key=len, reverse=True):
+                    if re.search(rf'\b{re.escape(cand.lower())}\b', query_lower):
+                        dest_clean = cand
+                        dest_lower = cand.lower()
+                        break
+        except Exception:
+            pass
             
     # Also check if destination matches an alias
     matched_key = DESTINATION_ALIASES.get(dest_lower, None)
@@ -1802,8 +1845,13 @@ Please provide an actionable, highly helpful, and well-structured response addre
     ])
 
     is_spots_list = any(k in query_lower for k in [
-        'all spots', 'list of tourist', 'list of spots', 'visiting spots', 'all places', 'directory of', 'cover all places'
+        'all spots', 'list of tourist', 'list of spots', 'visiting spots', 'all places',
+        'directory of', 'cover all places', 'must visit', 'must-visit', 'tourist attractions',
+        'attractions', 'places to visit', 'famous places', 'top places', 'best places',
+        'what to see', 'sightseeing'
     ]) and not ('plan' in query_lower and ('day' in query_lower or 'itinerary' in query_lower))
+
+    is_beaches_backwaters = bool(re.search(r'\b(beaches?|backwaters?|houseboats?|lakes?|islands?|coasts?|cliffs?|hill stations?|viewpoints?)\b', query_lower)) and not is_waterfalls and not is_devotional and not is_malls
     
     is_nature_lover = any(k in query_lower for k in [
         'nature lover', 'rolling through fields', 'farms', 'fields and farms', 'countryside', 'agro', 'tea estate', 'plantations', 'flora', 'lambasingi', 'kondakarla'
@@ -1879,6 +1927,30 @@ Please provide an actionable, highly helpful, and well-structured response addre
     # 11. Full Categorized Tourist Spots Directory
     elif is_spots_list:
         reply_parts.append(_format_all_tourist_spots(guide))
+
+    # 11b. Beaches, Backwaters, Lakes & Hill Stations query
+    elif is_beaches_backwaters:
+        spots = guide.get('tourist_spots', {})
+        beaches = spots.get('beaches_lakes', [])
+        hills = spots.get('hills_viewpoints', [])
+        lines = [f"### 🏖️ Beaches, Backwaters & Hill Stations in & around {dest_title}\n"]
+        if beaches:
+            lines.append("#### 🌊 Beaches, Backwaters & Lakes:")
+            for b in beaches:
+                lines.append(f"* **{b['name']}** — *{b.get('landmark', '')}*")
+                if b.get('desc'):
+                    lines.append(f"  * {b['desc']}")
+            lines.append("")
+        if hills:
+            lines.append("#### 🌄 Hill Stations & Viewpoints:")
+            for h in hills:
+                lines.append(f"* **{h['name']}** — *{h.get('landmark', '')}*")
+                if h.get('desc'):
+                    lines.append(f"  * {h['desc']}")
+            lines.append("")
+        if not beaches and not hills:
+            lines.append(_format_all_tourist_spots(guide))
+        reply_parts.append("\n".join(lines))
 
     # 12. Where to go first
     elif is_where_first:

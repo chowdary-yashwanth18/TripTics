@@ -103,9 +103,10 @@ def planner():
                     state_info = univ_data['state_info']
                     # Overwrite the title to be exact city name
                     state_info['title'] = f"Discover {target_state.title()}"
-                    # Use actual attractions from DB if available!
-                    if recommendation_data['matches']:
-                        att = recommendation_data['matches'][0].get('Attractions')
+                    # Use actual attractions from DB if available (check matches OR alternatives)!
+                    top_rec_for_info = (recommendation_data.get('matches') or recommendation_data.get('alternatives') or [None])[0]
+                    if top_rec_for_info:
+                        att = top_rec_for_info.get('Attractions')
                         if att:
                             from utils.universal_generator import categorize_places
                             state_info['must_visit'] = categorize_places([a.strip() for a in att.split(',') if a.strip()])
@@ -116,16 +117,17 @@ def planner():
                         state_info = base_state_info.copy()
                         state_info['title'] = f"Explore {target_state.title()}"
                         state_info['description'] = f"Discover the unique culture, heritage, and scenic beauty of {target_state.title()}, a wonderful destination located in {actual_state}."
-                        state_info['must_visit'] = [f"{target_state.title()} City Center", f"Local Markets of {target_state.title()}", f"Historic Sites of {target_state.title()}"]
+                        state_info['must_visit'] = [f"{target_state.title()} Landmarks & Scenic Heritage"]
                         # Try to get an image for the city at least!
                         from utils.image_fetcher import fetch_image
                         img_urls = fetch_image(f"{target_state} {actual_state}")
                         if img_urls:
                             state_info['image_url'] = img_urls[0] if isinstance(img_urls, list) else img_urls
                             
-                        # Use actual attractions from DB if available!
-                        if recommendation_data['matches']:
-                            att = recommendation_data['matches'][0].get('Attractions')
+                        # Use actual attractions from DB if available (check matches OR alternatives)!
+                        top_rec_for_info = (recommendation_data.get('matches') or recommendation_data.get('alternatives') or [None])[0]
+                        if top_rec_for_info:
+                            att = top_rec_for_info.get('Attractions')
                             if att:
                                 from utils.universal_generator import categorize_places
                                 state_info['must_visit'] = categorize_places([a.strip() for a in att.split(',') if a.strip()])

@@ -389,12 +389,13 @@ def recommend_destinations(df, budget, days, travelers, trip_type='all', budget_
     matches      = sorted(matches,      key=lambda x: x['Score'], reverse=True)
     alternatives = sorted(alternatives, key=lambda x: x['Total_Cost'])
 
-    # Return all matches, and top 3 alternatives if no matches
+    # Return all matches; if filtering by a state/destination, include all alternatives in that region
+    is_filtered_location = bool(target_state and target_state.lower() not in ['all', 'anywhere in the world'])
     top_matches = matches
-    top_alts    = alternatives[:3] if not top_matches else []
+    top_alts    = alternatives if is_filtered_location else (alternatives[:3] if not top_matches else [])
 
-    # Enrich the top displayed recommendations with live Open-Meteo forecasts
-    targets_to_enrich = (top_matches[:5] if top_matches else []) + top_alts
+    # Enrich top displayed recommendations with live Open-Meteo forecasts (capped to keep latency fast)
+    targets_to_enrich = ((top_matches[:5] if top_matches else []) + top_alts)[:5]
     for item in targets_to_enrich:
         try:
             item['Weather'] = get_weather_forecast(

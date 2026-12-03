@@ -301,26 +301,42 @@ def get_place_photo_url(photo_reference, max_width=400):
 
 def _get_curated_attractions_from_csv(location):
     """
-    Looks up official attractions list from data/destinations.csv.
+    Looks up official attractions list from data/destinations.csv across matching destinations or states.
     """
     csv_path = os.path.join(os.path.dirname(os.path.dirname(__file__)), 'data', 'destinations.csv')
     if not os.path.exists(csv_path):
         return []
 
-    loc_clean = location.strip().lower()
+    loc_clean = (location or '').strip().lower()
+    if not loc_clean:
+        return []
+    seen = set()
+    collected = []
     try:
         with open(csv_path, mode='r', encoding='utf-8') as f:
-            reader = csv.DictReader(f)
+            reader = list(csv.DictReader(f))
+            # First prioritize exact destination match
             for row in reader:
                 dest = row.get('Destination', '').strip().lower()
-                state = row.get('State', '').strip().lower()
                 if dest == loc_clean or loc_clean in dest or dest in loc_clean:
-                    att_str = row.get('Attractions', '')
-                    if att_str:
-                        return [a.strip() for a in att_str.split(',') if a.strip()]
+                    for a in row.get('Attractions', '').split(','):
+                        ac = a.strip()
+                        if ac and ac.lower() not in seen:
+                            seen.add(ac.lower())
+                            collected.append(ac)
+            # If no destination matched directly, aggregate across all rows for the matching State/Country
+            if not collected:
+                for row in reader:
+                    state = row.get('State', '').strip().lower()
+                    if state == loc_clean or loc_clean in state or state in loc_clean:
+                        for a in row.get('Attractions', '').split(','):
+                            ac = a.strip()
+                            if ac and ac.lower() not in seen:
+                                seen.add(ac.lower())
+                                collected.append(ac)
     except Exception:
         pass
-    return []
+    return collected
 
 
 def get_tourist_attractions(location, limit=20):

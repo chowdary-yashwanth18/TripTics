@@ -50,6 +50,23 @@ def is_non_temple_landmark(name):
     ]
     return any(re.search(p, low) for p in non_temple_patterns)
 
+
+def is_heritage_monument(name):
+    """Returns True ONLY for genuine architectural monuments, forts, palaces, museums, ruins, tombs, and historic heritage landmarks."""
+    low = (name or '').lower()
+    if any(re.search(rf'\b{w}\b', low) for w in ['beach', 'lake', 'waterfall', 'waterfalls', 'falls', 'cascade', 'dam', 'reservoir', 'national park', 'wildlife sanctuary', 'bird sanctuary', 'zoo', 'elephant', 'tea', 'plantation']):
+        return False
+    heritage_patterns = [
+        r'\bcharminar\b', r'\bfort\b', r'\bpalace\b', r'\bmonument\b', r'\bmuseum\b',
+        r'\bmemorial\b', r'\bsynagogue\b', r'\bminar\b', r'\bmahal\b', r'\btomb\b',
+        r'\btombs\b', r'\bgate\b', r'\bgateway\b', r'\bhaveli\b', r'\bstepwell\b',
+        r'\blighthouse\b', r'\bjew town\b', r'\bchinese fishing nets\b', r'\bstupa\b',
+        r'\brocks?\b', r'\bcastle\b', r'\bobservatory\b', r'\bjantar mantar\b',
+        r'\btaj mahal\b', r'\bred fort\b', r'\bvictoria memorial\b', r'\bbridge\b',
+        r'\btower\b', r'\bcitadel\b', r'\bruins\b', r'\bstatue\b', r'\barch\b'
+    ]
+    return any(re.search(p, low) for p in heritage_patterns)
+
 # ==============================================================================
 # NATIONWIDE AUTHENTIC TEMPLE DATABASE (True Sanctums & Verified Mandirs)
 # ==============================================================================
@@ -136,6 +153,43 @@ NATIONWIDE_TEMPLE_DATABASE = {
     'vijayawada': [
         {'name': 'Kanaka Durga Temple (Sri Durga Malleswara Swamy)', 'landmark': 'Indrakeeladri Hill, overlooking Krishna River, Vijayawada', 'desc': 'Second largest temple in Andhra Pradesh, self-manifested (Swayambhu) abode of Goddess Kanaka Durga atop Indrakeeladri Hill.', 'timing': '04:00 AM – 09:00 PM'},
         {'name': 'Mangalagiri Sri Panakala Lakshmi Narasimha Swamy Temple', 'landmark': 'Mangalagiri Hill (~13 km from Vijayawada)', 'desc': 'Unique ancient hill temple where the presiding Lord Narasimha drinks sweet jaggery water (panakam) directly from the conch.', 'timing': '07:00 AM – 03:00 PM'}
+    ],
+    'kerala': [
+        {'name': 'Sree Padmanabhaswamy Temple', 'landmark': 'East Fort, Thiruvananthapuram, Kerala', 'desc': 'Iconic Dravidian-Kerala style temple dedicated to Lord Vishnu in Anantha Shayana posture; strict traditional dress code applies.', 'timing': '03:30 AM – 12:00 PM & 05:00 PM – 08:30 PM'},
+        {'name': 'Guruvayur Sri Krishna Temple', 'landmark': 'Guruvayur, Thrissur District, Kerala', 'desc': 'Often revered as Bhuloka Vaikuntha, one of Kerala\'s most sacred Krishna shrines renowned for sunrise Nirmalya darshan.', 'timing': '03:00 AM – 01:30 PM & 04:30 PM – 09:15 PM'},
+        {'name': 'Sabarimala Sree Ayyappa Temple', 'landmark': 'Sannidhanam, Periyar Tiger Reserve, Pathanamthitta, Kerala', 'desc': 'World-renowned hilltop forest pilgrimage dedicated to Lord Ayyappa welcoming millions of devotees from all walks of life.', 'timing': 'Mandalam-Makaravilakku & Monthly Pooja Seasons'},
+        {'name': 'Vadakkunnathan Temple', 'landmark': 'Thekkinkadu Maidan, Thrissur, Kerala', 'desc': 'UNESCO-recognized classic Kerala-architecture Shiva temple and the historic ground for the grand Thrissur Pooram.', 'timing': '04:00 AM – 11:00 AM & 05:00 PM – 08:30 PM'},
+        {'name': 'Chottanikkara Bhagavathy Temple', 'landmark': 'Chottanikkara, Ernakulam (~18 km from Kochi)', 'desc': 'Famous 1,000-year-old shrine dedicated to Goddess Rajarajeshwari revered across Kerala.', 'timing': '04:00 AM – 12:00 PM & 04:00 PM – 08:30 PM'}
+    ],
+    'trivandrum': [
+        {'name': 'Sree Padmanabhaswamy Temple', 'landmark': 'East Fort, Thiruvananthapuram', 'desc': 'Majestic 16th-century temple dedicated to Lord Vishnu with intricate stone corridors and gold-plated gopuram.', 'timing': '03:30 AM – 12:00 PM & 05:00 PM – 08:30 PM'},
+        {'name': 'Attukal Bhagavathy Temple', 'landmark': 'Attukal, ~2 km from East Fort, Thiruvananthapuram', 'desc': 'Renowned as the Sabarimala of Women, setting a Guinness World Record during the annual Attukal Pongala festival.', 'timing': '04:30 AM – 12:30 PM & 05:00 PM – 08:30 PM'}
+    ],
+    'thiruvananthapuram': [
+        {'name': 'Sree Padmanabhaswamy Temple', 'landmark': 'East Fort, Thiruvananthapuram', 'desc': 'Majestic 16th-century temple dedicated to Lord Vishnu with intricate stone corridors and gold-plated gopuram.', 'timing': '03:30 AM – 12:00 PM & 05:00 PM – 08:30 PM'},
+        {'name': 'Attukal Bhagavathy Temple', 'landmark': 'Attukal, ~2 km from East Fort, Thiruvananthapuram', 'desc': 'Renowned as the Sabarimala of Women, hosting the famous Attukal Pongala festival.', 'timing': '04:30 AM – 12:30 PM & 05:00 PM – 08:30 PM'}
+    ],
+    'alleppey': [
+        {'name': 'Ambalapuzha Sri Krishna Temple', 'landmark': 'Ambalapuzha (~14 km south of Alappuzha)', 'desc': 'Classic 15th-century Kerala temple famous for its sweet Ambalapuzha Palpayasam offering.', 'timing': '03:00 AM – 12:00 PM & 05:00 PM – 08:00 PM'}
+    ],
+    'munnar': [
+        {'name': 'Subramanya Swamy Temple Munnar', 'landmark': 'Old Munnar Town Road, Idukki', 'desc': 'Historic 100-year-old hill shrine dedicated to Lord Murugan nestled near the Munnar riverbanks.', 'timing': '05:30 AM – 11:30 AM & 05:00 PM – 08:00 PM'}
+    ],
+    'kochi': [
+        {'name': 'Chottanikkara Bhagavathy Temple', 'landmark': 'Chottanikkara, Kochi', 'desc': 'Celebrated historic temple of Goddess Rajarajeshwari revered across central Kerala.', 'timing': '04:00 AM – 12:00 PM & 04:00 PM – 08:30 PM'},
+        {'name': 'Ernakulathappan Shiva Temple', 'landmark': 'Durbar Hall Road, Ernakulam, Kochi', 'desc': 'Ancient presiding Shiva temple of Kochi right next to Marine Drive.', 'timing': '03:30 AM – 11:00 AM & 04:30 PM – 08:00 PM'}
+    ],
+    'wayanad': [
+        {'name': 'Thirunelli Maha Vishnu Temple', 'landmark': 'Brahmagiri Hills valley, Wayanad', 'desc': 'Ancient 1,000-year-old forest temple surrounded by misty Brahmagiri mountains and sacred Papanasini mountain stream.', 'timing': '05:30 AM – 12:00 PM & 05:30 PM – 08:00 PM'}
+    ],
+    'madurai': [
+        {'name': 'Meenakshi Amman Temple', 'landmark': 'Madurai Main, Tamil Nadu', 'desc': 'Magnificent historic temple complex with towering sculpted gopurams and the Hall of Thousand Pillars.', 'timing': '05:00 AM – 12:30 PM & 04:00 PM – 09:30 PM'}
+    ],
+    'varanasi': [
+        {'name': 'Shri Kashi Vishwanath Temple', 'landmark': 'Vishwanath Gali, near Ganga Ghats, Varanasi', 'desc': 'One of the twelve most sacred Shiva Jyotirlingas connected directly to the holy Ganges via Kashi Vishwanath Corridor.', 'timing': '03:00 AM – 11:00 PM'}
+    ],
+    'puri': [
+        {'name': 'Shree Jagannath Temple Puri', 'landmark': 'Grand Road (Bada Danda), Puri, Odisha', 'desc': 'One of the sacred Char Dham pilgrimages renowned for its towering 12th-century Kalinga shikhara and annual Rath Yatra.', 'timing': '05:30 AM – 09:00 PM'}
     ]
 }
 
@@ -1889,6 +1943,260 @@ DESTINATION_MASTER_REGISTRY = {
                 'phone': '+91 40 6682 4422'
             }
         ]
+    },
+
+    # ── KERALA (Munnar, Alleppey, Wayanad, Kochi, Thekkady, Kovalam, Varkala, Kollam) ──
+    'kerala': {
+        'title': "Kerala — God's Own Country",
+        'tagline': 'Emerald Backwaters, Misty Western Ghats Tea Estates, Roaring Waterfalls & Arabian Sea Cliffs',
+        'map_query': 'Kerala, India',
+
+        'tourist_spots': {
+            'temples': [
+                {
+                    'name': 'Sree Padmanabhaswamy Temple',
+                    'landmark': 'East Fort, Thiruvananthapuram, Kerala',
+                    'desc': 'Magnificent Dravidian-Kerala temple dedicated to Lord Vishnu in Anantha Shayana posture; famous for its towering gold-plated gopuram and stone corridors.',
+                    'timing': '03:30 AM – 12:00 PM & 05:00 PM – 08:30 PM'
+                },
+                {
+                    'name': 'Guruvayur Sri Krishna Temple',
+                    'landmark': 'Guruvayur, Thrissur District, Kerala',
+                    'desc': 'One of Kerala\'s most revered pilgrimage destinations dedicated to Guruvayurappan (Balakrishna), celebrated for early-morning Nirmalya Darshan.',
+                    'timing': '03:00 AM – 01:30 PM & 04:30 PM – 09:15 PM'
+                },
+                {
+                    'name': 'Sabarimala Sree Ayyappa Temple',
+                    'landmark': 'Sannidhanam Hilltop, Periyar Tiger Reserve, Pathanamthitta, Kerala',
+                    'desc': 'Iconic forest hilltop shrine of Lord Ayyappa reached via trek from Pamba Riverbanks.',
+                    'timing': 'Mandalam-Makaravilakku & Monthly Pooja Seasons'
+                },
+                {
+                    'name': 'Vadakkunnathan Temple',
+                    'landmark': 'Thekkinkadu Maidan, Thrissur, Kerala',
+                    'desc': 'UNESCO-recognized classical Kerala timber-and-stone Shiva temple, heart of the grand annual Thrissur Pooram.',
+                    'timing': '04:00 AM – 11:00 AM & 05:00 PM – 08:30 PM'
+                },
+                {
+                    'name': 'Janardanaswamy Temple & Attukal Bhagavathy Temple',
+                    'landmark': 'Varkala Cliff & Attukal (Thiruvananthapuram), Kerala',
+                    'desc': '2,000-year-old coastal sea-facing shrine at Varkala alongside Thiruvananthapuram\'s famed Attukal Pongala sanctuary.',
+                    'timing': '04:30 AM – 12:30 PM & 05:00 PM – 08:30 PM'
+                }
+            ],
+            'heritage_monuments': [
+                {
+                    'name': 'Fort Kochi, Chinese Fishing Nets & St. Francis Church',
+                    'landmark': 'Fort Kochi Seafront Promenade, Ernakulam, Kerala',
+                    'desc': 'Historic port town blending Portuguese, Dutch, and British colonial streets, iconic cantilevered Chinese fishing nets, and vibrant street art.',
+                    'highlight': 'Sunset fishing nets, Jew Town antiques, colonial architecture'
+                },
+                {
+                    'name': 'Mattancherry Palace (Dutch Palace) & Paradesi Synagogue',
+                    'landmark': 'Mattancherry / Jew Town, Kochi, Kerala',
+                    'desc': '16th-century palace renowned for vibrant Ramayana murals and royal Cochin portraits beside the oldest active synagogue in the Commonwealth.',
+                    'highlight': 'Ancient royal murals, antique brassware streets'
+                },
+                {
+                    'name': 'Bekal Fort',
+                    'landmark': 'Bekal Coast, Kasaragod District, North Kerala',
+                    'desc': 'Kerala\'s largest and best-preserved 17th-century coastal keyhole fort offering sweeping views over crashing Arabian Sea waves.',
+                    'highlight': 'Sea-cliff ramparts, observation tower sunset'
+                },
+                {
+                    'name': 'Napier Museum & Sri Chitra Art Gallery',
+                    'landmark': 'Museum Compound, Thiruvananthapuram, Kerala',
+                    'desc': '19th-century Indo-Saracenic architectural landmark showcasing bronze Chola idols, Raja Ravi Varma paintings, and royal ivory carvings.',
+                    'highlight': 'Raja Ravi Varma originals, lush museum grounds'
+                }
+            ],
+            'hills_viewpoints': [
+                {
+                    'name': 'Munnar Tea Plantations, Mattupetty Dam & Top Station',
+                    'landmark': 'Munnar, Idukki District, Western Ghats (1,600m elevation)',
+                    'desc': 'Crown jewel of Kerala\'s Western Ghats featuring rolling emerald tea gardens, misty valleys, Echo Point acoustics, and Neelakurinji ridges.',
+                    'highlight': 'Tea Museum tours, Kundala Lake boating, Top Station cloud views'
+                },
+                {
+                    'name': 'Wayanad Hills, Chembra Peak & Edakkal Caves',
+                    'landmark': 'Kalpetta / Sulthan Bathery / Ambukuthi Hills, Wayanad, North Kerala',
+                    'desc': 'Lush northern spice-and-coffee hills crowned by prehistoric Neolithic rock carvings at Edakkal Caves and the heart-shaped lake trail on Chembra Peak.',
+                    'highlight': '6,000 BCE petroglyphs, Banasura Sagar Dam islands'
+                },
+                {
+                    'name': 'Vagamon Meadows, Pine Forest & Kurisumala',
+                    'landmark': 'Vagamon, Idukki–Kottayam Border, Kerala',
+                    'desc': 'Tranquil offbeat hill station featuring velvety green rolling meadows, cool pine valleys, dramatic cliffs, and paragliding take-off points.',
+                    'highlight': 'Misty pine avenues, Marmala cascades, green meadows'
+                }
+            ],
+            'waterfalls': [
+                {
+                    'name': 'Athirappilly & Vazhachal Waterfalls',
+                    'landmark': 'Chalakudy River Basin, Thrissur District, Kerala',
+                    'desc': 'Often celebrated as the "Niagara of India" — an 80-foot wide thundering jungle waterfall surrounded by Sholayar rainforests.',
+                    'highlight': 'Base viewpoint trek, rainforest hornbill sightings'
+                },
+                {
+                    'name': 'Attukad & Lakkam Waterfalls (Munnar)',
+                    'landmark': 'Pallivasal / Marayoor Road, Munnar, Kerala',
+                    'desc': 'Roaring multi-tiered hill cascades nestled between tea estates, misty bridges, and emerald jungle cliffs.',
+                    'highlight': 'Cardamom tea stalls, misty hanging bridge views'
+                },
+                {
+                    'name': 'Soochipara (Sentinel Rock) & Meenmutty Waterfalls',
+                    'landmark': 'Vellarimala / Kalpetta, Wayanad, Kerala',
+                    'desc': 'Dramatic three-tiered 200-meter mountain waterfall with emerald plunge pools and forest canopy walks.',
+                    'highlight': 'Jungle trail, freshwater pools'
+                }
+            ],
+            'beaches_lakes': [
+                {
+                    'name': 'Alleppey (Alappuzha) Backwaters & Vembanad Lake',
+                    'landmark': 'Alappuzha Finishing Point & Kumarakom, Kerala',
+                    'desc': 'World-famous network of palm-fringed canals, paddy fields below sea level, and traditional Kettuvallam houseboat cruises.',
+                    'highlight': 'Overnight houseboat stays, Pathiramanal Island, sunset canoes'
+                },
+                {
+                    'name': 'Varkala Cliff & Papanasam Beach',
+                    'landmark': 'North & South Cliffs, Varkala, Thiruvananthapuram District',
+                    'desc': 'Only place in southern Kerala where dramatic red laterite cliffs drop straight into the Arabian Sea, lined with cliff-top cafes and yoga retreats.',
+                    'highlight': 'Cliff-top sunsets, mineral springs, golden surf'
+                },
+                {
+                    'name': 'Kovalam Beach (Lighthouse, Hawa & Samudra)',
+                    'landmark': 'Kovalam Coast, 16 km south of Thiruvananthapuram',
+                    'desc': 'Crescent-shaped rocky bays crowned by the iconic red-and-white Vizhinjam Lighthouse and Ayurvedic coastal resorts.',
+                    'highlight': 'Lighthouse tower ocean panorama, beachfront promenades'
+                },
+                {
+                    'name': 'Marari Beach & Ashtamudi Backwaters',
+                    'landmark': 'Mararikulam (near Alleppey) & Kollam Coast, Kerala',
+                    'desc': 'Peaceful palm-shaded sands at Marari paired with Kollam\'s tranquil Ashtamudi Lake and Munroe Island village canals.',
+                    'highlight': 'Uncrowded sunsets, Munroe Island kayaking'
+                }
+            ],
+            'zoo_wildlife': [
+                {
+                    'name': 'Periyar National Park & Tiger Reserve (Thekkady)',
+                    'landmark': 'Kumily, Thekkady, Idukki District, Kerala',
+                    'desc': 'Scenic wilderness around Periyar Lake where boat safaris spot wild herds of Asian elephants, gaur, sambar deer, and Nilgiri langurs.',
+                    'highlight': 'Periyar Lake boat safari, guided bamboo rafting & spice tours'
+                },
+                {
+                    'name': 'Eravikulam National Park (Rajamalai)',
+                    'landmark': '13 km from Munnar town, Idukki, Kerala',
+                    'desc': 'UNESCO biodiversity sanctuary atop Anamudi slopes protecting the endangered Nilgiri Tahr mountain goat.',
+                    'highlight': 'High-altitude grasslands, Nilgiri Tahr sightings'
+                },
+                {
+                    'name': 'Kumarakom Bird Sanctuary & Silent Valley',
+                    'landmark': 'Vembanad East Bank (Kottayam) & Palakkad District, Kerala',
+                    'desc': 'Premier backwater birding sanctuary (Siberian cranes, kingfishers, egrets) and untouched Silent Valley tropical rainforest.',
+                    'highlight': 'Morning boat birdwatching, Kunthi River rainforest'
+                }
+            ],
+            'parks_botanical': [
+                {
+                    'name': 'Tea Gardens of Munnar & Spice Plantations of Thekkady',
+                    'landmark': 'Munnar High Range & Kumily, Kerala',
+                    'desc': 'Sprawling emerald tea terraces alongside aromatic cardamom, black pepper, vanilla, and cinnamon plantation trails.',
+                    'highlight': 'KDHP Tea Museum tasting, guided spice garden walk'
+                }
+            ],
+            'shopping_malls': [
+                {
+                    'name': 'LuLu International Shopping Mall Kochi & Marine Drive',
+                    'landmark': 'Edappally Junction, NH-66, Kochi, Kerala',
+                    'desc': 'One of India\'s largest shopping & entertainment malls featuring hundreds of global brands, ice skating rink, cinema, and hypermarket.',
+                    'highlight': 'Mega retail, waterfront dining, Kerala silk & spice stores'
+                },
+                {
+                    'name': 'Jew Town Antiques & Broadway Spice Bazaar',
+                    'landmark': 'Mattancherry & Ernakulam Market, Kochi, Kerala',
+                    'desc': 'Historic lane packed with aromatic whole black pepper, green cardamom, Kasavu sarees, wooden boat replicas, and brass antiques.',
+                    'highlight': 'Authentic Malabar spices, handloom Kasavu mundu'
+                }
+            ],
+            'fun_zones_waterparks': [
+                {
+                    'name': "Jatayu Earth's Center (Jatayupara Nature Park)",
+                    'landmark': 'Chadayamangalam, Kollam District, South Kerala',
+                    'desc': 'Home to the world\'s largest bird sculpture (200 ft long) perched 1,000 ft atop Jatayupara rock, featuring cable car ropeway, rock adventure park, and hilltop Rama temple.',
+                    'highlight': 'Swiss-engineered cable car, colossal Jatayu rock sculpture, 6D theatre'
+                },
+                {
+                    'name': 'Wonderla Amusement & Water Park Kochi',
+                    'landmark': 'Pallikkara, Kumarapuram, Kochi, Kerala',
+                    'desc': 'Premier theme and water park offering 50+ thrill coasters, wave pools, rain disco, and family splash zones.',
+                    'highlight': 'High-thrill rides, heated wave pools'
+                }
+            ]
+        },
+
+        'dining_cuisine': {
+            'must_try_dishes': [
+                {
+                    'name': 'Traditional Kerala Sadya & Malabar Biryani',
+                    'type': 'Veg / Non-Veg',
+                    'desc': 'Royal banana-leaf vegetarian feast (Avial, Sambar, Parippu, Payasam) alongside aromatic Thalassery/Kozhikode Kaima-rice Malabar Dum Biryani.',
+                    'best_at': 'Paragon Restaurant (Kozhikode / LuLu Mall Kochi) & Dhe Puttu (Edappally)'
+                },
+                {
+                    'name': 'Appam with Vegetable / Chicken Stew & Karimeen Pollichathu',
+                    'type': 'Veg / Non-Veg',
+                    'desc': 'Lacy fermented rice-coconut hoppers paired with creamy spiced coconut-milk stew, plus Alleppey pearl-spot fish roasted in banana leaves.',
+                    'best_at': 'Alleppey Houseboats, Fort Kochi Seafront cafes & Villa Maya (Trivandrum)'
+                },
+                {
+                    'name': 'Puttu, Kadala Curry & Pazham Pori',
+                    'type': 'Vegetarian Breakfast',
+                    'desc': 'Steamed rice flour and grated coconut cylinders eaten with spiced black chickpea curry, crisp banana fritters, and hot filter chaya.',
+                    'best_at': 'Local toddy-free heritage tea stalls & Indian Coffee House branches'
+                }
+            ],
+            'famous_food_streets': [
+                {
+                    'name': 'Fort Kochi Princess Street & Kozhikode SM Street (Mittayi Theruvu)',
+                    'landmark': 'Fort Kochi Waterfront & Kozhikode City Center',
+                    'specialties': 'Fresh Arabian Sea grilled seafood, Kozhikode Halwa, banana chips in pure coconut oil, and Sulaimani spiced tea.'
+                }
+            ]
+        },
+
+        'culture_traditions': {
+            'summary': 'Kerala preserves ancient Dravidian temple arts including Kathakali classical dance-drama, Kalaripayattu martial art, snake-boat races (Vallam Kali), and deeply rooted Ayurvedic wellness.',
+            'festivals_rituals': [
+                {
+                    'name': 'Onam Harvest Festival & Nehru Trophy Boat Race (Aug – Sep)',
+                    'importance': 'State festival marked by floral Pookkalam carpets, grand 26-course Onam Sadya feasts, and 100-oarsman snake-boat races in Alleppey.',
+                    'rituals': 'Vallam Kali races on Punnamada Lake, Pulikali tiger dances.'
+                },
+                {
+                    'name': 'Thrissur Pooram (April – May)',
+                    'importance': 'Spectacular temple festival featuring 30+ caparisoned elephants, vibrant silk parasols (Kudamattam), and traditional Panchavadyam percussion.',
+                    'rituals': 'Ilanjithara Melam percussion orchestra at Vadakkunnathan Temple.'
+                }
+            ],
+            'art_crafts': 'Kasavu gold-bordered cotton sarees, Aranmula Kannadi hand-cast metal mirrors, Coir & wooden Kettuvallam boat crafts, and Malabar spices.'
+        },
+
+        'celebrations_venues': [
+            {
+                'name': 'Private Backwater Houseboat & Lakefront Deck (Alleppey / Kumarakom)',
+                'map_landmark': 'Finishing Point Boat Jetty, Vembanad Lake, Alleppey',
+                'vibe': 'Scenic floating luxury celebration deck gliding past emerald palms with sunset lanterns and candlelit dinner.',
+                'features': 'Private sundeck dining, freshly prepared Kerala feast & cake cutting on lake water.',
+                'phone': '+91 477 224 4466'
+            },
+            {
+                'name': 'Fort Kochi Seaside Lounge & Varkala Cliff Cafes',
+                'map_landmark': 'North Cliff Promenade (Varkala) & Princess Street (Fort Kochi)',
+                'vibe': 'Breezy ocean-cliff cafes overlooking fishing nets and crashing surf for memorable sunset birthdays.',
+                'features': 'Cliffside acoustic seating, tropical mocktails, sea-breeze fairy lights.',
+                'phone': '+91 484 221 5555'
+            }
+        ]
     }
 }
 
@@ -1911,7 +2219,9 @@ def get_destination_master_guide(destination, state='', days=3):
 
     # Find curated match with aliases
     matched = None
-    if any(alias in dest_lower for alias in ['hyderabad', 'secunderabad', 'cyberabad', 'bhagyanagar', 'golconda', 'charminar']):
+    if dest_lower in ['kerala', "god's own country", 'keralam']:
+        matched = DESTINATION_MASTER_REGISTRY.get('kerala')
+    elif any(alias in dest_lower for alias in ['hyderabad', 'secunderabad', 'cyberabad', 'bhagyanagar', 'golconda', 'charminar']):
         matched = DESTINATION_MASTER_REGISTRY.get('hyderabad')
     elif any(alias in dest_lower for alias in ['vizag', 'visakhapatnam', 'vishakapatnam', 'vishakhapatnam', 'visakha']):
         matched = DESTINATION_MASTER_REGISTRY.get('visakhapatnam')
@@ -1928,7 +2238,7 @@ def get_destination_master_guide(destination, state='', days=3):
 
     if not matched:
         for k in DESTINATION_MASTER_REGISTRY.keys():
-            if k in dest_lower or (state_lower and k in state_lower):
+            if k == dest_lower or (k != 'kerala' and (k in dest_lower or (state_lower and k in state_lower))):
                 matched = DESTINATION_MASTER_REGISTRY[k]
                 break
 
@@ -1952,11 +2262,9 @@ def get_destination_master_guide(destination, state='', days=3):
         return guide
 
     # ── Universal Dynamic Master Guide for Any Other Destination ─────────────
-    from utils.universal_generator import generate_universal_destination
-    univ = generate_universal_destination(dest_title) or {}
-    
-    # Extract attractions from CSV
+    # Extract attractions across ALL matching rows (handles both city and statewide queries)
     csv_attrs = []
+    seen_attrs = set()
     try:
         csv_path = os.path.join(os.path.dirname(__file__), '..', 'data', 'destinations.csv')
         if os.path.exists(csv_path):
@@ -1965,147 +2273,166 @@ def get_destination_master_guide(destination, state='', days=3):
             m = df[df['Destination'].str.lower() == dest_clean.lower()]
             if m.empty:
                 m = df[df['State'].str.lower() == dest_clean.lower()]
-            if not m.empty and pd.notna(m.iloc[0]['Attractions']):
-                csv_attrs = [a.strip() for a in str(m.iloc[0]['Attractions']).split(',') if a.strip()]
+            if not m.empty:
+                for _, r in m.iterrows():
+                    if pd.notna(r.get('Attractions')):
+                        for a in str(r['Attractions']).split(','):
+                            a_clean = a.strip()
+                            if a_clean and a_clean.lower() not in seen_attrs:
+                                seen_attrs.add(a_clean.lower())
+                                csv_attrs.append(a_clean)
     except Exception:
         pass
 
-    # Categorize real CSV attractions into specific categories
+    # Avoid unnecessary network timeouts when CSV already provides rich curated attractions
+    if not csv_attrs:
+        from utils.universal_generator import generate_universal_destination
+        univ = generate_universal_destination(dest_title) or {}
+        if univ and univ.get('state_info') and isinstance(univ['state_info'].get('must_visit'), dict):
+            for _, plist in univ['state_info']['must_visit'].items():
+                for a_clean in plist:
+                    if a_clean and a_clean.lower() not in seen_attrs:
+                        seen_attrs.add(a_clean.lower())
+                        csv_attrs.append(a_clean)
+
+    # Categorize real attractions strictly by actual feature type (NEVER misclassify beaches/parks as monuments!)
     temple_attrs = []
     heritage_attrs = []
     falls_attrs = []
     hills_attrs = []
+    beaches_lakes_attrs = []
     zoo_attrs = []
     botanical_attrs = []
-    general_attrs = []
+    shopping_attrs = []
+    fun_attrs = []
 
     for attr in csv_attrs:
         a_low = attr.lower()
-        if is_non_temple_landmark(attr):
-            heritage_attrs.append(attr)
-        elif any(w in a_low for w in ['temple', 'swamy', 'shrine', 'mandir', 'kovil', 'devasthanam', 'arasavilli', 'arasavalli', 'srikurmam', 'kurmam', 'mukhalingam', 'jyotirlinga', 'dargah', 'church', 'cathedral', 'stupa', 'monastery', 'peeth', 'veerabhadra', 'gudi']):
-            temple_attrs.append(attr)
-        elif any(w in a_low for w in ['fall', 'falls', 'waterfall', 'waterfalls', 'cascade']):
+        is_explicit_temple = any(re.search(rf'\b{w}\b', a_low) for w in [
+            'temple', 'temples', 'swamy', 'shrine', 'mandir', 'kovil', 'devasthanam',
+            'arasavilli', 'arasavalli', 'srikurmam', 'kurmam', 'mukhalingam', 'jyotirlinga',
+            'dargah', 'church', 'cathedral', 'basilica', 'mosque', 'gurudwara',
+            'monastery', 'mutt', 'peeth', 'veerabhadra', 'gudi', 'sabarimala', 'guruvayur', 'ashram'
+        ])
+        if any(re.search(rf'\b{w}\b', a_low) for w in ['fall', 'falls', 'waterfall', 'waterfalls', 'cascade']):
             falls_attrs.append(attr)
-        elif any(w in a_low for w in ['hill', 'peak', 'viewpoint', 'point', 'ridge', 'canyon', 'valley', 'cave', 'caves', 'fort', 'overlook']):
-            hills_attrs.append(attr)
-        elif any(w in a_low for w in ['wildlife', 'sanctuary', 'zoo', 'safari', 'national park', 'deer', 'bird']):
+        elif any(w in a_low for w in ['wonderla', 'silver storm', 'water park', 'waterpark', 'amusement', 'film city', 'jatayu', 'eco-tourism', 'eco tourism', 'submarine museum', 'water sports', 'snow park', 'science centre', 'science center', 'aquarium']):
+            fun_attrs.append(attr)
+        elif any(w in a_low for w in ['mall', 'bazaar', 'market', 'sm street', 'street food', 'night chowk', 'emporium', 'mg road', 'marine drive', 'titus', "tito's"]):
+            shopping_attrs.append(attr)
+        elif any(w in a_low for w in ['wildlife', 'sanctuary', 'zoo', 'safari', 'national park', 'tiger reserve', 'elephant camp', 'elephant sanctuary', 'bird sanctuary', 'biosphere']):
             zoo_attrs.append(attr)
-        elif any(w in a_low for w in ['lake', 'beach', 'river', 'dam', 'reservoir', 'park', 'garden', 'botanical', 'island', 'ghat', 'farm']):
+        elif is_explicit_temple and not any(re.search(rf'\b{b}\b', a_low) for b in ['palace', 'museum', 'synagogue', 'fort', 'dam', 'beach', 'mall']):
+            temple_attrs.append(attr)
+        elif any(re.search(rf'\b{w}\b', a_low) for w in ['beach', 'backwater', 'backwaters', 'houseboat', 'lake', 'lagoon', 'dam', 'reservoir', 'island', 'shore']) or 'river cruise' in a_low:
+            beaches_lakes_attrs.append(attr)
+        elif any(w in a_low for w in ['botanical', 'garden', 'gardens', 'tea garden', 'tea gardens', 'tea museum', 'spice plantation', 'spice plantations', 'pine forest', 'coffee museum', 'coffee']):
             botanical_attrs.append(attr)
+        elif is_heritage_monument(attr):
+            heritage_attrs.append(attr)
+        elif any(re.search(rf'\b{w}\b', a_low) for w in ['hill', 'hills', 'peak', 'mountain', 'viewpoint', 'view point', 'cliff', 'meadows', 'valley', 'canyon', 'cave', 'caves', 'ghat', 'pass', 'paragliding']) or 'echo point' in a_low or 'top station' in a_low:
+            hills_attrs.append(attr)
         else:
-            general_attrs.append(attr)
+            heritage_attrs.append(attr)
 
     dynamic_temples = []
     for t in temple_attrs:
         dynamic_temples.append({
             'name': t,
             'landmark': f'{t}, {dest_title}',
-            'desc': f'Famous sacred shrine in {dest_title} visited by pilgrims.',
-            'timing': '06:00 AM – 12:30 PM & 04:00 PM – 08:30 PM'
+            'desc': f'Authentic spiritual & pilgrimage site in {dest_title}.',
+            'timing': '05:30 AM – 12:30 PM & 04:30 PM – 08:30 PM'
         })
-    if not dynamic_temples:
-        # Check nationwide temple database first (covering major cities)
-        known = NATIONWIDE_TEMPLE_DATABASE.get(dest_clean.lower())
-        if known:
-            dynamic_temples.extend(known[:4])
-        else:
-            dynamic_temples.append({
-                'name': f'Sri {dest_title} Presiding Town Devasthanam',
-                'landmark': f'Central Temple Road, {dest_title}',
-                'desc': f'Historic Hindu temple and spiritual landmark in {dest_title}.',
-                'timing': '06:00 AM – 12:00 PM & 04:30 PM – 08:30 PM'
-            })
+    # Also supplement from NATIONWIDE_TEMPLE_DATABASE so iconic temples never get missed
+    existing_t_names = {t['name'].lower() for t in dynamic_temples}
+    known_temples = NATIONWIDE_TEMPLE_DATABASE.get(dest_clean.lower()) or NATIONWIDE_TEMPLE_DATABASE.get(state_lower)
+    if known_temples:
+        for kt in known_temples:
+            if kt['name'].lower() not in existing_t_names:
+                dynamic_temples.append(kt)
 
-    dynamic_falls = []
-    for f in falls_attrs:
-        dynamic_falls.append({
+    dynamic_falls = [
+        {
             'name': f,
             'landmark': f'{f}, near {dest_title}',
-            'desc': f'Natural waterfall cascading through scenic surroundings near {dest_title}.',
-            'highlight': 'Natural freshwater splash, scenic photos'
-        })
-    if not dynamic_falls:
-        dynamic_falls.append({
-            'name': f'{dest_title} Nature Cascades',
-            'landmark': f'Forest Valley, near {dest_title}',
-            'desc': 'Scenic mountain stream waterfall with rocky bathing pools and shaded forest banks.',
-            'highlight': 'Freshwater splash, nature walk'
-        })
+            'desc': f'Natural waterfall cascade near {dest_title}.',
+            'highlight': 'Freshwater cascade, scenic viewpoints & photography'
+        } for f in falls_attrs
+    ]
 
-    dynamic_hills = []
-    for h in hills_attrs:
-        dynamic_hills.append({
+    dynamic_hills = [
+        {
             'name': h,
             'landmark': f'{h}, {dest_title}',
-            'desc': f'Scenic viewpoint and natural attraction in {dest_title}.',
-            'highlight': 'Panoramic views, cool breeze'
-        })
-    if not dynamic_hills:
-        cand = general_attrs.pop(0) if general_attrs else f'{dest_title} Sunset Point'
-        dynamic_hills.append({
-            'name': cand,
-            'landmark': f'Hilltop Overlook, {dest_title}',
-            'desc': 'High vantage point offering wide views over the area and sunset.',
-            'highlight': 'Sunset views, evening breeze'
-        })
+            'desc': f'Scenic hill attraction, viewpoint, or natural formation in {dest_title}.',
+            'highlight': 'Panoramic mountain & valley vistas'
+        } for h in hills_attrs
+    ]
 
-    dynamic_botanical = []
-    for b in botanical_attrs:
-        dynamic_botanical.append({
+    dynamic_beaches_lakes = [
+        {
             'name': b,
             'landmark': f'{b}, {dest_title}',
-            'desc': f'Popular scenic nature and waterfront attraction in {dest_title}.',
-            'highlight': 'Green trees, relaxing walk'
-        })
-    if not dynamic_botanical:
-        cand = general_attrs.pop(0) if general_attrs else f'{dest_title} Central Garden'
-        dynamic_botanical.append({
-            'name': cand,
-            'landmark': f'Park Avenue, {dest_title}',
-            'desc': 'Pleasant green park with shady trees and walking paths.',
-            'highlight': 'Quiet walks, relaxing benches'
-        })
+            'desc': f'Renowned coastal shoreline, backwater, lake, or island destination in {dest_title}.',
+            'highlight': 'Waterfront views, boating, sunset strolls'
+        } for b in beaches_lakes_attrs
+    ]
 
-    dynamic_zoo = []
-    for z in zoo_attrs:
-        dynamic_zoo.append({
+    dynamic_botanical = [
+        {
+            'name': p,
+            'landmark': f'{p}, {dest_title}',
+            'desc': f'Lush garden, tea/spice plantation, or botanical attraction in {dest_title}.',
+            'highlight': 'Scenic nature walks & regional flora'
+        } for p in botanical_attrs
+    ]
+
+    dynamic_zoo = [
+        {
             'name': z,
             'landmark': f'{z}, {dest_title}',
-            'desc': f'Wildlife habitat and nature reserve in {dest_title}.',
-            'highlight': 'Animal watching, birdwatching'
-        })
-    if not dynamic_zoo:
-        dynamic_zoo.append({
-            'name': f'{dest_title} Nature & Wildlife Park',
-            'landmark': f'Forest Reserve Road, {dest_title}',
-            'desc': 'Sprawling wildlife reserve preserving regional deer, birds, and nature.',
-            'highlight': 'Safari cart, birdwatching'
-        })
+            'desc': f'Protected wildlife sanctuary, national park, or zoological reserve in {dest_title}.',
+            'highlight': 'Wildlife & bird watching, guided eco-trails'
+        } for z in zoo_attrs
+    ]
 
-    dynamic_heritage = []
-    for h in heritage_attrs:
-        dynamic_heritage.append({
+    dynamic_heritage = [
+        {
             'name': h,
             'landmark': f'{h}, {dest_title}',
-            'desc': f'Historic heritage monument and iconic architectural landmark in {dest_title}.',
-            'highlight': 'Historic architecture, cultural heritage, photography'
-        })
+            'desc': f'Historic monument, fort, palace, or museum heritage landmark in {dest_title}.',
+            'highlight': 'Historic architecture, cultural heritage & photography'
+        } for h in heritage_attrs
+    ]
+
+    dynamic_shopping = [
+        {
+            'name': s,
+            'landmark': f'{s}, {dest_title}',
+            'desc': f'Popular local market, shopping promenade, or retail destination in {dest_title}.',
+            'highlight': 'Local handicrafts, regional specialties & shopping'
+        } for s in shopping_attrs
+    ]
+
+    dynamic_fun = [
+        {
+            'name': fn,
+            'landmark': f'{fn}, {dest_title}',
+            'desc': f'Popular theme landmark, waterpark, or interactive attraction in {dest_title}.',
+            'highlight': 'Family entertainment, outdoor activities & sightseeing'
+        } for fn in fun_attrs
+    ]
 
     dynamic_spots = {
         'temples': dynamic_temples,
         'heritage_monuments': dynamic_heritage,
         'hills_viewpoints': dynamic_hills,
         'waterfalls': dynamic_falls,
+        'beaches_lakes': dynamic_beaches_lakes,
         'parks_botanical': dynamic_botanical,
         'zoo_wildlife': dynamic_zoo,
-        'shopping_malls': [
-            {'name': f'{dest_title} Main Market Mall', 'landmark': f'Station Road, {dest_title}', 'desc': 'Modern retail center with shopping stores, food stalls, and entertainment.', 'highlight': 'Shopping, food court'},
-            {'name': f'{dest_title} Traditional Bazaar', 'landmark': f'Old Market Road, {dest_title}', 'desc': 'Vibrant local market for traditional clothes, handicrafts, and souvenirs.', 'highlight': 'Local handicrafts, clothes'}
-        ],
-        'fun_zones_waterparks': [
-            {'name': f'{dest_title} Water & Amusement Park', 'landmark': f'Bypass Road, {dest_title}', 'desc': 'Popular family waterpark with wave pool, slides, and fun rides.', 'highlight': 'Wave pool, water slides'}
-        ]
+        'shopping_malls': dynamic_shopping,
+        'fun_zones_waterparks': dynamic_fun
     }
 
     h1_name = stays[0]['name'] if stays else f'{dest_title} Grand Palace Hotel'
@@ -2171,8 +2498,10 @@ def get_destination_master_guide(destination, state='', days=3):
 def _build_enthusiastic_plan(dest_title, spots, days_count):
     """Generates an easy-to-follow, simple everyday English day-by-day itinerary."""
     temples = spots.get('temples', [])
+    heritage = spots.get('heritage_monuments', [])
     hills = spots.get('hills_viewpoints', [])
     falls = spots.get('waterfalls', [])
+    beaches = spots.get('beaches_lakes', [])
     parks = spots.get('parks_botanical', [])
     zoos = spots.get('zoo_wildlife', [])
     malls = spots.get('shopping_malls', [])
@@ -2182,15 +2511,21 @@ def _build_enthusiastic_plan(dest_title, spots, days_count):
     for d in range(1, days_count + 1):
         day_info = {'day_number': d, 'slots': []}
         if d == 1:
-            day_info['theme'] = 'Top Sights, City Views & Sunset'
+            day_info['theme'] = 'Top Sights, Heritage & Scenic Sunset'
             if temples:
-                day_info['slots'].append({'time': '08:30 AM – 11:00 AM', 'title': f"Visit {temples[0]['name']}", 'desc': f"Start early in the morning! Located at {temples[0]['landmark']}. Avoid long lines and pray peacefully.", 'icon': '🛕'})
-            day_info['slots'].append({'time': '12:00 PM – 02:00 PM', 'title': 'Tasty Local Lunch & Rest', 'desc': 'Enjoy tasty local food at a good nearby restaurant and rest during the afternoon heat.', 'icon': '🍽️'})
+                day_info['slots'].append({'time': '08:30 AM – 11:00 AM', 'title': f"Visit {temples[0]['name']}", 'desc': f"Start early in the morning at {temples[0]['landmark']}. Avoid midday crowds.", 'icon': '🛕'})
+            elif heritage:
+                day_info['slots'].append({'time': '09:00 AM – 11:30 AM', 'title': f"Explore {heritage[0]['name']}", 'desc': f"Located at {heritage[0]['landmark']}. Discover iconic architecture and heritage.", 'icon': '🏛️'})
+            day_info['slots'].append({'time': '12:00 PM – 02:00 PM', 'title': 'Tasty Local Lunch & Rest', 'desc': 'Enjoy authentic local food nearby and rest during peak afternoon warmth.', 'icon': '🍽️'})
             if parks:
-                day_info['slots'].append({'time': '03:00 PM – 04:30 PM', 'title': f"Relax at {parks[0]['name']}", 'desc': f"Pleasant walk among green trees and flowers at {parks[0]['landmark']}.", 'icon': '🌺'})
-            if hills:
-                day_info['slots'].append({'time': '05:00 PM – 07:30 PM', 'title': f"Sunset View at {hills[0]['name']}", 'desc': f"Head to {hills[0]['landmark']} for cool evening breezes and sunset views.", 'icon': '🌅'})
-            day_info['slots'].append({'time': '08:00 PM onwards', 'title': 'Dinner & Relax', 'desc': 'Have a relaxed dinner at a good nearby restaurant.', 'icon': '🌙'})
+                day_info['slots'].append({'time': '03:00 PM – 04:30 PM', 'title': f"Stroll at {parks[0]['name']}", 'desc': f"Scenic walk among lush greenery at {parks[0]['landmark']}.", 'icon': '🌺'})
+            elif heritage and temples:
+                day_info['slots'].append({'time': '03:00 PM – 04:45 PM', 'title': f"Visit {heritage[0]['name']}", 'desc': f"Explore historic heritage at {heritage[0]['landmark']}.", 'icon': '🏛️'})
+            if beaches:
+                day_info['slots'].append({'time': '05:00 PM – 07:30 PM', 'title': f"Sunset by {beaches[0]['name']}", 'desc': f"Relax along the water and watch sunset at {beaches[0]['landmark']}.", 'icon': '🏖️'})
+            elif hills:
+                day_info['slots'].append({'time': '05:00 PM – 07:30 PM', 'title': f"Sunset View at {hills[0]['name']}", 'desc': f"Head to {hills[0]['landmark']} for cool breezes and sunset views.", 'icon': '🌅'})
+            day_info['slots'].append({'time': '08:00 PM onwards', 'title': 'Dinner & Relax', 'desc': 'Enjoy dinner with family or friends.', 'icon': '🌙'})
 
         elif d == 2:
             day_info['theme'] = 'Waterfalls, Nature & Hill Station'
