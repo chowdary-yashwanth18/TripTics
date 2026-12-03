@@ -111,6 +111,16 @@
       "travelers": 2,
       "notes": "4-Day trip to Kerala",
       "created_at": "2026-12-03T18:50:42.979477"
+    },
+    {
+      "id": "japan-2026-12-03",
+      "destination": "Japan",
+      "origin": "Bengaluru",
+      "start_date": "2026-12-03",
+      "end_date": "2026-12-06",
+      "travelers": 2,
+      "notes": "3-Day trip to Japan",
+      "created_at": "2026-12-03T19:41:10.811084"
     }
   ],
   "expenses": [
@@ -563,6 +573,42 @@
       "trip_id": "kerala-2026-12-03",
       "title": "Hotel Accommodation (4 Nights)",
       "amount": 3168.0,
+      "category": "stay_lounge",
+      "is_prebooked": true,
+      "payment_mode": "Confirmed Reservation",
+      "date": "2026-12-03",
+      "time": "12:00",
+      "notes": ""
+    },
+    {
+      "id": "287cd20b",
+      "trip_id": "japan-2026-12-03",
+      "title": "Outbound Flight: IndiGo Flight 6E 717 (Via Hyderabad Airport) + Connecting Transfer",
+      "amount": 125100.0,
+      "category": "transport",
+      "is_prebooked": true,
+      "payment_mode": "Confirmed Online Booking",
+      "date": "2026-12-03",
+      "time": "08:00",
+      "notes": ""
+    },
+    {
+      "id": "9746480d",
+      "trip_id": "japan-2026-12-03",
+      "title": "Return Flight: Scenic Transfer + IndiGo Flight 6E 824 (Via Hyderabad Airport)",
+      "amount": 125100.0,
+      "category": "transport",
+      "is_prebooked": true,
+      "payment_mode": "Confirmed Online Booking",
+      "date": "2026-12-06",
+      "time": "18:00",
+      "notes": ""
+    },
+    {
+      "id": "c6f08b77",
+      "trip_id": "japan-2026-12-03",
+      "title": "Hotel Accommodation (3 Nights)",
+      "amount": 6582.0,
       "category": "stay_lounge",
       "is_prebooked": true,
       "payment_mode": "Confirmed Reservation",

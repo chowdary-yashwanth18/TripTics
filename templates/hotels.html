@@ -136,9 +136,15 @@
 
                 <div class="carousel-inner" style="border-radius: 1.25rem 1.25rem 0 0;">
                     <div class="carousel-item active">
-                        <img src="{{ hotel.outer_image_url }}" data-live-query="{{ hotel.name }} {{ location }}" class="d-block w-100 live-hotel-img" alt="{{ hotel.name }} Exterior" style="height: 220px; object-fit: cover;" onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=600&q=80';">
-                        <div class="carousel-caption p-1" style="background: rgba(0,0,0,0.55); backdrop-filter: blur(4px); border-radius: 2rem; bottom: 12px; left: 20%; right: 20%;">
-                            <small class="fw-bold text-white"><i class="bi bi-building me-1"></i> Exterior View</small>
+                        <img src="{{ hotel.outer_image_url }}" class="d-block w-100" alt="{{ hotel.name }} Exterior" style="height: 220px; object-fit: cover;" onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=600&q=80';">
+                        <div class="carousel-caption p-1" style="background: rgba(0,0,0,0.62); backdrop-filter: blur(4px); border-radius: 2rem; bottom: 12px; left: 12%; right: 12%;">
+                            <small class="fw-bold text-white">
+                                {% if hotel.has_exact_photo %}
+                                <i class="bi bi-patch-check-fill text-success me-1"></i> Verified Property Exterior
+                                {% else %}
+                                <i class="bi bi-building me-1"></i> Regional Stay Style Preview
+                                {% endif %}
+                            </small>
                         </div>
                     </div>
                     <div class="carousel-item">
@@ -305,23 +311,5 @@ function filterHotels(appName, btnElement) {
         }
     });
 }
-
-document.addEventListener('DOMContentLoaded', function() {
-    document.querySelectorAll('.live-hotel-img').forEach(img => {
-        const q = img.getAttribute('data-live-query');
-        if (!q) return;
-        fetch('/api/image?q=' + encodeURIComponent(q) + '&limit=1')
-            .then(r => r.json())
-            .then(data => {
-                if (data && data.urls && data.urls.length > 0) {
-                    const liveUrl = data.urls[0];
-                    if (liveUrl && !liveUrl.includes('images.unsplash.com')) {
-                        img.src = liveUrl;
-                    }
-                }
-            })
-            .catch(() => {});
-    });
-});
 </script>
 {% endblock %}

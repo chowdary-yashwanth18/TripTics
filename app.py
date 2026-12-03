@@ -238,19 +238,18 @@ def hotels():
 
 @app.route('/api/image')
 def api_image():
-    """Fetches an image URL from Wikimedia/Wikipedia based on a search query."""
-    from utils.image_fetcher import fetch_image
+    """Fetches verified image URLs and photo provenance for any landmark or stay."""
+    from utils.image_fetcher import fetch_image_meta
     query = request.args.get('q')
     if not query:
-        return {'urls': []}, 400
-        
-    img_urls = fetch_image(query)
-    if img_urls:
-        if isinstance(img_urls, str):
-            img_urls = [img_urls]
-        return {'urls': img_urls}
-        
-    return {'urls': []}, 404
+        return {'urls': [], 'is_exact': False, 'source': 'none'}, 400
+
+    limit = int(request.args.get('limit', 3) or 3)
+    meta = fetch_image_meta(query, limit=limit)
+    if meta and meta.get('urls'):
+        return meta
+
+    return {'urls': [], 'is_exact': False, 'source': 'none'}, 404
 
 @app.route('/book')
 def book():

@@ -1220,13 +1220,29 @@ def generate_hotels(location):
         primary_app = next((opt for opt in booking_options if opt.get('is_primary')), booking_options[0] if booking_options else None)
 
         # ── Authentic, Verified Photography Assignment ───────────────────────
-        # 1. Use explicit curated property photo if defined
+        # 1. Prioritize exact verified Wikimedia Commons property photo if available
+        from utils.image_fetcher import EXACT_VERIFIED_PHOTOS
+        exact_urls = None
+        for k in sorted(EXACT_VERIFIED_PHOTOS.keys(), key=len, reverse=True):
+            if k in n_lower:
+                exact_urls = EXACT_VERIFIED_PHOTOS[k]
+                break
+
+        has_exact_photo = False
         outer_img = h.get('outer_img')
+        inner_img = h.get('inner_img')
+
+        if exact_urls:
+            outer_img = exact_urls[0]
+            has_exact_photo = True
+            if len(exact_urls) > 1:
+                inner_img = exact_urls[1]
+        elif outer_img and 'upload.wikimedia.org' in outer_img:
+            has_exact_photo = True
+
         if not outer_img:
-            # 2. Assign from environment-specific pool using deterministic indexing
             outer_img = image_pool["exteriors"][idx % len(image_pool["exteriors"])]
 
-        inner_img = h.get('inner_img')
         if not inner_img:
             inner_img = image_pool["interiors"][idx % len(image_pool["interiors"])]
 
@@ -1244,7 +1260,8 @@ def generate_hotels(location):
             'booking_options': booking_options,
             'primary_app': primary_app,
             'outer_image_url': outer_img,
-            'inner_image_url': inner_img
+            'inner_image_url': inner_img,
+            'has_exact_photo': has_exact_photo
         })
 
     # For curated real hotels, preserve their prestigious priority ranking!

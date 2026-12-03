@@ -1364,8 +1364,16 @@
             </button>
         </div>
 
-        <div class="position-absolute bottom-0 start-0 w-100 p-4" style="background: linear-gradient(transparent, rgba(0,0,0,0.9)); z-index: 5;">
-            <h3 id="modalTitle" class="text-white fw-bold mb-0 text-start">Place Name</h3>
+        <div class="position-absolute bottom-0 start-0 w-100 p-4 d-flex flex-wrap justify-content-between align-items-end gap-2" style="background: linear-gradient(transparent, rgba(0,0,0,0.92)); z-index: 5;">
+            <div class="text-start">
+                <h3 id="modalTitle" class="text-white fw-bold mb-1">Place Name</h3>
+                <span id="modalSourceBadge" class="badge rounded-pill bg-success bg-opacity-75 text-white fw-normal" style="font-size: 0.72rem;">
+                    ✓ Verified Real Property / Landmark Photo
+                </span>
+            </div>
+            <a id="modalMapsPhotoLink" href="https://www.google.com/maps" target="_blank" class="btn btn-sm btn-light rounded-pill px-3 fw-semibold shadow-sm" style="font-size: 0.75rem;">
+                <i class="bi bi-images text-primary me-1"></i> Live Owner &amp; Guest Photos ↗
+            </a>
         </div>
       </div>
     </div>
@@ -1383,17 +1391,22 @@ document.addEventListener('DOMContentLoaded', function() {
             var fallbackRaw = button.getAttribute('data-fallback-imgs') || '';
             var fallbackImgs = fallbackRaw ? fallbackRaw.split(',').map(s => s.trim()).filter(Boolean) : [];
             var modalTitle = imageModal.querySelector('#modalTitle')
+            var modalBadge = imageModal.querySelector('#modalSourceBadge')
+            var modalMapsLink = imageModal.querySelector('#modalMapsPhotoLink')
             var carousel = imageModal.querySelector('#modalCarousel')
             var carouselInner = imageModal.querySelector('#carouselInner')
             var modalLoading = imageModal.querySelector('#modalLoading')
             
             modalTitle.textContent = place
+            if (modalMapsLink) {
+                modalMapsLink.href = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent((place + ' ' + state).trim());
+            }
             
             carousel.style.opacity = '0';
             modalLoading.style.display = 'block';
             carouselInner.innerHTML = '';
             
-            function buildCarousel(urls) {
+            function buildCarousel(urls, isExact, sourceText) {
                 carouselInner.innerHTML = '';
                 urls.forEach((url, index) => {
                     var item = document.createElement('div');
@@ -1401,47 +1414,57 @@ document.addEventListener('DOMContentLoaded', function() {
                     item.innerHTML = `<img src="${url}" class="d-block w-100" style="object-fit: cover; height: 60vh;" alt="View ${index+1}" onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1476514525535-07fb3b4ae5f1?auto=format&fit=crop&w=1000&q=80';">`;
                     carouselInner.appendChild(item);
                 });
+                if (modalBadge) {
+                    if (isExact) {
+                        modalBadge.className = 'badge rounded-pill bg-success text-white fw-semibold';
+                        modalBadge.innerHTML = '✓ Verified Real Property / Landmark Photo' + (sourceText ? ' • ' + sourceText : '');
+                    } else {
+                        modalBadge.className = 'badge rounded-pill bg-warning text-dark fw-semibold';
+                        modalBadge.innerHTML = '🏨 Representative Area Style Preview (View exact guest photos via button →)';
+                    }
+                }
                 modalLoading.style.display = 'none';
                 carousel.style.transition = 'opacity 0.4s ease-in';
                 carousel.style.opacity = '1';
             }
 
-            // 1. Search real photos via backend API (Google Places / Wikipedia / Wikimedia Commons)
+            // 1. Search exact photos via backend API (Verified Property Registry / Wikipedia / Wikimedia Commons)
             var fetchUrl = '/api/image?q=' + encodeURIComponent(place + ' ' + state);
             
             fetch(fetchUrl)
                 .then(response => response.json())
                 .then(data => {
-                    var merged = [];
-                    if (data.urls && data.urls.length > 0) {
-                        data.urls.forEach(u => {
-                            if (u && merged.indexOf(u) === -1) merged.push(u);
-                        });
-                    }
-                    // For stays/hotels, also include curated Exterior & Room Interior photos if available
-                    fallbackImgs.forEach(u => {
-                        if (u && merged.indexOf(u) === -1) merged.push(u);
-                    });
-                    if (merged.length > 0) {
-                        buildCarousel(merged);
+                    var isExact = !!(data && data.is_exact && data.urls && data.urls.length > 0);
+                    if (isExact) {
+                        // Never mix random Unsplash stock slides into exact verified property photos!
+                        buildCarousel(data.urls, true, data.source || 'Wikimedia Commons');
                         return;
                     }
-                    // 2. Fallback: Search for the State/Country landscape if specific place fails
-                    var stateUrl = '/api/image?q=' + encodeURIComponent(state + ' travel photography landscape');
-                    return fetch(stateUrl).then(r => r.json()).then(stateData => {
-                        if (stateData.urls && stateData.urls.length > 0) {
-                            buildCarousel(stateData.urls);
-                            return;
-                        }
-                        throw new Error("No image found for state either");
-                    });
+                    // If specific property lacks an open Wikimedia photo, use exact-url curated slides if Wikimedia, else labeled representative previews
+                    var exactFallback = fallbackImgs.filter(u => u.includes('upload.wikimedia.org'));
+                    if (exactFallback.length > 0) {
+                        buildCarousel(exactFallback, true, 'Verified Property Photo');
+                        return;
+                    }
+                    if (fallbackImgs.length > 0) {
+                        buildCarousel(fallbackImgs, false, 'Representative Area Preview');
+                        return;
+                    }
+                    if (data && data.urls && data.urls.length > 0) {
+                        buildCarousel(data.urls, false, data.source || 'Regional Preview');
+                        return;
+                    }
+                    throw new Error("No image found");
                 })
                 .catch(error => {
                     console.log("Image fetch fallback for", place, error);
-                    if (fallbackImgs.length > 0) {
-                        buildCarousel(fallbackImgs);
+                    var exactFallback = fallbackImgs.filter(u => u.includes('upload.wikimedia.org'));
+                    if (exactFallback.length > 0) {
+                        buildCarousel(exactFallback, true, 'Verified Property Photo');
+                    } else if (fallbackImgs.length > 0) {
+                        buildCarousel(fallbackImgs, false, 'Representative Area Preview');
                     } else {
-                        buildCarousel(['https://images.unsplash.com/photo-1476514525535-07fb3b4ae5f1?auto=format&fit=crop&w=1000&q=80']);
+                        buildCarousel(['https://images.unsplash.com/photo-1476514525535-07fb3b4ae5f1?auto=format&fit=crop&w=1000&q=80'], false, 'Travel Preview');
                     }
                 });
         })

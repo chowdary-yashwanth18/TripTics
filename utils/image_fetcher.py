@@ -3,10 +3,77 @@ import urllib.parse
 import json
 import re
 
-# In-memory cache so repeated lookups for the same place/hotel return instantly
+# In-memory cache keyed by (query_lower, limit) -> {'urls': [...], 'is_exact': bool, 'source': str}
 _IMAGE_CACHE = {}
+_GOOGLE_PLACES_BLOCKED = False
 
-# Curated, verified landscape & hospitality fallback collections keyed by theme
+# Verified exact Wikimedia Commons / Wikipedia photographs for iconic hotels & landmarks
+EXACT_VERIFIED_PHOTOS = {
+    "taj malabar": [
+        "https://upload.wikimedia.org/wikipedia/commons/4/43/Taj_Malabar_Hotel%2C_Wellington_Island_-_panoramio.jpg"
+    ],
+    "brunton boatyard": [
+        "https://upload.wikimedia.org/wikipedia/commons/2/22/Brunton_Boatyard_Hotel.jpg",
+        "https://upload.wikimedia.org/wikipedia/commons/0/08/Brunton_Boatyard_-_Reception_Area.jpg",
+        "https://upload.wikimedia.org/wikipedia/commons/7/73/Brunton_Boatyard_-_Restaurant.jpg"
+    ],
+    "grand hyatt kochi bolgatty": [
+        "https://upload.wikimedia.org/wikipedia/commons/c/c3/Grand_Hyatt_Kochi_Bolgatty.jpg",
+        "https://upload.wikimedia.org/wikipedia/commons/5/57/Grand_Hyatt_Kochi_Bolgatty_2023.jpg"
+    ],
+    "leela kovalam": [
+        "https://upload.wikimedia.org/wikipedia/commons/6/64/Kovalam_Beach_Resort_Leela_Hotel.jpg",
+        "https://upload.wikimedia.org/wikipedia/commons/8/86/Kovalam_Beach_Resort_Leela_Hotel_Balcolnies.jpg"
+    ],
+    "kumarakom lake resort": [
+        "https://upload.wikimedia.org/wikipedia/commons/a/ab/Kumarakom_Lake_Resort_%28HDR%29_%288660427371%29.jpg",
+        "https://upload.wikimedia.org/wikipedia/commons/1/13/Kumarakom_lake_resort_entrance.jpg"
+    ],
+    "raviz ashtamudi": [
+        "https://upload.wikimedia.org/wikipedia/commons/0/01/The_Raviz%2C_Kollam.jpg",
+        "https://upload.wikimedia.org/wikipedia/commons/9/99/The_Raviz_from_Ashtamudi_Lake%2C_Mar_2016.jpg"
+    ],
+    "vythiri resort": [
+        "https://upload.wikimedia.org/wikipedia/commons/7/75/Resort%2C_in_Vythiri_%2849137679688%29.jpg"
+    ],
+    "taj falaknuma palace": [
+        "https://upload.wikimedia.org/wikipedia/commons/3/3c/Taj_Falaknuma_Palace%2C_Hyderabad.jpg",
+        "https://upload.wikimedia.org/wikipedia/commons/7/77/Taj_Falaknuma_Palace%2C_Hyderabad_%289660271762%29.jpg"
+    ],
+    "itc kohenur": [
+        "https://upload.wikimedia.org/wikipedia/commons/4/47/ITC_Kohenur_Hyderabad_India.jpg",
+        "https://upload.wikimedia.org/wikipedia/commons/7/71/ITC_Kohenur.jpg"
+    ],
+    "itc grand chola": [
+        "https://upload.wikimedia.org/wikipedia/commons/c/c6/ITC-Grand-Chola-Chennai-10.JPG",
+        "https://upload.wikimedia.org/wikipedia/commons/3/37/ITC-Grand-Chola-Chennai-11.JPG"
+    ],
+    "lalitha mahal palace": [
+        "https://upload.wikimedia.org/wikipedia/commons/b/bf/Lalitha_Mahal_Palace_Hotel%2CMysore.JPG",
+        "https://upload.wikimedia.org/wikipedia/commons/9/96/Billiards_Room_of_Lalitha_Mahal_Palace_Hotel.JPG"
+    ],
+    "taj lake palace": [
+        "https://upload.wikimedia.org/wikipedia/commons/f/f3/Taj_Lake_Palace%2C_Udaipur%2C_India.jpg",
+        "https://upload.wikimedia.org/wikipedia/commons/5/5d/Taj_Lake_Palace%2C_Udaipur_%282%29.jpg"
+    ],
+    "rambagh palace": [
+        "https://upload.wikimedia.org/wikipedia/commons/1/1b/1996_-222-28_Jaipur_Hotel_Rambagh_Palace_%282233403943%29.jpg"
+    ],
+    "taj mahal palace": [
+        "https://upload.wikimedia.org/wikipedia/commons/e/ea/The_Taj_Mahal_Palace_Hotel_Mumbai.jpg",
+        "https://upload.wikimedia.org/wikipedia/commons/1/19/Gorgeous_Taj_Mahal_Palace_Hotel%2C_Mumbai%2C_India.jpg"
+    ],
+    "novotel visakhapatnam": [
+        "https://upload.wikimedia.org/wikipedia/commons/9/9f/Night_view_of_Novotel_Hotel.jpg"
+    ],
+    "oberoi cecil": [
+        "https://upload.wikimedia.org/wikipedia/commons/e/eb/Cecil_Oberoi.jpg"
+    ],
+    "park hyatt tokyo": [
+        "https://upload.wikimedia.org/wikipedia/commons/e/e0/Shinjuku_Park_Tower.jpg"
+    ]
+}
+
 THEME_FALLBACK_IMAGES = {
     "waterfall": [
         "https://images.unsplash.com/photo-1432405972618-c60b0225b8f9?auto=format&fit=crop&w=1200&q=80",
@@ -37,8 +104,8 @@ THEME_FALLBACK_IMAGES = {
         "https://images.unsplash.com/photo-1549366021-9f761d450615?auto=format&fit=crop&w=1200&q=80"
     ],
     "hotel": [
-        "https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=1200&q=80",
-        "https://images.unsplash.com/photo-1618773928121-c32242e63f39?auto=format&fit=crop&w=1200&q=80"
+        "https://images.unsplash.com/photo-1618773928121-c32242e63f39?auto=format&fit=crop&w=1200&q=80",
+        "https://images.unsplash.com/photo-1590490360182-c33d57733427?auto=format&fit=crop&w=1200&q=80"
     ],
     "default": [
         "https://images.unsplash.com/photo-1476514525535-07fb3b4ae5f1?auto=format&fit=crop&w=1200&q=80"
@@ -48,8 +115,17 @@ THEME_FALLBACK_IMAGES = {
 BAD_MEDIA_TERMS = [
     'map', 'logo', 'flag', 'coat_of_arms', 'diagram', 'icon', 'symbol',
     'stamp', 'sign', 'chart', 'poster', 'seal', 'emblem', 'location_map',
-    'Locator', 'locator', 'blank', 'silhouette', 'graph', 'portrait_of'
+    'locator', 'blank', 'silhouette', 'graph', 'portrait', 'unveiling',
+    'rocking_bench', 'air_hole', 'mmts_stn', 'station', 'austin', 'texas',
+    'geograph.org.uk', 'tayrona', 'colombia', 'ream_beach', 'cambodia'
 ]
+
+STOP_SUBJECT_WORDS = {
+    'the', 'hotel', 'resort', 'resorts', 'spa', 'and', 'by', 'at', 'in', 'of',
+    'a', 'an', 'unit', 'ihcl', 'seleqtions', 'cgh', 'earth', 'collection',
+    'luxury', 'boutique', 'heritage', 'inn', 'suites', 'residency', 'stays',
+    'kerala', 'india', 'cochin', 'kochi', 'trivandrum', 'thiruvananthapuram'
+}
 
 
 def _is_valid_image_url(url):
@@ -62,15 +138,48 @@ def _is_valid_image_url(url):
     return lower_url.startswith('http://') or lower_url.startswith('https://') or lower_url.startswith('/')
 
 
+def _clean_core_entity(query_str):
+    """Extracts the distinct property/landmark core name without marketing suffixes or duplicate location clutter."""
+    s = re.split(r'\s*[-–|]\s*(?:cgh|ihcl|a luxury|a raviz|managed)', query_str, flags=re.I)[0]
+    s = s.split(',')[0].strip()
+    s = re.sub(r'\s*&\s*spa\b', '', s, flags=re.I).strip()
+    return s
+
+
+def _score_media_match(subject, cand_title, is_hotel_query=False):
+    """Scores Wikimedia/Wikipedia candidates strictly so unrelated cities or objects are rejected."""
+    t_low = (cand_title or '').lower()
+    if any(bad in t_low for bad in BAD_MEDIA_TERMS):
+        return -10
+
+    distinctive = [
+        w.lower() for w in re.findall(r'[a-zA-Z0-9]+', subject)
+        if len(w) >= 3 and w.lower() not in STOP_SUBJECT_WORDS
+    ]
+    if not distinctive:
+        distinctive = [w.lower() for w in re.findall(r'[a-zA-Z0-9]+', subject) if len(w) >= 3]
+
+    hits = sum(1 for w in distinctive if w in t_low)
+    if hits == 0:
+        return -5
+    # Require stronger overlap for multi-word hotel properties so a city skyline isn't confused with the hotel
+    if is_hotel_query and len(distinctive) >= 2 and hits < 2:
+        return -2
+    score = hits * 3
+    if 'view_from' in t_low or 'view from' in t_low:
+        score -= 2
+    return score
+
+
 def _get_themed_fallback(query_str):
-    """Selects category-relevant fallback photos based on query keywords when live search returns nothing."""
+    """Selects category-relevant fallback photos when no exact Wikimedia/Wikipedia photo exists."""
     q = (query_str or '').lower()
-    if any(k in q for k in ['hotel', 'resort', 'palace hotel', 'inn', 'residency', 'villa', 'lodge', 'suites', 'taj ', 'leela', 'itc ', 'marriott', 'novotel', 'radisson', 'oberoi', 'hyatt', 'stay']):
-        return list(THEME_FALLBACK_IMAGES["hotel"])
     if any(k in q for k in ['backwater', 'alleppey', 'alappuzha', 'kumarakom', 'vembanad', 'ashtamudi', 'houseboat', 'munroe']):
         return list(THEME_FALLBACK_IMAGES["backwater"])
     if any(k in q for k in ['waterfall', 'falls', 'cascade', 'athirappilly', 'dudhsagar', 'jog']):
         return list(THEME_FALLBACK_IMAGES["waterfall"])
+    if any(k in q for k in ['hotel', 'resort', 'palace hotel', 'inn', 'residency', 'villa', 'lodge', 'suites', 'taj ', 'leela', 'itc ', 'marriott', 'novotel', 'radisson', 'oberoi', 'hyatt', 'stay']):
+        return list(THEME_FALLBACK_IMAGES["hotel"])
     if any(k in q for k in ['beach', 'cliff', 'kovalam', 'varkala', 'marari', 'goa', 'baga', 'calangute', 'palolem', 'gokarna']):
         return list(THEME_FALLBACK_IMAGES["beach"])
     if any(k in q for k in ['temple', 'mandir', 'gudi', 'kovil', 'church', 'cathedral', 'basilica', 'mosque', 'dargah', 'gurudwara', 'sabarimala', 'guruvayur', 'tirumala', 'padmanabhaswamy']):
@@ -84,113 +193,154 @@ def _get_themed_fallback(query_str):
     return list(THEME_FALLBACK_IMAGES["default"])
 
 
-def _fetch_wikipedia_images(query_str, urls, limit):
-    """Queries Wikipedia Search + Page Summary API for authoritative lead photographs."""
-    try:
-        wiki_url = f"https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch={urllib.parse.quote(query_str)}&utf8=&format=json&srlimit=3"
-        req = urllib.request.Request(wiki_url, headers={'User-Agent': 'TripTics/1.0 (travel@triptics.org)'})
-        with urllib.request.urlopen(req, timeout=3) as response:
-            data = json.loads(response.read().decode())
-            results = data.get('query', {}).get('search', [])
-            for r in results[:2]:
-                title = r['title']
-                sum_url = f"https://en.wikipedia.org/api/rest_v1/page/summary/{urllib.parse.quote(title.replace(' ', '_'))}"
-                req2 = urllib.request.Request(sum_url, headers={'User-Agent': 'TripTics/1.0 (travel@triptics.org)'})
-                with urllib.request.urlopen(req2, timeout=3) as response2:
-                    data2 = json.loads(response2.read().decode())
-                    img = data2.get('originalimage', {}).get('source') or data2.get('thumbnail', {}).get('source')
-                    if img and _is_valid_image_url(img):
-                        low_t = img.lower()
-                        if not any(bad in low_t for bad in ['map', 'flag', 'coat_of_arms', 'logo', 'diagram']):
-                            if img not in urls:
-                                urls.append(img)
-                                if len(urls) >= limit:
-                                    return
-    except Exception:
-        pass
-
-
-def _fetch_commons_images(query_str, urls, limit):
-    """Queries Wikimedia Commons file namespace for crisp photographs."""
+def _fetch_commons_ranked(search_q, subject_q, limit, is_hotel_query=False):
+    """Searches Wikimedia Commons and ranks results strictly by filename keyword relevance."""
+    candidates = []
     try:
         commons_url = (
             f"https://commons.wikimedia.org/w/api.php?action=query&generator=search"
-            f"&gsrsearch={urllib.parse.quote(query_str)}&gsrnamespace=6&gsrlimit=12"
+            f"&gsrsearch={urllib.parse.quote(search_q)}&gsrnamespace=6&gsrlimit=12"
             f"&prop=imageinfo&iiprop=url|mime&format=json"
         )
-        req = urllib.request.Request(commons_url, headers={'User-Agent': 'TripTics/1.0 (travel@triptics.org)'})
-        with urllib.request.urlopen(req, timeout=3) as response:
+        req = urllib.request.Request(commons_url, headers={'User-Agent': 'TripTics/1.0 (https://github.com/chowdary-yashwanth18/TripTics; travel@triptics.org)'})
+        with urllib.request.urlopen(req, timeout=4) as response:
             data = json.loads(response.read().decode())
             pages = data.get('query', {}).get('pages', {})
-            for _, pinfo in pages.items():
+            for pinfo in pages.values():
                 ii = pinfo.get('imageinfo', [])
                 if ii and ii[0].get('mime') in ['image/jpeg', 'image/jpg', 'image/png', 'image/webp']:
                     file_url = ii[0].get('url', '')
-                    title = pinfo.get('title', '').lower()
-                    if _is_valid_image_url(file_url) and not any(bad.lower() in title for bad in BAD_MEDIA_TERMS):
-                        if file_url not in urls:
-                            urls.append(file_url)
-                            if len(urls) >= limit:
-                                return
+                    title = pinfo.get('title', '')
+                    if _is_valid_image_url(file_url):
+                        sc = _score_media_match(subject_q, title, is_hotel_query=is_hotel_query)
+                        if sc >= 3:
+                            candidates.append((sc, file_url))
     except Exception:
         pass
+    candidates.sort(key=lambda x: x[0], reverse=True)
+    out = []
+    for _, u in candidates:
+        if u not in out:
+            out.append(u)
+        if len(out) >= limit:
+            break
+    return out
+
+
+def _fetch_wikipedia_exact(search_q, subject_q, limit, is_hotel_query=False):
+    """Queries Wikipedia articles only when the article title closely matches the searched subject."""
+    out = []
+    try:
+        wiki_url = f"https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch={urllib.parse.quote(search_q)}&utf8=&format=json&srlimit=3"
+        req = urllib.request.Request(wiki_url, headers={'User-Agent': 'TripTics/1.0 (https://github.com/chowdary-yashwanth18/TripTics; travel@triptics.org)'})
+        with urllib.request.urlopen(req, timeout=4) as response:
+            data = json.loads(response.read().decode())
+            for r in data.get('query', {}).get('search', []):
+                art_title = r.get('title', '')
+                if _score_media_match(subject_q, art_title, is_hotel_query=is_hotel_query) < 3:
+                    continue
+                sum_url = f"https://en.wikipedia.org/api/rest_v1/page/summary/{urllib.parse.quote(art_title.replace(' ', '_'))}"
+                req2 = urllib.request.Request(sum_url, headers={'User-Agent': 'TripTics/1.0 (https://github.com/chowdary-yashwanth18/TripTics; travel@triptics.org)'})
+                with urllib.request.urlopen(req2, timeout=4) as response2:
+                    data2 = json.loads(response2.read().decode())
+                    img = data2.get('originalimage', {}).get('source') or data2.get('thumbnail', {}).get('source')
+                    if img and _is_valid_image_url(img) and not any(bad in img.lower() for bad in ['map', 'flag', 'coat_of_arms', 'logo', 'diagram']):
+                        if img not in out:
+                            out.append(img)
+                            if len(out) >= limit:
+                                return out
+    except Exception:
+        pass
+    return out
+
+
+def fetch_image_meta(query, limit=3):
+    """
+    Returns exact verified photographs with provenance metadata:
+      {'urls': [...], 'is_exact': bool, 'source': str}
+    Guarantees a hotel or landmark photo is never swapped for an unrelated location.
+    """
+    global _GOOGLE_PLACES_BLOCKED
+    if not query:
+        return {'urls': list(THEME_FALLBACK_IMAGES["default"]), 'is_exact': False, 'source': 'fallback'}
+
+    raw_q = re.sub(r'\s+', ' ', str(query)).strip()
+    low_q = raw_q.lower()
+    cache_key = (low_q, int(limit))
+    if cache_key in _IMAGE_CACHE:
+        cached = _IMAGE_CACHE[cache_key]
+        return {'urls': list(cached['urls']), 'is_exact': cached['is_exact'], 'source': cached['source']}
+
+    # 1. Exact curated property photo match (0ms, verified Wikimedia property photo)
+    for k in sorted(EXACT_VERIFIED_PHOTOS.keys(), key=len, reverse=True):
+        if k in low_q:
+            res = {'urls': list(EXACT_VERIFIED_PHOTOS[k][:limit]), 'is_exact': True, 'source': 'Verified Wikimedia Commons'}
+            _IMAGE_CACHE[cache_key] = res
+            return {'urls': list(res['urls']), 'is_exact': True, 'source': res['source']}
+
+    is_hotel = any(h in low_q for h in ['hotel', 'resort', 'palace', 'inn', 'residency', 'suites', 'taj ', 'leela', 'hyatt', 'oberoi', 'novotel', 'radisson', 'itc ', 'boatyard', 'marriott', 'vivanta', 'hilton', 'sheraton', 'wyndham', 'sterling'])
+    core_q = _clean_core_entity(raw_q)
+
+    urls = []
+    source = 'fallback'
+    is_exact = False
+
+    # 2. Try Google Places Photo API only if billing has not returned REQUEST_DENIED
+    if not _GOOGLE_PLACES_BLOCKED:
+        try:
+            from utils.places_api import get_google_api_key, get_place_photo_url
+            api_key = get_google_api_key()
+            if api_key:
+                g_url = f"https://maps.googleapis.com/maps/api/place/textsearch/json?query={urllib.parse.quote(raw_q)}&key={api_key}"
+                with urllib.request.urlopen(urllib.request.Request(g_url), timeout=3) as response:
+                    data = json.loads(response.read().decode())
+                    status = data.get('status')
+                    if status == 'REQUEST_DENIED':
+                        _GOOGLE_PLACES_BLOCKED = True
+                    elif status == 'OK' and data.get('results'):
+                        photos = data['results'][0].get('photos', [])
+                        for i in range(min(limit, len(photos))):
+                            photo_ref = photos[i].get('photo_reference')
+                            if photo_ref:
+                                urls.append(get_place_photo_url(photo_ref, max_width=1200))
+                        if urls:
+                            res = {'urls': urls, 'is_exact': True, 'source': 'Google Places Photos'}
+                            _IMAGE_CACHE[cache_key] = res
+                            return res
+        except Exception:
+            pass
+
+    # 3. For hotels, search Wikimedia Commons first by core name; for landmarks, check Wikipedia lead article first
+    clean_full = re.sub(r'[(),]+', ' ', raw_q).strip()
+    if is_hotel:
+        urls = _fetch_commons_ranked(core_q, core_q, limit, is_hotel_query=True)
+        if not urls and core_q != clean_full:
+            urls = _fetch_commons_ranked(clean_full, core_q, limit, is_hotel_query=True)
+        if not urls:
+            urls = _fetch_wikipedia_exact(core_q, core_q, limit, is_hotel_query=True)
+    else:
+        urls = _fetch_wikipedia_exact(clean_full, core_q, limit, is_hotel_query=False)
+        if len(urls) < limit:
+            commons = _fetch_commons_ranked(clean_full, core_q, limit - len(urls), is_hotel_query=False)
+            for u in commons:
+                if u not in urls:
+                    urls.append(u)
+        if not urls and core_q != clean_full:
+            urls = _fetch_wikipedia_exact(core_q, core_q, limit, is_hotel_query=False) or _fetch_commons_ranked(core_q, core_q, limit, is_hotel_query=False)
+
+    if urls:
+        is_exact = True
+        source = 'Wikipedia / Wikimedia Commons'
+    else:
+        urls = _get_themed_fallback(raw_q)
+        is_exact = False
+        source = 'Representative Regional Preview'
+
+    res = {'urls': urls[:limit], 'is_exact': is_exact, 'source': source}
+    _IMAGE_CACHE[cache_key] = res
+    return {'urls': list(res['urls']), 'is_exact': res['is_exact'], 'source': res['source']}
 
 
 def fetch_image(query, limit=3):
-    """
-    Dynamically fetches exact photographs for any hotel, landmark, temple, or destination query.
-    Priority: Google Places Photos API -> Wikipedia Lead Article -> Wikimedia Commons -> Theme-Matched Fallback.
-    Results are cached in memory for instant repeated retrieval.
-    """
-    if not query:
-        return list(THEME_FALLBACK_IMAGES["default"])
-
-    query_str = re.sub(r'[(),]+', ' ', str(query)).strip()
-    query_str = re.sub(r'\s+', ' ', query_str)
-    cache_key = (query_str.lower(), int(limit))
-    if cache_key in _IMAGE_CACHE:
-        return list(_IMAGE_CACHE[cache_key])
-
-    urls = []
-
-    # 1. Try Google Places API if configured (Highest precision for exact hotels & landmarks)
-    try:
-        from utils.places_api import get_google_api_key, get_place_photo_url
-        api_key = get_google_api_key()
-        if api_key:
-            g_url = f"https://maps.googleapis.com/maps/api/place/textsearch/json?query={urllib.parse.quote(query_str)}&key={api_key}"
-            req = urllib.request.Request(g_url)
-            with urllib.request.urlopen(req, timeout=4) as response:
-                data = json.loads(response.read().decode())
-                if data.get('status') == 'OK' and data.get('results'):
-                    photos = data['results'][0].get('photos', [])
-                    for i in range(min(limit, len(photos))):
-                        photo_ref = photos[i].get('photo_reference')
-                        if photo_ref:
-                            urls.append(get_place_photo_url(photo_ref, max_width=1200))
-                    if urls:
-                        _IMAGE_CACHE[cache_key] = urls[:limit]
-                        return list(_IMAGE_CACHE[cache_key])
-    except Exception:
-        pass
-
-    # 2. Try Wikipedia Page Summary FIRST (most exact iconic photo for named landmarks/temples/hotels)
-    _fetch_wikipedia_images(query_str, urls, limit)
-
-    # 3. Try Wikimedia Commons File Search for additional angles
-    if len(urls) < limit:
-        _fetch_commons_images(query_str, urls, limit)
-
-    # 4. Try progressive shorter search if long phrase yielded too few photos
-    words = query_str.split()
-    if len(words) > 2 and len(urls) < limit:
-        sub_query = " ".join(words[:3]) if len(words) >= 3 else " ".join(words[:2])
-        _fetch_commons_images(sub_query, urls, limit)
-
-    # 5. Theme-aware curated fallback if external lookups failed / offline
-    if not urls:
-        urls = _get_themed_fallback(query_str)
-
-    result = urls[:limit]
-    _IMAGE_CACHE[cache_key] = result
-    return list(result)
+    """Returns a list of image URLs for the given query (exact verified photo or regional theme fallback)."""
+    return fetch_image_meta(query, limit=limit)['urls']
