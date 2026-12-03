@@ -71,6 +71,54 @@ EXACT_VERIFIED_PHOTOS = {
     ],
     "park hyatt tokyo": [
         "https://upload.wikimedia.org/wikipedia/commons/e/e0/Shinjuku_Park_Tower.jpg"
+    ],
+    "leela palace bengaluru": [
+        "https://upload.wikimedia.org/wikipedia/commons/9/97/Hotel_Leela_Palace_%284352657669%29.jpg"
+    ],
+    "trident hotel nariman point": [
+        "https://upload.wikimedia.org/wikipedia/commons/e/ef/Oberoi-Hotel.jpg"
+    ],
+    "jw marriott mumbai juhu": [
+        "https://upload.wikimedia.org/wikipedia/commons/3/39/Juhu_Aerodrome_and_JW_Marriott_Mumbai_Juhu_P_20181005_161601_2.jpg"
+    ],
+    "imperial new delhi": [
+        "https://upload.wikimedia.org/wikipedia/commons/9/98/Imperial_Hotel%2C_Delhi.jpg"
+    ],
+    "burj al arab": [
+        "https://upload.wikimedia.org/wikipedia/en/2/2a/Burj_Al_Arab%2C_Dubai%2C_by_Joi_Ito_Dec2007.jpg"
+    ],
+    "atlantis the palm": [
+        "https://upload.wikimedia.org/wikipedia/en/f/f3/Hotel_Atlantis_at_Sunset%2C_The_Palm_-_Dubai_%2849510861268%29.jpg"
+    ],
+    "jw marriott marquis": [
+        "https://upload.wikimedia.org/wikipedia/commons/6/6e/JW_Marriott_Marquis_Dubai.png"
+    ],
+    "keio plaza hotel tokyo": [
+        "https://upload.wikimedia.org/wikipedia/commons/6/63/Keio-Plaza-Hotel-Tokyo-01.jpg"
+    ],
+    "hotel gracery shinjuku": [
+        "https://upload.wikimedia.org/wikipedia/commons/4/4c/Hotel_Gracery_in_Shinjuku%2C_Tokyo%2C_2019_-_015.jpg"
+    ],
+    "ritz-carlton kyoto": [
+        "https://upload.wikimedia.org/wikipedia/commons/a/a2/The_Ritz-Carton_Kyoto.jpg"
+    ],
+    "ayana resort bali": [
+        "https://upload.wikimedia.org/wikipedia/commons/f/f9/Ayana_Bali_View_%287070510537%29.jpg"
+    ],
+    "the plaza hotel": [
+        "https://upload.wikimedia.org/wikipedia/commons/8/8b/New_York_-_Manhattan_-_Plaza_Hotel.jpg"
+    ],
+    "leela palace chennai": [
+        "https://upload.wikimedia.org/wikipedia/commons/4/4f/The_Leela_Palace_Chennai.jpg"
+    ],
+    "oberoi udaivilas": [
+        "https://upload.wikimedia.org/wikipedia/commons/3/36/India_-_Udaipur_-_044_-_The_sprawling_Udaivilas_Oberoi_Resort_%281060187328%29.jpg"
+    ],
+    "brijrama palace": [
+        "https://upload.wikimedia.org/wikipedia/commons/f/fd/Brijrama_Palace%2C_Varanasi.jpg"
+    ],
+    "quilon beach hotel": [
+        "https://upload.wikimedia.org/wikipedia/commons/4/4f/Distant_view_of_Quilon_Beach_Hotel%2C_Oct_2016.jpg"
     ]
 }
 
@@ -118,7 +166,11 @@ BAD_MEDIA_TERMS = [
     'locator', 'blank', 'silhouette', 'graph', 'portrait', 'unveiling',
     'rocking_bench', 'air_hole', 'mmts_stn', 'station', 'austin', 'texas',
     'geograph.org.uk', 'tayrona', 'colombia', 'ream_beach', 'cambodia',
-    'kingfisher', 'stork-billed', 'insect', 'beetle', 'butterfly', 'mushroom'
+    'kingfisher', 'stork-billed', 'insect', 'beetle', 'butterfly', 'mushroom',
+    'banner_of', 'inquisition', 'oregon', 'portland', 'journalist', 'speaking',
+    'conference', 'award', 'ceremony', 'minister', 'actor', 'actress', 'at_the_',
+    'speech', 'meeting', 'g-20', 'summit', 'cesar_ritz', 'c%c3%a9sar', 'oval_crop',
+    '1897', '1913', 'header.jpg', 'lay_out_plan', 'biodiverstiy', 'hospital'
 ]
 
 STOP_SUBJECT_WORDS = {
@@ -158,13 +210,16 @@ def _score_media_match(subject, cand_title, is_hotel_query=False):
         if len(w) >= 3 and w.lower() not in STOP_SUBJECT_WORDS
     ]
     if not distinctive:
-        distinctive = [w.lower() for w in re.findall(r'[a-zA-Z0-9]+', subject) if len(w) >= 3]
+        return -5
 
     hits = sum(1 for w in distinctive if w in t_low)
     if hits == 0:
         return -5
-    # Require strong multi-word overlap (avoid matching ONLY city name at the end!)
+    # Require strong multi-word overlap (avoid matching ONLY city name or single brand word!)
     if is_hotel_query:
+        if len(distinctive) < 2 and len(re.findall(r'[a-zA-Z0-9]+', subject)) >= 2:
+            # e.g. "W Goa" -> distinctive only had "goa", prevent matching unrelated "Goa" images
+            return -2
         if len(distinctive) >= 2 and hits < 2:
             return -2
         if distinctive and distinctive[0] not in t_low:
@@ -249,8 +304,12 @@ def _fetch_wikipedia_exact(search_q, subject_q, limit, is_hotel_query=False):
                 req2 = urllib.request.Request(sum_url, headers={'User-Agent': 'TripTics/1.0 (https://github.com/chowdary-yashwanth18/TripTics; travel@triptics.org)'})
                 with urllib.request.urlopen(req2, timeout=4) as response2:
                     data2 = json.loads(response2.read().decode())
+                    if is_hotel_query:
+                        extract_low = (data2.get('description', '') + ' ' + data2.get('extract', '')).lower()
+                        if not any(hk in extract_low for hk in ['hotel', 'resort', 'palace hotel', 'ryokan', 'hospitality', 'accommodation', 'luxury hotel', 'historic hotel', 'skyscraper']):
+                            continue
                     img = data2.get('originalimage', {}).get('source') or data2.get('thumbnail', {}).get('source')
-                    if img and _is_valid_image_url(img) and not any(bad in img.lower() for bad in ['map', 'flag', 'coat_of_arms', 'logo', 'diagram']):
+                    if img and _is_valid_image_url(img) and not any(bad in img.lower() for bad in BAD_MEDIA_TERMS):
                         if img not in out:
                             out.append(img)
                             if len(out) >= limit:

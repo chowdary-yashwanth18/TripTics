@@ -2314,7 +2314,7 @@ def get_destination_master_guide(destination, state='', days=3):
             'dargah', 'church', 'cathedral', 'basilica', 'mosque', 'gurudwara',
             'monastery', 'mutt', 'peeth', 'veerabhadra', 'gudi', 'sabarimala', 'guruvayur', 'ashram'
         ])
-        if any(re.search(rf'\b{w}\b', a_low) for w in ['fall', 'falls', 'waterfall', 'waterfalls', 'cascade']):
+        if any(re.search(rf'\b{w}\b', a_low) for w in ['fall', 'falls', 'waterfall', 'waterfalls', 'cascade', 'cascades']):
             falls_attrs.append(attr)
         elif any(w in a_low for w in ['wonderla', 'silver storm', 'water park', 'waterpark', 'amusement', 'film city', 'jatayu', 'eco-tourism', 'eco tourism', 'submarine museum', 'water sports', 'snow park', 'science centre', 'science center', 'aquarium']):
             fun_attrs.append(attr)
@@ -2322,15 +2322,15 @@ def get_destination_master_guide(destination, state='', days=3):
             shopping_attrs.append(attr)
         elif any(w in a_low for w in ['wildlife', 'sanctuary', 'zoo', 'safari', 'national park', 'tiger reserve', 'elephant camp', 'elephant sanctuary', 'bird sanctuary', 'biosphere']):
             zoo_attrs.append(attr)
-        elif is_explicit_temple and not any(re.search(rf'\b{b}\b', a_low) for b in ['palace', 'museum', 'synagogue', 'fort', 'dam', 'beach', 'mall']):
+        elif is_explicit_temple and not any(re.search(rf'\b{b}\b', a_low) for b in ['palace', 'museum', 'synagogue', 'fort', 'dam', 'beach', 'beaches', 'mall']):
             temple_attrs.append(attr)
-        elif any(re.search(rf'\b{w}\b', a_low) for w in ['beach', 'backwater', 'backwaters', 'houseboat', 'lake', 'lagoon', 'dam', 'reservoir', 'island', 'shore']) or 'river cruise' in a_low:
+        elif any(re.search(rf'\b{w}\b', a_low) for w in ['beach', 'beaches', 'backwater', 'backwaters', 'houseboat', 'houseboats', 'lake', 'lakes', 'lagoon', 'dam', 'dams', 'reservoir', 'island', 'islands', 'shore', 'river', 'rivers', 'bay', 'cenote', 'canals', 'mangrove']) or 'river cruise' in a_low:
             beaches_lakes_attrs.append(attr)
         elif any(w in a_low for w in ['botanical', 'garden', 'gardens', 'tea garden', 'tea gardens', 'tea museum', 'spice plantation', 'spice plantations', 'pine forest', 'coffee museum', 'coffee']):
             botanical_attrs.append(attr)
         elif is_heritage_monument(attr):
             heritage_attrs.append(attr)
-        elif any(re.search(rf'\b{w}\b', a_low) for w in ['hill', 'hills', 'peak', 'mountain', 'viewpoint', 'view point', 'cliff', 'meadows', 'valley', 'canyon', 'cave', 'caves', 'ghat', 'pass', 'paragliding']) or 'echo point' in a_low or 'top station' in a_low:
+        elif any(re.search(rf'\b{w}\b', a_low) for w in ['hill', 'hills', 'peak', 'mountain', 'viewpoint', 'view point', 'cliff', 'meadows', 'valley', 'canyon', 'cave', 'caves', 'ghat', 'pass', 'paragliding', 'interlaken', 'matterhorn', 'jungfraujoch', 'kulm', 'trek', 'gorge']) or 'echo point' in a_low or 'top station' in a_low:
             hills_attrs.append(attr)
         else:
             heritage_attrs.append(attr)
