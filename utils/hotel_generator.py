@@ -1071,6 +1071,13 @@ REAL_HOTELS['bengaluru'] = REAL_HOTELS['bangalore']
 REAL_HOTELS['new delhi'] = REAL_HOTELS['delhi']
 REAL_HOTELS['japan'] = REAL_HOTELS['tokyo']
 REAL_HOTELS['uae'] = REAL_HOTELS['dubai']
+REAL_HOTELS['bengaluru'] = REAL_HOTELS['bangalore']
+REAL_HOTELS['thiruvananthapuram'] = REAL_HOTELS['trivandrum']
+
+from utils.real_hotels_extra import EXTRA_REAL_HOTELS
+for _hk, _hv in EXTRA_REAL_HOTELS.items():
+    if _hk not in REAL_HOTELS:
+        REAL_HOTELS[_hk] = _hv
 
 DESTINATION_ALIASES = {
     'vishakapatnam': 'visakhapatnam',
@@ -1089,13 +1096,16 @@ DESTINATION_ALIASES = {
     'bezawada': 'vijayawada',
     'rajamundry': 'rajahmundry',
     'rajamahendravaram': 'rajahmundry',
-    'bangalore': 'bengaluru',
+    'bengaluru': 'bangalore',
     'bombay': 'mumbai',
     'madras': 'chennai',
     'calcutta': 'kolkata',
-    'trivandrum': 'thiruvananthapuram',
+    'thiruvananthapuram': 'trivandrum',
     'cochin': 'kochi',
     'calicut': 'kozhikode',
+    'alappuzha': 'alleppey',
+    'allepey': 'alleppey',
+    'mysuru': 'mysore',
     'pondicherry': 'puducherry',
     'banaras': 'varanasi',
     'kashi': 'varanasi',
@@ -1103,12 +1113,15 @@ DESTINATION_ALIASES = {
 }
 
 def normalize_location(name):
-    """Normalizes location aliases to standard canonical names."""
+    """Normalizes location aliases to canonical CSV / registry names."""
     if not name:
         return name
+    import re
     n_lower = name.lower().strip()
+    if n_lower in DESTINATION_ALIASES:
+        return DESTINATION_ALIASES[n_lower]
     for alias, canon in DESTINATION_ALIASES.items():
-        if alias in n_lower:
+        if re.search(rf'\b{re.escape(alias)}\b', n_lower):
             return canon
     return n_lower
 

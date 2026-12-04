@@ -5,30 +5,38 @@ import hashlib
 import random
 
 def categorize_places(places_list):
+    import re
     from collections import defaultdict
     categorized = defaultdict(list)
-    
+
     for place in places_list:
         lower_place = place.lower()
-        if any(w in lower_place for w in ['beach', 'coast', 'shore', 'ocean']):
-            categorized["Beaches"].append(place)
-        elif any(w in lower_place for w in ['mall', 'market', 'bazaar', 'shopping', 'plaza']):
-            categorized["Shopping & Markets"].append(place)
-        elif any(w in lower_place for w in ['temple', 'church', 'mosque', 'shrine', 'ashram']):
-            categorized["Temples & Religion"].append(place)
-        elif any(w in lower_place for w in ['park', 'zoo', 'garden', 'sanctuary']):
-            categorized["Parks & Zoos"].append(place)
-        elif any(w in lower_place for w in ['view', 'hill', 'peak', 'point', 'valley', 'kailasagiri', 'nose', 'mountain']):
+        if any(re.search(rf'\b{w}\b', lower_place) for w in ['fall', 'falls', 'waterfall', 'waterfalls', 'cascade', 'cascades']):
+            categorized["Waterfalls & Cascades"].append(place)
+        elif any(w in lower_place for w in [
+            'waterpark', 'water park', 'amusement', 'wonderla', 'fun world', 'snow city', 'snow park',
+            'planetarium', 'science centre', 'science center', 'aquarium', 'film city', 'wet\'njoy',
+            'wet n joy', 'aquatica', 'water kingdom', 'adventure island', 'imagicaa', 'wild wadi', 'disney',
+            'universal studios', 'marina bay', 'lotus', 'safari world'
+        ]):
+            categorized["Waterparks, Science & Family Fun"].append(place)
+        elif any(w in lower_place for w in ['zoo', 'zoological', 'wildlife', 'sanctuary', 'national park', 'tiger reserve', 'safari', 'butterfly', 'biological park', 'bird park', 'aquaria']):
+            categorized["Zoos & Wildlife Sanctuaries"].append(place)
+        elif any(w in lower_place for w in ['botanical', 'garden', 'gardens', 'park', 'lake', 'backwater', 'reservoir', 'dam', 'nature']):
+            categorized["Parks, Gardens & Lakes"].append(place)
+        elif any(w in lower_place for w in ['beach', 'coast', 'shore', 'island', 'cliff', 'sea', 'bay']):
+            categorized["Beaches & Coastal Spots"].append(place)
+        elif any(re.search(rf'\b{w}\b', lower_place) for w in ['temple', 'temples', 'swamy', 'shrine', 'mandir', 'kovil', 'church', 'basilica', 'cathedral', 'mosque', 'dargah', 'gurudwara', 'monastery', 'iskcon', 'ashram', 'peetha', 'peetham', 'jyotirlinga', 'gudi']):
+            categorized["Temples & Spiritual Landmarks"].append(place)
+        elif any(re.search(rf'\b{w}\b', lower_place) for w in ['mall', 'market', 'marketcity', 'bazaar', 'shopping', 'street', 'chowk', 'plaza', 'emporium', 'ub city', 'mg road', 'commercial street']):
+            categorized["Markets & Shopping Hangouts"].append(place)
+        elif any(w in lower_place for w in ['palace', 'fort', 'museum', 'heritage', 'monument', 'memorial', 'arch', 'soudha', 'gate', 'cave', 'caves', 'ruins']):
+            categorized["Palaces, Forts & Heritage"].append(place)
+        elif any(re.search(rf'\b{w}\b', lower_place) for w in ['view', 'viewpoint', 'hill', 'hills', 'peak', 'point', 'valley', 'mountain', 'kailasagiri', 'nose', 'trek']):
             categorized["Scenic & View Points"].append(place)
-        elif any(w in lower_place for w in ['hotel', 'restaurant', 'cafe', 'resort', 'novotel', 'dine']):
-            categorized["Hotels & Restaurants"].append(place)
-        elif any(w in lower_place for w in ['food', 'street', 'eat', 'chat', 'bites', 'dhaba']):
-            categorized["Street Food & Local Eats"].append(place)
-        elif any(w in lower_place for w in ['fun', 'zone', 'water', 'world', 'amusement', 'studio']):
-            categorized["Fun Zones & Entertainment"].append(place)
         else:
             categorized["Famous Landmarks"].append(place)
-            
+
     return {k: v for k, v in categorized.items() if v}
 
 def generate_universal_destination(place_name):
@@ -141,31 +149,19 @@ def generate_universal_destination(place_name):
         image_urls = fetch_image(title)
         image_url = image_urls[0] if isinstance(image_urls, list) and len(image_urls) > 0 else (image_urls if isinstance(image_urls, str) else "https://images.unsplash.com/photo-1476514525535-07fb3b4ae5f1?auto=format&fit=crop&w=1200&q=80")
 
-        # Use real attractions for Must Visit Places if available
+        # Use real attractions for Must Visit Places (CSV + Registry + Wikipedia) — NEVER fake placeholders
         from utils.places_api import get_tourist_attractions
-        attractions_list, _ = get_tourist_attractions(title, limit=20)
+        attractions_list, _ = get_tourist_attractions(title, limit=25)
         must_visit = []
-        if attractions_list and "mock_id" not in attractions_list[0].get("place_id", ""):
-            must_visit = [attr["name"] for attr in attractions_list]
-            
-        if not must_visit:
-            must_visit = [f"{title} Central Plaza", f"{title} Museum", f"Scenic Viewpoint of {title}", f"Historic {title} Quarter"]
-            if 'araku' in title.lower() or 'aruku' in title.lower():
-                must_visit = [
-                    "Araku Pinery", "Coffee Museum", "Borra Caves", "Padmapuram Gardens", 
-                    "Galikonda View Point", "Cheparai Waterfalls", "Madagada Sunrise View Point", 
-                    "Kothapalli Waterfalls", "Tribal Museum", "Katiki Waterfalls"
-                ]
-            elif any(w in title.lower() for w in ['visakhapatnam', 'vishakapatnam', 'vishakhapatnam', 'vizag', 'visakha']):
-                must_visit = [
-                    "Rushikonda Beach", "Visakhapatnam Steel Plant", "R.K Beach", 
-                    "Kailasagiri", "Glass Bridge", "Indira Gandhi Zoological Park", 
-                    "Inorbit Mall (Onorbit Mall)", "Sea Harrier Museum",
-                    "Yarada Beach", "Dabbilepalem Beach", "Novotel Visakhapatnam", 
-                    "Dolphin Hotel", "CMR Central Mall", "Tenneti Park", 
-                    "Submarine Museum", "Simhachalam Temple", "Dolphin's Nose",
-                    "MVP Colony Street Food", "YMCA Night Food Court", "RTC Complex Food Street"
-                ]
+        if attractions_list:
+            must_visit = [attr["name"] for attr in attractions_list if "mock_id" not in attr.get("place_id", "") and "indicative_" not in attr.get("place_id", "")]
+
+        if not must_visit and ('araku' in title.lower() or 'aruku' in title.lower()):
+            must_visit = [
+                "Araku Pinery", "Coffee Museum", "Borra Caves", "Padmapuram Gardens",
+                "Galikonda View Point", "Cheparai Waterfalls", "Madagada Sunrise View Point",
+                "Kothapalli Waterfalls", "Tribal Museum", "Katiki Waterfalls"
+            ]
             
         # Dynamic State Info
         dynamic_state_info = {

@@ -96,20 +96,16 @@ def planner():
             if any(target_state.lower() == s.lower() for s in STATE_INFO.keys()):
                 state_info = next((v for k, v in STATE_INFO.items() if k.lower() == target_state.lower()), None)
             else:
-                # It's a city search! Fetch specific info and image for the city using universal generator.
-                from utils.universal_generator import generate_universal_destination
+                # It's a city search! Check CSV matches FIRST so curated DB attractions are instant & 100% accurate
+                from utils.universal_generator import generate_universal_destination, categorize_places
+                top_rec_for_info = (recommendation_data.get('matches') or recommendation_data.get('alternatives') or [None])[0]
                 univ_data = generate_universal_destination(target_state)
                 if univ_data and univ_data.get('state_info'):
                     state_info = univ_data['state_info']
-                    # Overwrite the title to be exact city name
                     state_info['title'] = f"Discover {target_state.title()}"
-                    # Use actual attractions from DB if available (check matches OR alternatives)!
-                    top_rec_for_info = (recommendation_data.get('matches') or recommendation_data.get('alternatives') or [None])[0]
-                    if top_rec_for_info:
+                    if top_rec_for_info and top_rec_for_info.get('Attractions'):
                         att = top_rec_for_info.get('Attractions')
-                        if att:
-                            from utils.universal_generator import categorize_places
-                            state_info['must_visit'] = categorize_places([a.strip() for a in att.split(',') if a.strip()])
+                        state_info['must_visit'] = categorize_places([a.strip() for a in att.split(',') if a.strip()])
                 else:
                     # Fallback to state info if city fetch fails, BUT customize it for the city!
                     base_state_info = STATE_INFO.get(actual_state)
@@ -117,20 +113,14 @@ def planner():
                         state_info = base_state_info.copy()
                         state_info['title'] = f"Explore {target_state.title()}"
                         state_info['description'] = f"Discover the unique culture, heritage, and scenic beauty of {target_state.title()}, a wonderful destination located in {actual_state}."
-                        state_info['must_visit'] = [f"{target_state.title()} Landmarks & Scenic Heritage"]
-                        # Try to get an image for the city at least!
+                        state_info['must_visit'] = {}
                         from utils.image_fetcher import fetch_image
                         img_urls = fetch_image(f"{target_state} {actual_state}")
                         if img_urls:
                             state_info['image_url'] = img_urls[0] if isinstance(img_urls, list) else img_urls
-                            
-                        # Use actual attractions from DB if available (check matches OR alternatives)!
-                        top_rec_for_info = (recommendation_data.get('matches') or recommendation_data.get('alternatives') or [None])[0]
-                        if top_rec_for_info:
+                        if top_rec_for_info and top_rec_for_info.get('Attractions'):
                             att = top_rec_for_info.get('Attractions')
-                            if att:
-                                from utils.universal_generator import categorize_places
-                                state_info['must_visit'] = categorize_places([a.strip() for a in att.split(',') if a.strip()])
+                            state_info['must_visit'] = categorize_places([a.strip() for a in att.split(',') if a.strip()])
                     else:
                         state_info = None
         else:

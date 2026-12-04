@@ -307,18 +307,22 @@ def _get_curated_attractions_from_csv(location):
     if not os.path.exists(csv_path):
         return []
 
+    from utils.hotel_generator import normalize_location
     loc_clean = (location or '').strip().lower()
+    loc_norm = normalize_location(loc_clean) or loc_clean
     if not loc_clean:
         return []
     seen = set()
     collected = []
+    search_keys = list(dict.fromkeys([loc_clean, loc_norm]))
     try:
         with open(csv_path, mode='r', encoding='utf-8') as f:
             reader = list(csv.DictReader(f))
-            # First prioritize exact destination match
+            # First prioritize exact / canonical destination match
             for row in reader:
                 dest = row.get('Destination', '').strip().lower()
-                if dest == loc_clean or loc_clean in dest or dest in loc_clean:
+                dest_norm = normalize_location(dest)
+                if any(k == dest or k == dest_norm or k in dest or dest in k for k in search_keys):
                     for a in row.get('Attractions', '').split(','):
                         ac = a.strip()
                         if ac and ac.lower() not in seen:
@@ -328,7 +332,7 @@ def _get_curated_attractions_from_csv(location):
             if not collected:
                 for row in reader:
                     state = row.get('State', '').strip().lower()
-                    if state == loc_clean or loc_clean in state or state in loc_clean:
+                    if any(k == state or k in state or state in k for k in search_keys):
                         for a in row.get('Attractions', '').split(','):
                             ac = a.strip()
                             if ac and ac.lower() not in seen:
@@ -365,10 +369,12 @@ def get_tourist_attractions(location, limit=20):
                 return urls[0], True
             return "", False
 
-        # 1. Check verified registry
+        # 1. Check verified registry (exact + canonical alias resolution)
+        from utils.hotel_generator import normalize_location
+        loc_norm = normalize_location(loc_clean) or loc_clean
         matching_key = None
         for k in VERIFIED_ATTRACTIONS_REGISTRY:
-            if k in loc_clean or loc_clean in k:
+            if k in loc_clean or loc_clean in k or k in loc_norm or loc_norm in k:
                 matching_key = k
                 break
 
@@ -428,35 +434,51 @@ def get_tourist_attractions(location, limit=20):
                 attractions.append(att_entry)
             return (attractions, diagnostics)
 
-        # 3. If completely unknown international location, query image_fetcher for location sights
-        generic_items = [
-            f"{location.title()} Historic Landmark",
-            f"{location.title()} Cultural Center",
-            f"{location.title()} Scenic Viewpoint"
-        ]
-        for i, name in enumerate(generic_items[:limit]):
-            photo, is_exact_p = _resolve_photo_meta(name, location, allow_net=(i < 4))
-            att_entry = {
-                "place_id": f"indicative_{i}",
-                "name": name,
-                "rating": "Unrated (Indicative)",
-                "address": f"Central {location.title()}",
-                "description": f"Notable landmark located in {location.title()}.",
-                "photo_url": photo,
-                "photo_is_exact": is_exact_p,
-                "duration": "1-2 hours",
-                "entry_fee": "Check locally",
-                "opening_hours": "Daytime",
-                "official_website": ""
-            }
-            attach_provenance(
-                att_entry,
-                source="Indicative Tourist Guide",
-                level=ProvenanceLevel.INDICATIVE_ESTIMATE,
-                is_verified=False,
-                disclaimer="Estimated attraction entry. Please verify operating hours and entry requirements before visiting."
+        # 3. For custom locations not in CSV, query live Wikipedia API for real landmarks (NEVER invent fake strings)
+        try:
+            wiki_q = urllib.parse.urlencode({
+                "action": "query",
+                "list": "search",
+                "srsearch": f"tourist attractions temples parks monuments museums {location}",
+                "srlimit": min(10, limit),
+                "format": "json"
+            })
+            req_w = urllib.request.Request(
+                f"https://en.wikipedia.org/w/api.php?{wiki_q}",
+                headers={"User-Agent": "TripTics/1.0 (https://github.com/chowdary-yashwanth18/TripTics)"}
             )
-            attractions.append(att_entry)
+            with urllib.request.urlopen(req_w, timeout=6) as wr:
+                wdata = json.loads(wr.read().decode("utf-8"))
+                hits = wdata.get("query", {}).get("search", [])
+                loc_l = location.strip().lower()
+                for idx_h, hit in enumerate(hits):
+                    h_title = (hit.get("title") or "").strip()
+                    if not h_title or h_title.lower() == loc_l or "list of " in h_title.lower():
+                        continue
+                    photo, is_exact_p = _resolve_photo_meta(h_title, location, allow_net=(idx_h < 6))
+                    att_entry = {
+                        "place_id": f"wiki_{hit.get('pageid', idx_h)}",
+                        "name": h_title,
+                        "rating": "Wikipedia Landmark",
+                        "address": f"{h_title}, {location.title()}",
+                        "description": f"Notable attraction or landmark associated with {location.title()}.",
+                        "photo_url": photo,
+                        "photo_is_exact": is_exact_p,
+                        "duration": "1-2 hours",
+                        "entry_fee": "Check locally",
+                        "opening_hours": "Daytime",
+                        "official_website": f"https://en.wikipedia.org/wiki/{urllib.parse.quote(h_title.replace(' ', '_'))}"
+                    }
+                    attach_provenance(
+                        att_entry,
+                        source="Wikipedia Encyclopedic Directory",
+                        level=ProvenanceLevel.VERIFIED_SCHEDULE,
+                        is_verified=bool(photo),
+                        disclaimer="Retrieved from Wikipedia public knowledge catalog."
+                    )
+                    attractions.append(att_entry)
+        except Exception:
+            pass
 
         return (attractions, diagnostics)
 

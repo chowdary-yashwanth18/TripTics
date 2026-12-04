@@ -2342,13 +2342,15 @@ def get_destination_master_guide(destination, state='', days=3):
             'temple', 'temples', 'swamy', 'shrine', 'mandir', 'kovil', 'devasthanam',
             'arasavilli', 'arasavalli', 'srikurmam', 'kurmam', 'mukhalingam', 'jyotirlinga',
             'dargah', 'church', 'cathedral', 'basilica', 'mosque', 'gurudwara',
-            'monastery', 'mutt', 'peeth', 'peetha', 'peetham', 'veerabhadra', 'gudi', 'sabarimala', 'guruvayur', 'ashram'
-        ])
+            'monastery', 'mutt', 'math', 'matha', 'peeth', 'peetha', 'peetham',
+            'veerabhadra', 'gudi', 'sabarimala', 'guruvayur', 'ashram', 'iskcon',
+            'pagoda', 'stupa', 'chorten', 'wat', 'taisha', 'jingu'
+        ]) or any(w in a_low for w in ['kashi vishwanath', 'ganga aarti', 'triveni ghat', 'ram ghat', 'dashashwamedh ghat'])
         if any(re.search(rf'\b{w}\b', a_low) for w in ['fall', 'falls', 'waterfall', 'waterfalls', 'cascade', 'cascades']):
             falls_attrs.append(attr)
         elif any(w in a_low for w in [
             'wonderla', 'silver storm', 'water park', 'waterpark', 'amusement', 'film city', 'jatayu',
-            'eco-tourism', 'eco tourism', 'submarine museum', 'water sports', 'snow park', 'snow world',
+            'eco-tourism', 'eco tourism', 'submarine museum', 'water sports', 'snow park', 'snow world', 'snow city',
             'jalavihar', 'imagicaa', "wet'njoy", 'wet n joy', 'dizzee', 'vgp', 'black thunder', 'nicco',
             'aquatica', 'esselworld', 'water kingdom', 'worlds of wonder', 'adventure island', 'pink pearl',
             'shankus', 'aquaventure', 'img worlds', 'disney', 'universal studios', 'waterbom', 'siam amazing',
@@ -2359,10 +2361,23 @@ def get_destination_master_guide(destination, state='', days=3):
             'hydromania', 'cinecittà', 'cinecitta', 'caribe bay', 'tibidabo', 'portaventura', 'aguamar',
             'allou', 'dreamworks', 'luna park', 'adventuredome', 'cowabunga', 'xcaret', 'ventura park',
             'rio water planet', 'dream park', 'jumpin heights', 'kufri fun', 'froggyland', 'wild wadi',
-            'lost atlantis', 'baywatch', 'splashdown'
+            'lost atlantis', 'baywatch', 'splashdown', 'planetarium', 'della adventure', 'magic planet',
+            'kovai kondattam', 'kishkinta', 'athisayam', 'thrill valley', 'crescent water', 'sentosa water',
+            'blue whale', 'alpamare', 'conny-land', 'legoland', 'parc astérix', 'parc asterix', 'summerland',
+            'sadhoo merry kingdom', 'fantaSea'.lower()
         ]):
             fun_attrs.append(attr)
-        elif any(re.search(rf'\b{w}\b', a_low) for w in ['mall', 'bazaar', 'market', 'emporium', 'mg road', 'marine drive', 'titus']) or any(w in a_low for w in ['sm street', 'street food', 'night chowk', "tito's"]):
+        elif any(re.search(rf'\b{w}\b', a_low) for w in [
+            'mall', 'bazaar', 'bazar', 'market', 'marketcity', 'markets', 'emporium', 'mg road',
+            'marine drive', 'titus', 'haat', 'souk', 'chowk', 'causeway', 'gali'
+        ]) or any(w in a_low for w in [
+            'sm street', 'street food', 'night chowk', "tito's", 'commercial street', 'ub city',
+            'jew town', 'broadway market', 'sarojini', 'connaught place', 'chokhi dhani', 'shilparamam',
+            'shilpgram', 'tulsi baug', 'fc road', 't. nagar', 'pondy bazaar', 'puthu mandapam',
+            'chalai bazaar', 'khao san', 'la rambla', 'myeongdong', 'akihabara', 'nakamise',
+            'v&a waterfront market', 'old biscuit mill', 'greenmarket', 'champs-élysées', 'global village',
+            'walking street', 'la boqueria', 'chelsea market', 'borough market', 'camden market'
+        ]):
             shopping_attrs.append(attr)
         elif any(w in a_low for w in [
             'wildlife', 'sanctuary', 'zoo', 'zoological', 'safari', 'national park', 'biological park',
@@ -2371,14 +2386,23 @@ def get_destination_master_guide(destination, state='', days=3):
             'crocodile', 'reptile', 'marine park', 'marine sanctuary', 'bird park', 'bear sanctuary',
             'bear rescue', 'gharial', 'protectorate', 'aquaria', 'aquario', 'shark reef', 'bioparco',
             'bioparque', 'bärenpark', 'monkey park', 'penguin sanctuary', 'wildlife reserve',
-            'nature park', 'eco cave'
+            'nature park', 'eco cave', 'sea life'
         ]):
             zoo_attrs.append(attr)
-        elif is_explicit_temple and not any(re.search(rf'\b{b}\b', a_low) for b in ['palace', 'museum', 'synagogue', 'fort', 'dam', 'beach', 'beaches', 'mall']):
+        elif is_explicit_temple and not is_non_temple_landmark(attr) and not any(re.search(rf'\b{b}\b', a_low) for b in ['palace', 'museum', 'synagogue', 'fort', 'dam', 'beach', 'beaches', 'mall', 'point', 'viewpoint']):
             temple_attrs.append(attr)
         elif any(re.search(rf'\b{w}\b', a_low) for w in ['beach', 'beaches', 'backwater', 'backwaters', 'houseboat', 'houseboats', 'lake', 'lakes', 'lagoon', 'dam', 'dams', 'reservoir', 'island', 'islands', 'shore', 'river', 'rivers', 'bay', 'cenote', 'canals', 'mangrove']) or 'river cruise' in a_low:
             beaches_lakes_attrs.append(attr)
-        elif any(w in a_low for w in ['botanical', 'garden', 'gardens', 'tea garden', 'tea gardens', 'tea museum', 'spice plantation', 'spice plantations', 'pine forest', 'coffee museum', 'coffee']):
+        elif any(w in a_low for w in [
+            'botanical', 'garden', 'gardens', 'tea garden', 'tea gardens', 'tea museum',
+            'spice plantation', 'spice plantations', 'pine forest', 'coffee museum', 'coffee',
+            'cubbon park', 'bugle rock park', 'lumbini park', 'central park', 'hyde park',
+            "regent's park", 'ueno park', 'shinjuku gyoen', 'lumpini park', 'ciutadella park',
+            'namsan park', 'al-azhar park', 'sair sapata', 'vuda park', 'tenneti park',
+            'rajiv gandhi park', 'company bagh', 'bryant', "sim's park", 'blossom hydel',
+            'lalbagh', 'tuileries', 'jardin du luxembourg', 'villa borghese', 'eco park', 'mapro garden',
+            'miracle garden', 'high line park'
+        ]):
             botanical_attrs.append(attr)
         elif is_heritage_monument(attr):
             heritage_attrs.append(attr)
