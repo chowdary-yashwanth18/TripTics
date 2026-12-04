@@ -599,6 +599,30 @@ EXACT_VERIFIED_PHOTOS = {
     ],
     "wild wadi": [
         "https://upload.wikimedia.org/wikipedia/commons/7/7c/Wild_Wadi_Water_Park_%287576511076%29.jpg"
+    ],
+    "jawaharlal nehru planetarium": [
+        "https://upload.wikimedia.org/wikipedia/commons/c/c4/Jawaharlal_Nehru_Planetarium%2C_Bengaluru.jpg"
+    ],
+    "namma bengaluru aquarium": [
+        "https://upload.wikimedia.org/wikipedia/commons/f/ff/Namma_Bengaluru_Aquarium_%282025%29_114.jpg"
+    ],
+    "fun world & water world": [
+        "https://cdn.funworldblr.com/hero-video-frame.jpg"
+    ],
+    "fun world bangalore": [
+        "https://cdn.funworldblr.com/hero-video-frame.jpg"
+    ],
+    "lalbagh botanical garden": [
+        "https://upload.wikimedia.org/wikipedia/commons/d/d5/Glasshouse_and_fountain_at_lalbagh.jpg"
+    ],
+    "cubbon park": [
+        "https://upload.wikimedia.org/wikipedia/commons/d/d5/Cubbon_Park_W.jpg"
+    ],
+    "bengaluru palace": [
+        "https://upload.wikimedia.org/wikipedia/commons/8/8f/Bangalore_Mysore_Maharaja_Palace.jpg"
+    ],
+    "bangalore palace": [
+        "https://upload.wikimedia.org/wikipedia/commons/8/8f/Bangalore_Mysore_Maharaja_Palace.jpg"
     ]
 }
 
@@ -806,8 +830,11 @@ def _fetch_wikipedia_exact(search_q, subject_q, limit, is_hotel_query=False):
                 req2 = urllib.request.Request(sum_url, headers={'User-Agent': 'TripTics/1.0 (https://github.com/chowdary-yashwanth18/TripTics; travel@triptics.org)'})
                 with urllib.request.urlopen(req2, timeout=4) as response2:
                     data2 = json.loads(response2.read().decode())
+                    desc_low = (data2.get('description', '') or '').lower()
+                    extract_low = (desc_low + ' ' + (data2.get('extract', '') or '')).lower()
+                    if any(bio in desc_low for bio in ['politician', 'prime minister', 'statesman', 'actor', 'actress', 'cricketer', 'musician', 'writer', 'poet', 'scientist', 'philosopher', 'monarch', 'emperor', 'king of', 'independence activist', 'disambiguation']):
+                        continue
                     if is_hotel_query:
-                        extract_low = (data2.get('description', '') + ' ' + data2.get('extract', '')).lower()
                         if not any(hk in extract_low for hk in ['hotel', 'resort', 'palace hotel', 'ryokan', 'hospitality', 'accommodation', 'luxury hotel', 'historic hotel', 'skyscraper']):
                             continue
                     img = data2.get('originalimage', {}).get('source') or data2.get('thumbnail', {}).get('source')

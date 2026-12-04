@@ -365,9 +365,9 @@
                         {% if act.has_exact_photo and act.image %}
                         <img src="{{ act.image }}" class="card-img-top" alt="{{ act.name }}" style="height: 105px; object-fit: cover; cursor: pointer;" data-bs-toggle="modal" data-bs-target="#imageModal" data-place="{{ act.name }}" data-state="{{ rec.Destination }} {{ rec.State }}" data-exact="true" data-fallback-imgs="{{ act.image }}" onerror="this.onerror=null; this.style.display='none';">
                         {% else %}
-                        <div class="card-img-top d-flex flex-column align-items-center justify-content-center text-center p-2" style="height: 105px; background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%); cursor: pointer; color: #b45309;" data-bs-toggle="modal" data-bs-target="#imageModal" data-place="{{ act.name }}" data-state="{{ rec.Destination }} {{ rec.State }}" data-exact="false">
-                            <i class="bi bi-camera" style="font-size: 1.4rem;"></i>
-                            <span style="font-size: 0.65rem; font-weight: 700;">Tap for Real Photos</span>
+                        <div class="card-img-top d-flex flex-column align-items-center justify-content-center text-center p-2 auto-hydrate-photo-slot" style="height: 105px; background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%); cursor: pointer; color: #b45309;" data-bs-toggle="modal" data-bs-target="#imageModal" data-place="{{ act.name }}" data-state="{{ rec.Destination }} {{ rec.State }}" data-exact="false" data-auto-query="{{ act.name }} {{ rec.Destination }}" data-slot-kind="card">
+                            <div class="spinner-border spinner-border-sm text-warning mb-1 auto-spinner" role="status" style="width: 1rem; height: 1rem;"></div>
+                            <span class="auto-slot-label" style="font-size: 0.65rem; font-weight: 700;">Finding Real Photo...</span>
                         </div>
                         {% endif %}
                         <div class="card-body p-2 text-center d-flex flex-column">
@@ -406,9 +406,9 @@
                             {% if stay.has_exact_photo %}
                             <img src="{{ stay.outer_image_url }}" alt="{{ stay.name }}" class="rounded-3 flex-shrink-0 border shadow-2xs" style="width: 64px; height: 64px; object-fit: cover; cursor: pointer;" data-bs-toggle="modal" data-bs-target="#imageModal" data-place="{{ stay.name }}" data-state="{{ rec.Destination }} {{ rec.State }}" data-exact="true" data-fallback-imgs="{{ (stay.exact_urls | join(',')) if stay.exact_urls else stay.outer_image_url }}" onerror="this.onerror=null; this.style.display='none';">
                             {% else %}
-                            <div class="rounded-3 flex-shrink-0 border d-flex flex-column align-items-center justify-content-center text-center shadow-2xs" style="width: 64px; height: 64px; background: linear-gradient(135deg, #eef2ff 0%, #e0f2fe 100%); cursor: pointer; color: #3b82f6;" data-bs-toggle="modal" data-bs-target="#imageModal" data-place="{{ stay.name }}" data-state="{{ rec.Destination }} {{ rec.State }}" data-exact="false" title="View live guest & owner photos">
+                            <div class="rounded-3 flex-shrink-0 border d-flex flex-column align-items-center justify-content-center text-center shadow-2xs auto-hydrate-photo-slot" style="width: 64px; height: 64px; background: linear-gradient(135deg, #eef2ff 0%, #e0f2fe 100%); cursor: pointer; color: #3b82f6;" data-bs-toggle="modal" data-bs-target="#imageModal" data-place="{{ stay.name }}" data-state="{{ rec.Destination }} {{ rec.State }}" data-exact="false" data-auto-query="{{ stay.name }} {{ rec.Destination }} {{ rec.State }}" data-slot-kind="thumb" title="View live guest & owner photos">
                                 <i class="bi bi-building" style="font-size: 1.25rem;"></i>
-                                <span style="font-size: 0.54rem; font-weight: 700;">MAPS PICS</span>
+                                <span class="auto-slot-label" style="font-size: 0.54rem; font-weight: 700;">LOADING</span>
                             </div>
                             {% endif %}
                             <div class="flex-grow-1 min-w-0">
@@ -1568,6 +1568,99 @@ document.addEventListener('DOMContentLoaded', function() {
                     }
                 });
         })
+    }
+
+    // Async Auto-Hydration: automatically resolves real Wikipedia/Wikimedia photos for visible attraction & stay cards
+    const autoSlots = Array.from(document.querySelectorAll('.auto-hydrate-photo-slot[data-auto-query]'));
+    if (autoSlots.length > 0) {
+        const queue = [];
+        let activeCount = 0;
+        const maxConcurrent = 3;
+
+        function markSlotMapsFallback(slot) {
+            const isThumb = slot.getAttribute('data-slot-kind') === 'thumb';
+            const spin = slot.querySelector('.auto-spinner');
+            if (spin) {
+                const icon = document.createElement('i');
+                icon.className = 'bi bi-geo-alt-fill';
+                icon.style.fontSize = '1.25rem';
+                spin.replaceWith(icon);
+            }
+            const lbl = slot.querySelector('.auto-slot-label');
+            if (lbl) lbl.textContent = isThumb ? 'MAPS PICS' : 'Photos on Maps ↗';
+        }
+
+        function processNext() {
+            while (activeCount < maxConcurrent && queue.length > 0) {
+                const slot = queue.shift();
+                if (slot.dataset.hydrated === 'done') continue;
+                slot.dataset.hydrated = 'done';
+                activeCount++;
+                const q = slot.getAttribute('data-auto-query');
+                const place = slot.getAttribute('data-place') || '';
+                const isThumb = slot.getAttribute('data-slot-kind') === 'thumb';
+                fetch('/api/image?q=' + encodeURIComponent(q) + '&limit=1')
+                    .then(r => r.json())
+                    .then(data => {
+                        if (data && data.is_exact && data.urls && data.urls.length > 0) {
+                            const url = data.urls[0];
+                            const img = document.createElement('img');
+                            img.src = url;
+                            img.alt = place;
+                            img.style.objectFit = 'cover';
+                            img.style.cursor = 'pointer';
+                            if (isThumb) {
+                                img.className = 'rounded-3 flex-shrink-0 border shadow-2xs';
+                                img.style.width = '64px';
+                                img.style.height = '64px';
+                            } else {
+                                img.className = 'card-img-top';
+                                img.style.height = '105px';
+                            }
+                            img.setAttribute('data-bs-toggle', 'modal');
+                            img.setAttribute('data-bs-target', '#imageModal');
+                            img.setAttribute('data-place', place);
+                            img.setAttribute('data-state', slot.getAttribute('data-state') || '');
+                            img.setAttribute('data-exact', 'true');
+                            img.setAttribute('data-fallback-imgs', url);
+                            img.onload = function() {
+                                const card = slot.closest('.card, .p-2');
+                                if (card) {
+                                    card.querySelectorAll('[data-bs-target="#imageModal"]').forEach(btn => {
+                                        btn.setAttribute('data-exact', 'true');
+                                        btn.setAttribute('data-fallback-imgs', url);
+                                    });
+                                }
+                                slot.replaceWith(img);
+                            };
+                            img.onerror = function() { markSlotMapsFallback(slot); };
+                        } else {
+                            markSlotMapsFallback(slot);
+                        }
+                    })
+                    .catch(() => markSlotMapsFallback(slot))
+                    .finally(() => {
+                        activeCount--;
+                        processNext();
+                    });
+            }
+        }
+
+        if ('IntersectionObserver' in window) {
+            const obs = new IntersectionObserver((entries) => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+                        obs.unobserve(entry.target);
+                        queue.push(entry.target);
+                        processNext();
+                    }
+                });
+            }, { rootMargin: '250px' });
+            autoSlots.forEach(s => obs.observe(s));
+        } else {
+            autoSlots.slice(0, 12).forEach(s => queue.push(s));
+            processNext();
+        }
     }
 })
 
