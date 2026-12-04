@@ -1,11 +1,29 @@
 import urllib.request
 import urllib.parse
 import json
+import os
 import re
 
-# In-memory cache keyed by (query_lower, limit) -> {'urls': [...], 'is_exact': bool, 'source': str}
+# In-memory + persistent JSON verified photo cache keyed by normalized query -> {'urls': [...], 'is_exact': bool, 'source': str}
 _IMAGE_CACHE = {}
+_DISK_VERIFIED_CACHE = None
 _GOOGLE_PLACES_BLOCKED = False
+
+def _load_disk_cache():
+    global _DISK_VERIFIED_CACHE
+    if _DISK_VERIFIED_CACHE is not None:
+        return _DISK_VERIFIED_CACHE
+    _DISK_VERIFIED_CACHE = {}
+    cache_path = os.path.join(os.path.dirname(__file__), '..', 'data', 'verified_photos_cache.json')
+    if os.path.exists(cache_path):
+        try:
+            with open(cache_path, 'r', encoding='utf-8') as f:
+                data = json.load(f)
+                if isinstance(data, dict):
+                    _DISK_VERIFIED_CACHE = data
+        except Exception:
+            pass
+    return _DISK_VERIFIED_CACHE
 
 # Verified exact Wikimedia Commons / Wikipedia photographs for iconic hotels & landmarks
 EXACT_VERIFIED_PHOTOS = {
@@ -676,7 +694,7 @@ BAD_MEDIA_TERMS = [
     'speech', 'meeting', 'g-20', 'summit', 'cesar_ritz', 'c%c3%a9sar', 'oval_crop',
     '1897', '1913', 'header.jpg', 'lay_out_plan', 'biodiverstiy', 'hospital',
     'sidney_', 'floor_plan', 'plaque', '1885_', 'ad_harpers', 'la_d%c3%a9fense',
-    'brics', 'bust_of_', 'zoological', 'vuda', 'passiflora', 'neophron', 'rakhi_flower',
+    'brics', 'bust_of_', 'vuda', 'passiflora', 'neophron', 'rakhi_flower',
     'rahasyam', 'postcard', 'nby_', '18th-century', '17th-century', 'film_poster'
 ]
 
@@ -705,8 +723,9 @@ def _is_valid_image_url(url):
 
 
 def _clean_core_entity(query_str):
-    """Extracts the distinct property/landmark core name without marketing suffixes or duplicate location clutter."""
+    """Extracts the distinct property/landmark core name without parenthetical notes or marketing suffixes."""
     s = re.split(r'\s*[-–|]\s*(?:cgh|ihcl|a luxury|a raviz|managed)', query_str, flags=re.I)[0]
+    s = re.sub(r'\s*\([^)]*\)', '', s).strip()
     s = s.split(',')[0].strip()
     s = re.sub(r'\s*&\s*spa\b', '', s, flags=re.I).strip()
     return s
@@ -714,13 +733,19 @@ def _clean_core_entity(query_str):
 
 def _score_media_match(subject, cand_title, is_hotel_query=False):
     """Scores Wikimedia/Wikipedia candidates strictly so unrelated cities or objects are rejected."""
+    raw_terms = BAD_MEDIA_TERMS
+    if not any(b in subject.lower() for b in ('butterfly', 'beetle', 'insect', 'station')):
+        pass
     t_low = (cand_title or '').lower()
-    if any(bad in t_low for bad in BAD_MEDIA_TERMS):
+    if any(bad in t_low for bad in raw_terms):
+        return -10
+    if 'butterfly' in t_low and 'butterfly' not in subject.lower():
         return -10
 
+    stop_words = STOP_SUBJECT_WORDS if is_hotel_query else {'the', 'and', 'by', 'at', 'in', 'of', 'a', 'an'}
     distinctive = [
         w.lower() for w in re.findall(r'[a-zA-Z0-9]+', subject)
-        if len(w) >= 3 and w.lower() not in STOP_SUBJECT_WORDS
+        if len(w) >= 3 and w.lower() not in stop_words
     ]
     if not distinctive:
         return -5
@@ -737,6 +762,8 @@ def _score_media_match(subject, cand_title, is_hotel_query=False):
             return -2
         if distinctive and distinctive[0] not in t_low:
             return -2
+    elif len(distinctive) >= 3 and hits < 2:
+        return -2
     elif len(distinctive) >= 2 and distinctive[0] not in t_low and distinctive[1] not in t_low:
         return -2
     # Penalize images explicitly tagged with a DIFFERENT major city than requested
@@ -832,8 +859,17 @@ def _fetch_wikipedia_exact(search_q, subject_q, limit, is_hotel_query=False):
                     data2 = json.loads(response2.read().decode())
                     desc_low = (data2.get('description', '') or '').lower()
                     extract_low = (desc_low + ' ' + (data2.get('extract', '') or '')).lower()
-                    if any(bio in desc_low for bio in ['politician', 'prime minister', 'statesman', 'actor', 'actress', 'cricketer', 'musician', 'writer', 'poet', 'scientist', 'philosopher', 'monarch', 'emperor', 'king of', 'independence activist', 'disambiguation']):
+                    if any(bio in desc_low for bio in [
+                        'politician', 'prime minister', 'statesman', 'actor', 'actress', 'cricketer',
+                        'musician', 'writer', 'poet', 'scientist', 'philosopher', 'monarch', 'emperor',
+                        'king of', 'independence activist', 'disambiguation', 'film', 'movie', 'novel',
+                        'album', 'song', 'television series', 'video game', 'fictional character',
+                        'superhero', 'comic book', 'soundtrack'
+                    ]):
                         continue
+                    if not any(u in subject_q.lower() for u in ['university', 'college', 'school', 'institute']):
+                        if any(u in desc_low or u in art_title.lower() for u in ['university', 'college of ', 'high school', 'educational institution']):
+                            continue
                     if is_hotel_query:
                         if not any(hk in extract_low for hk in ['hotel', 'resort', 'palace hotel', 'ryokan', 'hospitality', 'accommodation', 'luxury hotel', 'historic hotel', 'skyscraper']):
                             continue
@@ -902,17 +938,25 @@ def _fetch_wikidata_p18(search_q, subject_q, limit, is_hotel_query=False):
 
 
 def fast_exact_lookup(query, limit=3):
-    """0ms lookup against pre-verified official and Wikimedia Commons photos."""
+    """0ms lookup against pre-verified official, Wikimedia Commons, and cached verified photos."""
     if not query:
         return []
     raw_q = re.sub(r'\s+', ' ', str(query)).strip()
     low_q = raw_q.lower()
     norm_q = re.sub(r'[,\s]+', ' ', low_q).strip()
+    no_paren_q = re.sub(r'\s*\([^)]*\)', '', low_q).strip()
     for k in sorted(EXACT_VERIFIED_PHOTOS.keys(), key=len, reverse=True):
         if k in low_q or k in norm_q:
             ex_urls = list(EXACT_VERIFIED_PHOTOS[k][:limit])
             src_label = 'Verified Wikimedia Commons' if ex_urls and 'wikimedia.org' in ex_urls[0] else 'Verified Official Photo'
             return {'urls': ex_urls, 'is_exact': True, 'source': src_label}
+    disk_cache = _load_disk_cache()
+    for cand_k in (low_q, norm_q, no_paren_q):
+        if cand_k and cand_k in disk_cache:
+            entry = disk_cache[cand_k]
+            u = entry.get('url') if isinstance(entry, dict) else None
+            if u and _is_valid_image_url(u):
+                return {'urls': [u][:limit], 'is_exact': True, 'source': entry.get('source', 'Wikipedia / Wikimedia Commons')}
     return None
 
 
@@ -974,29 +1018,55 @@ def fetch_image_meta(query, limit=3, allow_network=True):
         except Exception:
             pass
 
-    # 3. For hotels, search Wikimedia Commons first by core name; for landmarks, check Wikipedia lead article first, then Wikidata P18
+    # 3. For hotels, search Wikimedia Commons first by core name; for landmarks, try Wikipedia + Wikidata + Commons across cleaned variants
     clean_full = re.sub(r'[(),]+', ' ', raw_q).strip()
+    paren_matches = [p.strip() for p in re.findall(r'\(([^)]{4,})\)', raw_q) if len(p.strip().split()) >= 2 or len(p.strip()) >= 6]
+    # Strip trailing city/state tokens when landmark+city fails directly
+    words_no_paren = core_q.split()
+    shorter_q = ' '.join(words_no_paren[:-1]).strip() if len(words_no_paren) >= 3 else core_q
+    shorter_q2 = ' '.join(words_no_paren[:-2]).strip() if len(words_no_paren) >= 4 else shorter_q
+
     if is_hotel:
         urls = _fetch_commons_ranked(core_q, core_q, limit, is_hotel_query=True)
-        if not urls and core_q != clean_full:
+        if not urls and shorter_q != core_q:
+            urls = _fetch_commons_ranked(shorter_q, shorter_q, limit, is_hotel_query=True)
+        if not urls and clean_full != core_q:
             urls = _fetch_commons_ranked(clean_full, core_q, limit, is_hotel_query=True)
         if not urls:
-            urls = _fetch_wikipedia_exact(core_q, core_q, limit, is_hotel_query=True)
+            urls = _fetch_wikipedia_exact(core_q, core_q, limit, is_hotel_query=True) or (
+                _fetch_wikipedia_exact(shorter_q, shorter_q, limit, is_hotel_query=True) if shorter_q != core_q else []
+            )
         if not urls:
-            urls = _fetch_wikidata_p18(core_q, core_q, limit, is_hotel_query=True)
+            urls = _fetch_wikidata_p18(core_q, core_q, limit, is_hotel_query=True) or (
+                _fetch_wikidata_p18(shorter_q, shorter_q, limit, is_hotel_query=True) if shorter_q != core_q else []
+            )
     else:
-        urls = _fetch_wikipedia_exact(clean_full, core_q, limit, is_hotel_query=False)
-        if len(urls) < limit:
-            commons = _fetch_commons_ranked(clean_full, core_q, limit - len(urls), is_hotel_query=False)
-            for u in commons:
+        for q_search, q_subj in [
+            (core_q, core_q),
+            (shorter_q, shorter_q),
+            (shorter_q2, shorter_q2),
+            (clean_full, core_q),
+        ] + [(pa, pa) for pa in paren_matches]:
+            if not q_search or len(q_search) < 3:
+                continue
+            w_res = _fetch_wikipedia_exact(q_search, q_subj, limit, is_hotel_query=False)
+            for u in w_res:
                 if u not in urls:
                     urls.append(u)
-        if not urls and core_q != clean_full:
-            urls = _fetch_wikipedia_exact(core_q, core_q, limit, is_hotel_query=False) or _fetch_commons_ranked(core_q, core_q, limit, is_hotel_query=False)
-        if not urls:
-            urls = _fetch_wikidata_p18(core_q, core_q, limit, is_hotel_query=False) or (
-                _fetch_wikidata_p18(clean_full, core_q, limit, is_hotel_query=False) if core_q != clean_full else []
-            )
+            if len(urls) >= limit:
+                break
+            c_res = _fetch_commons_ranked(q_search, q_subj, limit - len(urls), is_hotel_query=False)
+            for u in c_res:
+                if u not in urls:
+                    urls.append(u)
+            if len(urls) >= limit:
+                break
+            wd_res = _fetch_wikidata_p18(q_search, q_subj, limit - len(urls), is_hotel_query=False)
+            for u in wd_res:
+                if u not in urls:
+                    urls.append(u)
+            if urls:
+                break
 
     if urls:
         is_exact = True

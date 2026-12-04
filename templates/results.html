@@ -1570,9 +1570,9 @@ document.addEventListener('DOMContentLoaded', function() {
         })
     }
 
-    // Async Auto-Hydration: automatically resolves real Wikipedia/Wikimedia photos for visible attraction & stay cards
-    const autoSlots = Array.from(document.querySelectorAll('.auto-hydrate-photo-slot[data-auto-query]'));
-    if (autoSlots.length > 0) {
+    window.hydrateAutoSlots = function(rootEl) {
+        const autoSlots = Array.from((rootEl || document).querySelectorAll('.auto-hydrate-photo-slot[data-auto-query]'));
+        if (autoSlots.length === 0) return;
         const queue = [];
         let activeCount = 0;
         const maxConcurrent = 3;
@@ -1599,6 +1599,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 const q = slot.getAttribute('data-auto-query');
                 const place = slot.getAttribute('data-place') || '';
                 const isThumb = slot.getAttribute('data-slot-kind') === 'thumb';
+                const cardH = slot.getAttribute('data-card-height') || '105px';
                 fetch('/api/image?q=' + encodeURIComponent(q) + '&limit=1')
                     .then(r => r.json())
                     .then(data => {
@@ -1615,7 +1616,7 @@ document.addEventListener('DOMContentLoaded', function() {
                                 img.style.height = '64px';
                             } else {
                                 img.className = 'card-img-top';
-                                img.style.height = '105px';
+                                img.style.height = cardH;
                             }
                             img.setAttribute('data-bs-toggle', 'modal');
                             img.setAttribute('data-bs-target', '#imageModal');
@@ -1661,7 +1662,8 @@ document.addEventListener('DOMContentLoaded', function() {
             autoSlots.slice(0, 12).forEach(s => queue.push(s));
             processNext();
         }
-    }
+    };
+    window.hydrateAutoSlots(document);
 })
 
 // Dynamic Google Places Attraction Loading
@@ -1706,9 +1708,10 @@ function loadAttractions(locationQuery, idSuffix, containerIdOverride=null) {
                 const safeNameAttr = (attr.name || '').replace(/"/g, '&quot;');
                 const safeStateAttr = (locationQuery || '').replace(/"/g, '&quot;');
                 const isExactAttr = !!attr.photo_is_exact && !!photoSrc;
+                const autoQueryAttr = (attr.name + ' ' + locationQuery).replace(/"/g, '&quot;');
                 const imgHtml = isExactAttr
                     ? `<img src="${photoSrc}" class="card-img-top" alt="${safeNameAttr}" style="height: 120px; object-fit: cover; cursor: pointer;" data-bs-toggle="modal" data-bs-target="#imageModal" data-place="${safeNameAttr}" data-state="${safeStateAttr}" data-exact="true" data-fallback-imgs="${photoSrc}" onerror="this.onerror=null; this.style.display='none';">`
-                    : `<div class="card-img-top d-flex flex-column align-items-center justify-content-center text-center p-2" style="height: 120px; background: linear-gradient(135deg, #eef2ff 0%, #e0f2fe 100%); cursor: pointer; color: #2563eb;" data-bs-toggle="modal" data-bs-target="#imageModal" data-place="${safeNameAttr}" data-state="${safeStateAttr}" data-exact="false"><i class="bi bi-camera" style="font-size: 1.5rem;"></i><span class="small fw-semibold px-2 mt-1">Tap for Verified / Maps Photos</span></div>`;
+                    : `<div class="card-img-top d-flex flex-column align-items-center justify-content-center text-center p-2 auto-hydrate-photo-slot" style="height: 120px; background: linear-gradient(135deg, #eef2ff 0%, #e0f2fe 100%); cursor: pointer; color: #2563eb;" data-bs-toggle="modal" data-bs-target="#imageModal" data-place="${safeNameAttr}" data-state="${safeStateAttr}" data-exact="false" data-auto-query="${autoQueryAttr}" data-slot-kind="card" data-card-height="120px"><div class="spinner-border spinner-border-sm text-primary mb-1 auto-spinner" role="status" style="width: 1rem; height: 1rem;"></div><span class="small fw-semibold px-2 mt-1 auto-slot-label">Finding Real Photo...</span></div>`;
                 
                 // Dynamically append newly discovered attraction to ride drop-off selector
                 const dropSelect = document.getElementById(`dropoff-select-${idSuffix}`);
@@ -1762,6 +1765,9 @@ function loadAttractions(locationQuery, idSuffix, containerIdOverride=null) {
                 `;
                 container.appendChild(card);
             });
+            if (window.hydrateAutoSlots) {
+                window.hydrateAutoSlots(container);
+            }
         })
         .catch(err => {
             if (btn) {
