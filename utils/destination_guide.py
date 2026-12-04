@@ -1791,13 +1791,22 @@ DESTINATION_MASTER_REGISTRY = {
                 }
             ],
 
-            'parks_botanical': [
+            'beaches_lakes': [
                 {
                     'name': 'Hussain Sagar Lake & Giant Buddha Statue',
                     'landmark': 'Tank Bund & Necklace Road, Hyderabad',
-                    'desc': 'Heart-shaped historic lake built in 1563 CE featuring the world\'s tallest monolithic statue of Gautama Buddha (18 meters) standing on Gibraltar Rock, reached via speedboats.',
-                    'highlight': 'Ferry boat ride to Buddha statue, evening musical laser show at Lumbini Park'
+                    'desc': 'Heart-shaped historic lake built in 1563 CE featuring the 18-meter monolithic Gautama Buddha statue on Gibraltar Rock.',
+                    'highlight': 'Ferry boat ride to Buddha statue, evening lake breeze & speedboats'
                 },
+                {
+                    'name': 'Osman Sagar (Gandipet Lake) & Durgam Cheruvu',
+                    'landmark': 'Gandipet / Madhapur Secret Lake, Hyderabad',
+                    'desc': 'Serene heritage reservoir gardens and the iconic cable-stayed Secret Lake bridge with kayaking and promenade walks.',
+                    'highlight': 'Cable bridge lighting, lakeside sunsets, boating'
+                }
+            ],
+
+            'parks_botanical': [
                 {
                     'name': 'KBR National Park (Kasu Brahmananda Reddy Park)',
                     'landmark': 'Jubilee Hills Check Post, Hyderabad',
@@ -1807,7 +1816,7 @@ DESTINATION_MASTER_REGISTRY = {
                 {
                     'name': 'Sanjeevaiah Park & Lumbini Park',
                     'landmark': 'Necklace Road, Hyderabad',
-                    'desc': 'Lush waterfront parks with rose gardens, tall rock fountain cascades, and children\'s play lawns.',
+                    'desc': 'Lush waterfront parks with rose gardens, tall rock fountain cascades, laser show auditorium, and children\'s play lawns.',
                     'highlight': 'Musical dancing water fountain, lakeside promenade'
                 }
             ],
@@ -1818,6 +1827,12 @@ DESTINATION_MASTER_REGISTRY = {
                     'landmark': 'Mir Alam Tank, Bahadurpura, Hyderabad (~16 km from station)',
                     'desc': 'One of India\'s largest zoos (380 acres) home to over 1,500 species with a Lion Safari, Tiger Safari, nocturnal animal house, toy train, and natural boating lake.',
                     'highlight': 'Lion & Tiger Safari vehicle tour, toy train ride, butterfly park'
+                },
+                {
+                    'name': 'Mrugavani National Park & Deer Sanctuary',
+                    'landmark': 'Chilkur, Moinabad Road, Hyderabad (~20 km from city center)',
+                    'desc': 'Protected 1,211-acre Deccan wildlife sanctuary shelter to spotted deer, chital, sambar, peacock trails, and eco-safari watchtowers.',
+                    'highlight': 'Jeep eco-safari, deer trails, birdwatching towers'
                 }
             ],
 
@@ -1844,22 +1859,34 @@ DESTINATION_MASTER_REGISTRY = {
 
             'fun_zones_waterparks': [
                 {
-                    'name': 'Ramoji Film City',
-                    'landmark': 'Anaspur Village, Hayathnagar, NH-65, Hyderabad (~30 km from city)',
-                    'desc': 'Guinness World Record holder for the world\'s largest film studio complex (2,000 acres). Features movie sets, live stunt shows, wild west stunt towns, Eureka entertainment palaces, and Japanese gardens.',
-                    'highlight': 'Vintage bus studio tour, live action stunt shows, movie set replicas'
+                    'name': 'Wonderla Amusement Park Hyderabad',
+                    'landmark': 'Outer Ring Road, Exit 13, Raviryal, Hyderabad',
+                    'desc': 'Premier world-class amusement and water park featuring 43 high-thrill roller coasters, Rainbow Loop slides, massive wave pools, and kids splash zones.',
+                    'highlight': 'High-thrill coasters, wave pool & water slides, rain disco'
                 },
                 {
-                    'name': 'Wonderla Amusement Park',
-                    'landmark': 'Outer Ring Road, Exit 13, Raviryal, Hyderabad',
-                    'desc': 'Premier world-class amusement and water park featuring 43 high-thrill roller coasters, massive wave pools, and water slides.',
-                    'highlight': 'High-thrill roller coasters, water slides, wave pool with rain disco'
+                    'name': 'Ramoji Film City',
+                    'landmark': 'Anaspur Village, Hayathnagar, NH-65, Hyderabad (~30 km from city)',
+                    'desc': 'Guinness World Record holder for the world\'s largest film studio complex (2,000 acres). Features movie sets, live stunt shows, Bahubali sets, Fundustan, and Japanese gardens.',
+                    'highlight': 'Vintage bus studio tour, live action stunt shows, movie set replicas'
                 },
                 {
                     'name': 'Jalavihar Water Park',
                     'landmark': 'Necklace Road, on the banks of Hussain Sagar Lake, Hyderabad',
-                    'desc': 'Lakeside family water amusement park with wave pool, children\'s water playground, and water pendulum.',
-                    'highlight': 'Wave pool, family water fun, central city location'
+                    'desc': '12.5-acre lakeside family water amusement park with massive wave pool, rainbow slides, rain dance arena, and children\'s aqua play zones.',
+                    'highlight': 'Wave pool, water slides, central lakeside location'
+                },
+                {
+                    'name': 'Snow World Hyderabad',
+                    'landmark': 'Lower Tank Bund Road, beside Indira Park, Hyderabad',
+                    'desc': 'India\'s pioneering indoor snow theme park maintained at sub-zero temperatures with ice skating, snow slides, igloos, and snowfall sessions.',
+                    'highlight': 'Indoor snowfall, snow sledging slides, igloo sculptures'
+                },
+                {
+                    'name': 'Shilparamam Cultural Village',
+                    'landmark': 'Madhapur, HITEC City, Hyderabad',
+                    'desc': 'Sprawling arts, crafts, and folk heritage village with open-air cultural amphitheater, boating lake, rural museum, and evening puppet shows.',
+                    'highlight': 'Artisan crafts village, cultural dances, lake boating'
                 }
             ]
         },
@@ -2316,11 +2343,11 @@ def get_destination_master_guide(destination, state='', days=3):
         ])
         if any(re.search(rf'\b{w}\b', a_low) for w in ['fall', 'falls', 'waterfall', 'waterfalls', 'cascade', 'cascades']):
             falls_attrs.append(attr)
-        elif any(w in a_low for w in ['wonderla', 'silver storm', 'water park', 'waterpark', 'amusement', 'film city', 'jatayu', 'eco-tourism', 'eco tourism', 'submarine museum', 'water sports', 'snow park', 'science centre', 'science center', 'aquarium']):
+        elif any(w in a_low for w in ['wonderla', 'silver storm', 'water park', 'waterpark', 'amusement', 'film city', 'jatayu', 'eco-tourism', 'eco tourism', 'submarine museum', 'water sports', 'snow park', 'snow world', 'jalavihar', 'imagicaa', 'wet\'njoy', 'wet n joy', 'dizzee', 'vgp', 'black thunder', 'nicco', 'aquatica', 'esselworld', 'water kingdom', 'worlds of wonder', 'adventure island', 'pink pearl', 'shankus', 'aquaventure', 'img worlds', 'disney', 'universal studios', 'waterbom', 'siam amazing', 'grs fantasy', 'fun world', 'buddhavanam', 'science centre', 'science center', 'science city']):
             fun_attrs.append(attr)
         elif any(w in a_low for w in ['mall', 'bazaar', 'market', 'sm street', 'street food', 'night chowk', 'emporium', 'mg road', 'marine drive', 'titus', "tito's"]):
             shopping_attrs.append(attr)
-        elif any(w in a_low for w in ['wildlife', 'sanctuary', 'zoo', 'safari', 'national park', 'tiger reserve', 'elephant camp', 'elephant sanctuary', 'bird sanctuary', 'biosphere']):
+        elif any(w in a_low for w in ['wildlife', 'sanctuary', 'zoo', 'zoological', 'safari', 'national park', 'biological park', 'tiger reserve', 'elephant camp', 'elephant sanctuary', 'bird sanctuary', 'monkey forest', 'aquarium', 'biosphere']):
             zoo_attrs.append(attr)
         elif is_explicit_temple and not any(re.search(rf'\b{b}\b', a_low) for b in ['palace', 'museum', 'synagogue', 'fort', 'dam', 'beach', 'beaches', 'mall']):
             temple_attrs.append(attr)

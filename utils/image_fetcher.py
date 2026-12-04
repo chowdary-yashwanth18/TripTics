@@ -495,6 +495,77 @@ EXACT_VERIFIED_PHOTOS = {
     ],
     "marriott mena house": [
         "https://marriott.scene7.com/is/image/marriotts7prod/caimn-grounds-0019:Wide-Hor?wid=1200&fit=constrain"
+    ],
+    "wonderla amusement park hyderabad": [
+        "https://d22pimhl2qmbj7.cloudfront.net/public/Rainbow_Loop_Hero_cb2955546e.jpg"
+    ],
+    "wonderla hyderabad": [
+        "https://d22pimhl2qmbj7.cloudfront.net/public/Rainbow_Loop_Hero_cb2955546e.jpg"
+    ],
+    "wonderla amusement & water park kochi": [
+        "https://upload.wikimedia.org/wikipedia/commons/c/c9/Kochi_wonderla_entrance.jpg",
+        "https://upload.wikimedia.org/wikipedia/commons/2/29/Veegaland_full_view.JPG"
+    ],
+    "wonderla kochi": [
+        "https://upload.wikimedia.org/wikipedia/commons/c/c9/Kochi_wonderla_entrance.jpg",
+        "https://upload.wikimedia.org/wikipedia/commons/2/29/Veegaland_full_view.JPG"
+    ],
+    "wonderla bengaluru": [
+        "https://upload.wikimedia.org/wikipedia/commons/a/ac/Wonderla%2C_Bangalore.jpg",
+        "https://upload.wikimedia.org/wikipedia/commons/c/c0/Wonderla_Bangalore_BNC.jpg"
+    ],
+    "wonderla bangalore": [
+        "https://upload.wikimedia.org/wikipedia/commons/a/ac/Wonderla%2C_Bangalore.jpg",
+        "https://upload.wikimedia.org/wikipedia/commons/c/c0/Wonderla_Bangalore_BNC.jpg"
+    ],
+    "wonderla": [
+        "https://d22pimhl2qmbj7.cloudfront.net/public/Rainbow_Loop_Hero_cb2955546e.jpg"
+    ],
+    "jalavihar": [
+        "https://upload.wikimedia.org/wikipedia/commons/0/03/Jalavihar%2C_Necklace_Road_%2C_Hyderabad.jpg"
+    ],
+    "snow world": [
+        "https://upload.wikimedia.org/wikipedia/commons/d/d1/Snowworldhyderabad.png"
+    ],
+    "ramoji film city": [
+        "https://upload.wikimedia.org/wikipedia/commons/5/57/Ramoji_Film_City_Hyderabad.jpg",
+        "https://www.holidify.com/images/cmsuploads/compressed/day-tour-bg-new_20220523164637.jpeg"
+    ],
+    "nehru zoological park": [
+        "https://upload.wikimedia.org/wikipedia/commons/3/30/Nehru_Zoological_Park%2C_Hyderabad%2C_Telangana12.jpg"
+    ],
+    "bannerghatta": [
+        "https://upload.wikimedia.org/wikipedia/commons/6/63/Bannerghatta_National_Park_%28Bannerghatta_Biological_Park%29.jpg"
+    ],
+    "imagicaa": [
+        "https://upload.wikimedia.org/wikipedia/commons/3/39/Adlabs_Imagica_2013_%2810364145606%29.jpg"
+    ],
+    "worlds of wonder": [
+        "https://eclindia.com/assets/images/attractions/wow.jpg"
+    ],
+    "black thunder": [
+        "https://upload.wikimedia.org/wikipedia/commons/a/a5/Black_thunder_coimbatore.jpg"
+    ],
+    "mgm dizzee world": [
+        "https://imgstaticcontent.lbb.in/lbbnew/wp-content/uploads/2017/11/02082110/MGMDizeeWorld-f.jpg"
+    ],
+    "nicco park": [
+        "https://upload.wikimedia.org/wikipedia/commons/e/ee/Nicco_Park_8.jpg"
+    ],
+    "waterbom bali": [
+        "https://upload.wikimedia.org/wikipedia/commons/0/04/Cabanas_At_Waterbom_Amusement_Park%2C_Kuta_Bali.JPG"
+    ],
+    "aquaventure": [
+        "https://upload.wikimedia.org/wikipedia/commons/b/b0/Atlantis_Aquapark.JPG"
+    ],
+    "tokyo disneysea": [
+        "https://upload.wikimedia.org/wikipedia/commons/2/26/Tokyo_Disney_Sea.jpg"
+    ],
+    "disneyland paris": [
+        "https://upload.wikimedia.org/wikipedia/commons/2/22/Disneyland_Paris_-_4481390960.jpg"
+    ],
+    "universal studios singapore": [
+        "https://upload.wikimedia.org/wikipedia/commons/9/98/Universal_Studios_Singapore_%285559170576%29.jpg"
     ]
 }
 
@@ -770,7 +841,22 @@ def _fetch_wikidata_p18(search_q, subject_q, limit, is_hotel_query=False):
     return out
 
 
-def fetch_image_meta(query, limit=3):
+def fast_exact_lookup(query, limit=3):
+    """0ms lookup against pre-verified official and Wikimedia Commons photos."""
+    if not query:
+        return []
+    raw_q = re.sub(r'\s+', ' ', str(query)).strip()
+    low_q = raw_q.lower()
+    norm_q = re.sub(r'[,\s]+', ' ', low_q).strip()
+    for k in sorted(EXACT_VERIFIED_PHOTOS.keys(), key=len, reverse=True):
+        if k in low_q or k in norm_q:
+            ex_urls = list(EXACT_VERIFIED_PHOTOS[k][:limit])
+            src_label = 'Verified Wikimedia Commons' if ex_urls and 'wikimedia.org' in ex_urls[0] else 'Verified Official Photo'
+            return {'urls': ex_urls, 'is_exact': True, 'source': src_label}
+    return None
+
+
+def fetch_image_meta(query, limit=3, allow_network=True):
     """
     Returns exact verified photographs with provenance metadata:
       {'urls': [...], 'is_exact': bool, 'source': str}
@@ -782,20 +868,19 @@ def fetch_image_meta(query, limit=3):
 
     raw_q = re.sub(r'\s+', ' ', str(query)).strip()
     low_q = raw_q.lower()
-    norm_q = re.sub(r'[,\s]+', ' ', low_q).strip()
     cache_key = (low_q, int(limit))
     if cache_key in _IMAGE_CACHE:
         cached = _IMAGE_CACHE[cache_key]
         return {'urls': list(cached['urls']), 'is_exact': cached['is_exact'], 'source': cached['source']}
 
-    # 1. Exact curated property photo match (0ms, verified property/Commons photo)
-    for k in sorted(EXACT_VERIFIED_PHOTOS.keys(), key=len, reverse=True):
-        if k in low_q or k in norm_q:
-            ex_urls = list(EXACT_VERIFIED_PHOTOS[k][:limit])
-            src_label = 'Verified Wikimedia Commons' if ex_urls and 'wikimedia.org' in ex_urls[0] else 'Verified Official Property Photo'
-            res = {'urls': ex_urls, 'is_exact': True, 'source': src_label}
-            _IMAGE_CACHE[cache_key] = res
-            return {'urls': list(res['urls']), 'is_exact': True, 'source': res['source']}
+    # 1. Exact curated property/attraction photo match (0ms, verified photo)
+    exact_hit = fast_exact_lookup(raw_q, limit=limit)
+    if exact_hit:
+        _IMAGE_CACHE[cache_key] = exact_hit
+        return {'urls': list(exact_hit['urls']), 'is_exact': True, 'source': exact_hit['source']}
+
+    if not allow_network:
+        return {'urls': [], 'is_exact': False, 'source': 'On-Demand Photo Lookup'}
 
     is_hotel = any(h in low_q for h in ['hotel', 'resort', 'palace', 'inn', 'residency', 'suites', 'taj ', 'leela', 'hyatt', 'oberoi', 'novotel', 'radisson', 'itc ', 'boatyard', 'marriott', 'vivanta', 'hilton', 'sheraton', 'wyndham', 'sterling', 'wildflower hall', 'coconut lagoon', 'cottage', 'retreat', 'lodge'])
     core_q = _clean_core_entity(raw_q)

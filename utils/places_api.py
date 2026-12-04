@@ -358,6 +358,13 @@ def get_tourist_attractions(location, limit=20):
         import utils.image_fetcher as img_fetch
         loc_clean = location.strip().lower()
         
+        def _resolve_photo_meta(attr_title, loc_str, allow_net=True):
+            meta = img_fetch.fetch_image_meta(f"{attr_title} {loc_str}", limit=1, allow_network=allow_net)
+            urls = meta.get('urls') or []
+            if meta.get('is_exact') and urls:
+                return urls[0], True
+            return "", False
+
         # 1. Check verified registry
         matching_key = None
         for k in VERIFIED_ATTRACTIONS_REGISTRY:
@@ -368,11 +375,8 @@ def get_tourist_attractions(location, limit=20):
         attractions = []
         if matching_key:
             items = VERIFIED_ATTRACTIONS_REGISTRY[matching_key][:limit]
-            for item in items:
-                photo_res = img_fetch.fetch_image(f"{item['name']} {location}")
-                photo = photo_res[0] if isinstance(photo_res, list) and len(photo_res) > 0 else (
-                    photo_res if isinstance(photo_res, str) else "https://images.unsplash.com/photo-1476514525535-07fb3b4ae5f1?auto=format&fit=crop&w=1200&q=80"
-                )
+            for idx, item in enumerate(items):
+                photo, is_exact_p = _resolve_photo_meta(item['name'], location, allow_net=(idx < 8))
                 att_entry = {
                     "place_id": f"verified_{matching_key}_{item['name'].replace(' ', '_').lower()[:20]}",
                     "name": item['name'],
@@ -380,6 +384,7 @@ def get_tourist_attractions(location, limit=20):
                     "address": item['address'],
                     "description": item['description'],
                     "photo_url": photo,
+                    "photo_is_exact": is_exact_p,
                     "duration": item.get('duration', '1-3 hours'),
                     "entry_fee": item.get('entry_fee', 'Free / Nominal'),
                     "opening_hours": item.get('opening_hours', 'Regular Tourist Hours'),
@@ -399,10 +404,7 @@ def get_tourist_attractions(location, limit=20):
         csv_attractions = _get_curated_attractions_from_csv(location)
         if csv_attractions:
             for i, att_name in enumerate(csv_attractions[:limit]):
-                photo_res = img_fetch.fetch_image(f"{att_name} {location}")
-                photo = photo_res[0] if isinstance(photo_res, list) and len(photo_res) > 0 else (
-                    photo_res if isinstance(photo_res, str) else "https://images.unsplash.com/photo-1476514525535-07fb3b4ae5f1?auto=format&fit=crop&w=1200&q=80"
-                )
+                photo, is_exact_p = _resolve_photo_meta(att_name, location, allow_net=(i < 8))
                 att_entry = {
                     "place_id": f"csv_att_{i}_{att_name.replace(' ', '_').lower()[:15]}",
                     "name": att_name,
@@ -410,6 +412,7 @@ def get_tourist_attractions(location, limit=20):
                     "address": f"{att_name}, {location.title()}",
                     "description": f"Renowned landmark and historic attraction situated in {location.title()}.",
                     "photo_url": photo,
+                    "photo_is_exact": is_exact_p,
                     "duration": "1-2 hours",
                     "entry_fee": "Free / Check at Entrance",
                     "opening_hours": "Typically 9:00 AM – 6:00 PM",
@@ -432,8 +435,7 @@ def get_tourist_attractions(location, limit=20):
             f"{location.title()} Scenic Viewpoint"
         ]
         for i, name in enumerate(generic_items[:limit]):
-            photo_res = img_fetch.fetch_image(f"{name}")
-            photo = photo_res[0] if isinstance(photo_res, list) and len(photo_res) > 0 else "https://images.unsplash.com/photo-1476514525535-07fb3b4ae5f1?auto=format&fit=crop&w=1200&q=80"
+            photo, is_exact_p = _resolve_photo_meta(name, location, allow_net=(i < 4))
             att_entry = {
                 "place_id": f"indicative_{i}",
                 "name": name,
@@ -441,6 +443,7 @@ def get_tourist_attractions(location, limit=20):
                 "address": f"Central {location.title()}",
                 "description": f"Notable landmark located in {location.title()}.",
                 "photo_url": photo,
+                "photo_is_exact": is_exact_p,
                 "duration": "1-2 hours",
                 "entry_fee": "Check locally",
                 "opening_hours": "Daytime",

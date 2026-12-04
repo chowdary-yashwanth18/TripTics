@@ -80,8 +80,10 @@ STATE_INFO = {
                 "Hussain Sagar Lake", "Nagarjuna Sagar Dam", "Kuntala Waterfalls",
                 "Bogatha Waterfall", "Laknavaram Lake & Bridge", "Ethipothala Falls"
             ],
-            "🎢 Parks & Film City": [
-                "Ramoji Film City", "Nehru Zoological Park", "Ananthagiri Hills", "KBR National Park"
+            "🎢 Theme Parks, Waterparks & Zoos": [
+                "Wonderla Amusement Park Hyderabad", "Ramoji Film City", "Jalavihar Water Park",
+                "Snow World Hyderabad", "Nehru Zoological Park", "Mrugavani National Park",
+                "KBR National Park", "Ananthagiri Hills"
             ]
         },
         "image_url": "https://images.unsplash.com/photo-1555503080-69ec069698c9?auto=format&fit=crop&q=80&w=1200"
@@ -103,9 +105,10 @@ STATE_INFO = {
                 "Gokarna (Om Beach & Mahabaleshwar)", "Murudeshwar Temple & Beach",
                 "Udupi Sri Krishna Matha", "Sri Chamundeshwari Temple", "ISKCON Bangalore"
             ],
-            "🦁 Wildlife & Gardens": [
-                "Bandipur National Park", "Nagarhole (Kabini) Safari", "Lalbagh Botanical Garden",
-                "Brindavan Gardens", "Bannerghatta National Park", "Dandeli Wildlife Sanctuary"
+            "🦁 Wildlife, Waterparks & Gardens": [
+                "Wonderla Bengaluru", "Bandipur National Park", "Nagarhole (Kabini) Safari",
+                "Bannerghatta National Park", "Mysore Zoo", "Lalbagh Botanical Garden",
+                "Brindavan Gardens", "Dandeli Wildlife Sanctuary", "GRS Fantasy Park"
             ]
         },
         "image_url": "https://images.unsplash.com/photo-1600100397608-f010f41cb8d1?auto=format&fit=crop&q=80&w=1200"
@@ -124,9 +127,9 @@ STATE_INFO = {
                 "Ooty (Botanical Garden & Lake)", "Nilgiri Mountain Railway", "Kodaikanal Lake & Coaker's Walk",
                 "Coonoor (Sim's Park)", "Yercaud", "Yelagiri", "Valparai"
             ],
-            "🏖️ Beaches & Coastal Landmarks": [
-                "Marina Beach", "Vivekananda Rock Memorial (Kanyakumari)", "Dhanushkodi Beach",
-                "Pamban Bridge", "Pancha Rathas", "Fort St. George", "Adiyogi Shiva Statue"
+            "🏖️ Beaches, Parks & Coastal Landmarks": [
+                "Marina Beach", "MGM Dizzee World", "Black Thunder Water Theme Park", "Arignar Anna Zoological Park (Vandalur Zoo)",
+                "Vivekananda Rock Memorial (Kanyakumari)", "Dhanushkodi Beach", "Pamban Bridge", "Pancha Rathas", "Fort St. George", "Adiyogi Shiva Statue"
             ]
         },
         "image_url": "https://images.unsplash.com/photo-1582510003544-4d00b1f74d6d?auto=format&fit=crop&q=80&w=1200"
@@ -164,8 +167,9 @@ STATE_INFO = {
                 "Mahabaleshwar (Arthur's Seat & Venna Lake)", "Lonavala (Tiger's Leap & Karla Caves)",
                 "Panchgani Table Land", "Matheran", "Khandala", "Kune Waterfalls"
             ],
-            "🏖️ Beaches & Pilgrimage": [
-                "Marine Drive", "Juhu Beach", "Alibaug Beach & Kolaba Fort", "Tarkarli Beach",
+            "🏖️ Beaches, Parks & Pilgrimage": [
+                "Marine Drive", "Juhu Beach", "Imagicaa Theme & Water Park", "Water Kingdom & EsselWorld",
+                "Sanjay Gandhi National Park", "Alibaug Beach & Kolaba Fort", "Tarkarli Beach",
                 "Siddhivinayak Temple", "Shirdi Sai Baba Temple", "Trimbakeshwar Jyotirlinga", "Mahalakshmi Temple (Kolhapur)"
             ]
         },
@@ -183,8 +187,9 @@ STATE_INFO = {
             "🛕 Spiritual Sanctums": [
                 "Swaminarayan Akshardham Temple", "Lotus Temple", "Gurudwara Bangla Sahib", "Birla Mandir (Laxminarayan)"
             ],
-            "🛍️ Culture, Parks & Markets": [
-                "Chandni Chowk", "Lodhi Gardens", "Connaught Place", "Dilli Haat", "National Museum"
+            "🛍️ Culture, Parks & Waterparks": [
+                "Chandni Chowk", "Worlds of Wonder Water Park (Noida)", "National Zoological Park Delhi",
+                "Adventure Island Rohini", "Lodhi Gardens", "Connaught Place", "Dilli Haat", "National Museum"
             ]
         },
         "image_url": "https://images.unsplash.com/photo-1587474260525-1e3c88081a95?auto=format&fit=crop&q=80&w=1200"
@@ -200,7 +205,8 @@ STATE_INFO = {
             ],
             "🌅 Lakes, Dunes & Heritage": [
                 "Lake Pichola", "Jag Mandir", "Sam Sand Dunes", "Jal Mahal",
-                "Jantar Mantar Jaipur", "Patwon Ki Haveli", "Birla Mandir Jaipur", "Ranthambore National Park"
+                "Jantar Mantar Jaipur", "Patwon Ki Haveli", "Birla Mandir Jaipur", "Ranthambore National Park",
+                "Nahargarh Biological Park & Zoo", "Pink Pearl Water Park"
             ]
         },
         "image_url": "https://images.unsplash.com/photo-1477587458883-47145ed94245?auto=format&fit=crop&q=80&w=1200"
@@ -291,7 +297,8 @@ STATE_INFO = {
             ],
             "🛕 Heritage & Sanctums": [
                 "Somnath Jyotirlinga Temple", "Dwarkadhish Temple", "Sabarmati Ashram",
-                "Adalaj Stepwell", "Rani ki Vav (Patan)", "Sun Temple Modhera", "Akshardham Gandhinagar", "Kankaria Lakefront"
+                "Adalaj Stepwell", "Rani ki Vav (Patan)", "Sun Temple Modhera", "Akshardham Gandhinagar",
+                "Kankaria Lakefront", "Shankus Water Park & Resort"
             ]
         },
         "image_url": "https://images.unsplash.com/photo-1587326848135-2666a4bc4d15?auto=format&fit=crop&q=80&w=1200"
@@ -321,9 +328,9 @@ STATE_INFO = {
                 "Victoria Memorial", "Howrah Bridge", "Dakshineswar Kali Temple",
                 "Kalighat Kali Temple", "Indian Museum", "Belur Math", "Princep Ghat"
             ],
-            "🏔️ Hills, Tea & Mangroves": [
-                "Tiger Hill Sunrise (Darjeeling)", "Darjeeling Himalayan Toy Train",
-                "Batasia Loop", "Happy Valley Tea Estate", "Sundarbans National Park", "Sajnekhali Sanctuary"
+            "🏔️ Hills, Tea, Zoos & Waterparks": [
+                "Tiger Hill Sunrise (Darjeeling)", "Darjeeling Himalayan Toy Train", "Nicco Park & Wet-O-Wild",
+                "Aquatica Water Park Kolkata", "Alipore Zoological Garden", "Sundarbans National Park", "Sajnekhali Sanctuary"
             ]
         },
         "image_url": "https://images.unsplash.com/photo-1558431382-27e303142255?auto=format&fit=crop&q=80&w=1200"
@@ -412,7 +419,7 @@ STATE_INFO = {
         "must_visit": {
             "🌴 Bali Temples, Rice Terraces & Coasts": [
                 "Uluwatu Temple", "Sacred Monkey Forest Sanctuary (Ubud)", "Tegallalang Rice Terrace",
-                "Tanah Lot Temple", "Nusa Penida (Kelingking Beach)", "Tirta Empul", "Campuhan Ridge Walk", "Mount Bromo"
+                "Tanah Lot Temple", "Nusa Penida (Kelingking Beach)", "Tirta Empul", "Waterbom Bali (Kuta)", "Tegenungan Waterfall", "Mount Bromo"
             ]
         },
         "image_url": "https://images.unsplash.com/photo-1537996194471-e657df975ab4?auto=format&fit=crop&q=80&w=1200"
@@ -424,7 +431,7 @@ STATE_INFO = {
         "must_visit": {
             "⛩️ Shrines, Skylines & Nature": [
                 "Senso-ji Temple (Tokyo)", "Tokyo Skytree", "Meiji Jingu Shrine", "Shibuya Crossing",
-                "Fushimi Inari Taisha (Kyoto)", "Kinkaku-ji (Golden Pavilion)", "Arashiyama Bamboo Grove", "Mount Fuji"
+                "Fushimi Inari Taisha (Kyoto)", "Kinkaku-ji (Golden Pavilion)", "Arashiyama Bamboo Grove", "Tokyo DisneySea", "Mount Fuji"
             ]
         },
         "image_url": "https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?auto=format&fit=crop&q=80&w=1200"
@@ -448,7 +455,7 @@ STATE_INFO = {
         "must_visit": {
             "🏙️ Icons, Islands & Deserts": [
                 "Burj Khalifa", "The Dubai Mall & Fountain", "Palm Jumeirah", "Museum of the Future",
-                "Sheikh Zayed Grand Mosque", "Burj Al Arab", "Dubai Miracle Garden", "Desert Safari"
+                "Sheikh Zayed Grand Mosque", "Burj Al Arab", "Aquaventure Waterpark (Atlantis The Palm)", "IMG Worlds of Adventure", "Dubai Miracle Garden", "Desert Safari"
             ]
         },
         "image_url": "https://images.unsplash.com/photo-1512453979436-5a536965be23?auto=format&fit=crop&q=80&w=1200"
@@ -460,7 +467,7 @@ STATE_INFO = {
         "must_visit": {
             "🗼 Monuments, Museums & Riviera": [
                 "Eiffel Tower", "Louvre Museum", "Notre-Dame Cathedral", "Arc de Triomphe & Champs-Élysées",
-                "Montmartre & Sacré-Cœur", "Palace of Versailles", "Promenade des Anglais (Nice)", "Seine River Cruise"
+                "Montmartre & Sacré-Cœur", "Palace of Versailles", "Disneyland Paris", "Promenade des Anglais (Nice)", "Seine River Cruise"
             ]
         },
         "image_url": "https://images.unsplash.com/photo-1502602898657-3e91760cbb34?auto=format&fit=crop&q=80&w=1200"
@@ -484,7 +491,7 @@ STATE_INFO = {
         "must_visit": {
             "👑 Royal Landmarks & Museums": [
                 "Tower of London", "British Museum", "London Eye", "Buckingham Palace",
-                "Big Ben & Westminster Abbey", "Tower Bridge", "Hyde Park", "Stonehenge"
+                "Big Ben & Westminster Abbey", "Tower Bridge", "London Zoo (ZSL Regent's Park)", "Hyde Park", "Stonehenge"
             ]
         },
         "image_url": "https://images.unsplash.com/photo-1513635269975-59693e0cd156?auto=format&fit=crop&q=80&w=1200"
@@ -529,7 +536,7 @@ STATE_INFO = {
         "must_visit": {
             "🗽 Iconic Cities & National Parks": [
                 "Statue of Liberty", "Central Park", "Times Square", "Grand Canyon (South Rim & Antelope Canyon)",
-                "Hollywood Sign & Griffith Observatory", "Golden Gate Bridge", "Las Vegas Strip"
+                "Hollywood Sign & Griffith Observatory", "Disneyland Park (Anaheim)", "Golden Gate Bridge", "Las Vegas Strip"
             ]
         },
         "image_url": "https://images.unsplash.com/photo-1485738422979-f5c462d49f74?auto=format&fit=crop&q=80&w=1200"

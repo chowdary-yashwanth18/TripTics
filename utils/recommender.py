@@ -259,30 +259,31 @@ def recommend_destinations(df, budget, days, travelers, trip_type='all', budget_
         query_parts = [destination, state, country, keywords, "travel photography"]
         image_query = " ".join([p for p in query_parts if p])
 
-        # Generate kids activities if family friendly
+        # Populate authentic destination waterparks, theme parks, zoos, wildlife & cascades
         kids_activities = []
         family_friendly = _safe_get(row, 'Family_Friendly', '')
         if family_friendly == 'Yes':
-            import random
-            random.seed(hash(row['Destination']))
-            all_activities = [
-                {'name': 'Go-Karting 🏎️', 'image': 'https://images.unsplash.com/photo-1541257710737-06d667133a53?auto=format&fit=crop&w=300&q=80'},
-                {'name': 'Fun Gun Games 🔫', 'image': 'https://images.unsplash.com/photo-1590845947376-2638caa89309?auto=format&fit=crop&w=300&q=80'},
-                {'name': 'Cricket Nets 🏏', 'image': 'https://images.unsplash.com/photo-1531415074968-036ba1b575da?auto=format&fit=crop&w=300&q=80'},
-                {'name': 'Amusement Park 🎢', 'image': 'https://images.unsplash.com/photo-1513885045260-6b3086b24c17?auto=format&fit=crop&w=300&q=80'},
-                {'name': 'Arcade 🕹️', 'image': 'https://images.unsplash.com/photo-1550745165-9bc0b252726f?auto=format&fit=crop&w=300&q=80'},
-                {'name': 'Water Park 🌊', 'image': 'https://images.unsplash.com/photo-1582216503923-b1d44eb683c3?auto=format&fit=crop&w=300&q=80'},
-                {'name': 'Trampoline Park 🤸', 'image': 'https://images.unsplash.com/photo-1519865885898-a54a6f2c7eea?auto=format&fit=crop&w=300&q=80'},
-                {'name': 'VR Gaming 👓', 'image': 'https://images.unsplash.com/photo-1622979135225-d2ba269cf1ac?auto=format&fit=crop&w=300&q=80'}
-            ]
-            chosen = random.sample(all_activities, k=random.randint(2, 4))
-            for act in chosen:
-                prefixes = ['Central', 'Downtown', 'North', 'South', 'City Center']
+            from utils.destination_guide import get_destination_master_guide
+            from utils.image_fetcher import fast_exact_lookup
+            spot_guide = get_destination_master_guide(destination, state, 1).get('tourist_spots', {})
+            seen_act = set()
+            real_acts = []
+            for act_cat in ('fun_zones_waterparks', 'zoo_wildlife', 'waterfalls', 'parks_botanical'):
+                for sp in spot_guide.get(act_cat, []):
+                    nm = (sp.get('name') or '').strip()
+                    if nm and nm.lower() not in seen_act:
+                        seen_act.add(nm.lower())
+                        real_acts.append((nm, sp.get('landmark') or f"{destination}, {state}", act_cat))
+            for nm, lm, act_cat in real_acts[:6]:
+                hit = fast_exact_lookup(f"{nm} {destination}", limit=1)
+                exact_url = hit['urls'][0] if hit and hit.get('urls') else ''
                 kids_activities.append({
-                    'name': act['name'],
-                    'image': act['image'],
-                    'location': f"{random.choice(prefixes)} {str(row['Destination']).split(',')[0]} Zone",
-                    'rating': round(random.uniform(4.0, 4.9), 1)
+                    'name': nm,
+                    'image': exact_url,
+                    'has_exact_photo': bool(exact_url),
+                    'category': act_cat,
+                    'location': lm,
+                    'rating': 'Verified Attraction'
                 })
 
         from utils.transport_generator import generate_transport

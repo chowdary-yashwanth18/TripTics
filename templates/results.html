@@ -349,18 +349,30 @@
                 </div>
             </div>
 
-            {# ── Kids Activities ── #}
+            {# ── Waterparks, Theme Parks, Zoos & Family Attractions ── #}
             {% if rec.Kids_Activities %}
             <div class="mt-3 p-3 bg-light rounded-3 border" style="border-left: 4px solid var(--bs-warning) !important;">
-                <h6 class="fw-bold mb-3" style="color: #d97706;"><i class="bi bi-controller"></i> Fun & Games</h6>
+                <h6 class="fw-bold mb-3" style="color: #d97706;"><i class="bi bi-controller"></i> Waterparks, Zoos &amp; Fun Attractions</h6>
                 <div class="d-flex overflow-auto gap-3" style="white-space: nowrap; padding-bottom: 0.5rem; scrollbar-width: thin;">
                     {% for act in rec.Kids_Activities %}
-                    <div class="card shadow-sm border-0 d-inline-block flex-shrink-0" style="width: 160px; white-space: normal;">
-                        <img src="{{ act.image }}" class="card-img-top" alt="{{ act.name }}" style="height: 100px; object-fit: cover;" onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1513885045260-6b3086b24c17?auto=format&fit=crop&w=300&q=80';">
-                        <div class="card-body p-2 text-center">
-                            <h6 class="card-title fw-bold text-dark mb-1" style="font-size: 0.85rem;">{{ act.name }}</h6>
-                            <div class="text-warning small mb-1 fw-bold">⭐ {{ act.rating }}</div>
-                            <div class="text-muted small" style="font-size: 0.75rem; line-height: 1.2;"><i class="bi bi-geo-alt-fill text-danger"></i> {{ act.location }}</div>
+                    <div class="card shadow-sm border-0 d-inline-block flex-shrink-0" style="width: 175px; white-space: normal;">
+                        {% if act.has_exact_photo and act.image %}
+                        <img src="{{ act.image }}" class="card-img-top" alt="{{ act.name }}" style="height: 105px; object-fit: cover; cursor: pointer;" data-bs-toggle="modal" data-bs-target="#imageModal" data-place="{{ act.name }}" data-state="{{ rec.Destination }} {{ rec.State }}" data-exact="true" data-fallback-imgs="{{ act.image }}" onerror="this.onerror=null; this.style.display='none';">
+                        {% else %}
+                        <div class="card-img-top d-flex flex-column align-items-center justify-content-center text-center p-2" style="height: 105px; background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%); cursor: pointer; color: #b45309;" data-bs-toggle="modal" data-bs-target="#imageModal" data-place="{{ act.name }}" data-state="{{ rec.Destination }} {{ rec.State }}" data-exact="false">
+                            <i class="bi bi-camera" style="font-size: 1.4rem;"></i>
+                            <span style="font-size: 0.65rem; font-weight: 700;">Tap for Real Photos</span>
+                        </div>
+                        {% endif %}
+                        <div class="card-body p-2 text-center d-flex flex-column">
+                            <h6 class="card-title fw-bold text-dark mb-1" style="font-size: 0.82rem; line-height: 1.2;">{{ act.name }}</h6>
+                            <div class="mb-1">
+                                <span class="badge bg-success-subtle text-success border border-success-subtle" style="font-size: 0.62rem;">{{ act.rating }}</span>
+                            </div>
+                            <div class="text-muted small mb-2" style="font-size: 0.72rem; line-height: 1.2;"><i class="bi bi-geo-alt-fill text-danger"></i> {{ act.location }}</div>
+                            <button type="button" class="btn btn-xs btn-outline-primary rounded-pill py-0 px-2 mt-auto" style="font-size: 0.64rem;" data-bs-toggle="modal" data-bs-target="#imageModal" data-place="{{ act.name }}" data-state="{{ rec.Destination }} {{ rec.State }}" data-exact="{{ 'true' if act.has_exact_photo else 'false' }}" data-fallback-imgs="{{ act.image if act.has_exact_photo else '' }}">
+                                📷 Photos
+                            </button>
                         </div>
                     </div>
                     {% endfor %}
@@ -1582,9 +1594,12 @@ function loadAttractions(locationQuery, idSuffix, containerIdOverride=null) {
             
             data.attractions.forEach(attr => {
                 let photoSrc = Array.isArray(attr.photo_url) ? attr.photo_url[0] : attr.photo_url;
-                const imgHtml = photoSrc 
-                    ? `<img src="${photoSrc}" class="card-img-top" alt="${attr.name}" style="height: 120px; object-fit: cover;" onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1476514525535-07fb3b4ae5f1?auto=format&fit=crop&w=600&q=80';">`
-                    : `<div class="card-img-top bg-secondary bg-opacity-25 d-flex align-items-center justify-content-center" style="height: 120px;"><span class="text-muted small text-center px-2"><i class="bi bi-camera"></i> ${attr.name}</span></div>`;
+                const safeNameAttr = (attr.name || '').replace(/"/g, '&quot;');
+                const safeStateAttr = (locationQuery || '').replace(/"/g, '&quot;');
+                const isExactAttr = !!attr.photo_is_exact && !!photoSrc;
+                const imgHtml = isExactAttr
+                    ? `<img src="${photoSrc}" class="card-img-top" alt="${safeNameAttr}" style="height: 120px; object-fit: cover; cursor: pointer;" data-bs-toggle="modal" data-bs-target="#imageModal" data-place="${safeNameAttr}" data-state="${safeStateAttr}" data-exact="true" data-fallback-imgs="${photoSrc}" onerror="this.onerror=null; this.style.display='none';">`
+                    : `<div class="card-img-top d-flex flex-column align-items-center justify-content-center text-center p-2" style="height: 120px; background: linear-gradient(135deg, #eef2ff 0%, #e0f2fe 100%); cursor: pointer; color: #2563eb;" data-bs-toggle="modal" data-bs-target="#imageModal" data-place="${safeNameAttr}" data-state="${safeStateAttr}" data-exact="false"><i class="bi bi-camera" style="font-size: 1.5rem;"></i><span class="small fw-semibold px-2 mt-1">Tap for Verified / Maps Photos</span></div>`;
                 
                 // Dynamically append newly discovered attraction to ride drop-off selector
                 const dropSelect = document.getElementById(`dropoff-select-${idSuffix}`);
@@ -1626,9 +1641,12 @@ function loadAttractions(locationQuery, idSuffix, containerIdOverride=null) {
                         <p class="text-muted small mb-1" style="font-size: 0.73rem; line-height: 1.3; height: 32px; overflow: hidden;"><i class="bi bi-geo-alt-fill text-danger"></i> ${attr.address}</p>
                         <p class="text-dark small mb-2" style="font-size: 0.78rem; height: 38px; overflow: hidden;">${attr.description}</p>
                         
-                        <div class="mt-auto pt-2 border-top">
-                            <button class="btn btn-sm btn-outline-warning text-dark fw-bold rounded-pill w-100 py-1" onclick="rideToAttraction('${attr.name.replace(/'/g, "\\'")}', '${idSuffix}', '${locationQuery.replace(/'/g, "\\'")}')" style="font-size: 0.72rem;">
-                                <i class="bi bi-car-front-fill me-1"></i> Ride to this Spot
+                        <div class="mt-auto pt-2 border-top d-flex gap-1">
+                            <button type="button" class="btn btn-sm btn-outline-primary fw-semibold rounded-pill py-1 px-2" data-bs-toggle="modal" data-bs-target="#imageModal" data-place="${safeNameAttr}" data-state="${safeStateAttr}" data-exact="${isExactAttr ? 'true' : 'false'}" data-fallback-imgs="${isExactAttr ? photoSrc : ''}" style="font-size: 0.7rem;">
+                                📷 Photos
+                            </button>
+                            <button class="btn btn-sm btn-outline-warning text-dark fw-bold rounded-pill flex-grow-1 py-1" onclick="rideToAttraction('${attr.name.replace(/'/g, "\\'")}', '${idSuffix}', '${locationQuery.replace(/'/g, "\\'")}')" style="font-size: 0.72rem;">
+                                <i class="bi bi-car-front-fill me-1"></i> Ride to Spot
                             </button>
                         </div>
                     </div>
