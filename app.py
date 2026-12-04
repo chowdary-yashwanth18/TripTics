@@ -99,7 +99,7 @@ def planner():
                 # It's a city search! Check CSV matches FIRST so curated DB attractions are instant & 100% accurate
                 from utils.universal_generator import generate_universal_destination, categorize_places
                 top_rec_for_info = (recommendation_data.get('matches') or recommendation_data.get('alternatives') or [None])[0]
-                univ_data = generate_universal_destination(target_state)
+                univ_data = generate_universal_destination(target_state, skip_attractions=bool(top_rec_for_info and top_rec_for_info.get('Attractions')))
                 if univ_data and univ_data.get('state_info'):
                     state_info = univ_data['state_info']
                     state_info['title'] = f"Discover {target_state.title()}"

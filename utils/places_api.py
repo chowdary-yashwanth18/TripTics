@@ -382,7 +382,7 @@ def get_tourist_attractions(location, limit=20):
         if matching_key:
             items = VERIFIED_ATTRACTIONS_REGISTRY[matching_key][:limit]
             for idx, item in enumerate(items):
-                photo, is_exact_p = _resolve_photo_meta(item['name'], location, allow_net=(idx < 8))
+                photo, is_exact_p = _resolve_photo_meta(item['name'], location, allow_net=(idx < 3))
                 att_entry = {
                     "place_id": f"verified_{matching_key}_{item['name'].replace(' ', '_').lower()[:20]}",
                     "name": item['name'],
@@ -410,7 +410,7 @@ def get_tourist_attractions(location, limit=20):
         csv_attractions = _get_curated_attractions_from_csv(location)
         if csv_attractions:
             for i, att_name in enumerate(csv_attractions[:limit]):
-                photo, is_exact_p = _resolve_photo_meta(att_name, location, allow_net=(i < 8))
+                photo, is_exact_p = _resolve_photo_meta(att_name, location, allow_net=(i < 3))
                 att_entry = {
                     "place_id": f"csv_att_{i}_{att_name.replace(' ', '_').lower()[:15]}",
                     "name": att_name,

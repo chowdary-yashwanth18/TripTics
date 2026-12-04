@@ -39,7 +39,7 @@ def categorize_places(places_list):
 
     return {k: v for k, v in categorized.items() if v}
 
-def generate_universal_destination(place_name):
+def generate_universal_destination(place_name, skip_attractions=False):
     """
     Attempts to generate a realistic destination profile for ANY place on Earth 
     using the Wikipedia API and deterministic hashing. Falls back to a generic description
@@ -149,12 +149,13 @@ def generate_universal_destination(place_name):
         image_urls = fetch_image(title)
         image_url = image_urls[0] if isinstance(image_urls, list) and len(image_urls) > 0 else (image_urls if isinstance(image_urls, str) else "https://images.unsplash.com/photo-1476514525535-07fb3b4ae5f1?auto=format&fit=crop&w=1200&q=80")
 
-        # Use real attractions for Must Visit Places (CSV + Registry + Wikipedia) — NEVER fake placeholders
-        from utils.places_api import get_tourist_attractions
-        attractions_list, _ = get_tourist_attractions(title, limit=25)
+        # Use real attractions for Must Visit Places (CSV + Registry + Wikipedia) — skipped if caller already has CSV attractions
         must_visit = []
-        if attractions_list:
-            must_visit = [attr["name"] for attr in attractions_list if "mock_id" not in attr.get("place_id", "") and "indicative_" not in attr.get("place_id", "")]
+        if not skip_attractions:
+            from utils.places_api import get_tourist_attractions
+            attractions_list, _ = get_tourist_attractions(title, limit=25)
+            if attractions_list:
+                must_visit = [attr["name"] for attr in attractions_list if "mock_id" not in attr.get("place_id", "") and "indicative_" not in attr.get("place_id", "")]
 
         if not must_visit and ('araku' in title.lower() or 'aruku' in title.lower()):
             must_visit = [
