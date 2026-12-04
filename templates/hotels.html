@@ -189,49 +189,59 @@
                 {% endif %}
                 <p class="text-muted small mb-2"><i class="bi bi-geo-alt-fill text-danger me-1"></i> {{ hotel.address }}</p>
                 
-                {# Customer Rating & Contact Showcase (Prices removed per official booking policy) #}
+                {# Customer Rating & Contact Showcase #}
                 <div class="my-2 p-2 px-3 rounded-3 bg-light border d-flex flex-column gap-1">
                     <div class="d-flex align-items-center justify-content-between">
                         <div class="d-flex align-items-center gap-1">
+                            {% if hotel.rating %}
                             <span class="text-warning fw-bold"><i class="bi bi-star-fill"></i> {{ hotel.rating }}</span>
                             <span class="text-muted small">/ 5.0</span>
                             <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill ms-1 font-semibold" style="font-size: 0.68rem;">
-                                <i class="bi bi-hand-thumbs-up-fill me-1"></i> Highly Rated by Guests
+                                <i class="bi bi-hand-thumbs-up-fill me-1"></i> Curated Rating
                             </span>
+                            {% else %}
+                            <span class="badge bg-secondary-subtle text-secondary border rounded-pill font-semibold" style="font-size: 0.68rem;">Curated Stay</span>
+                            {% endif %}
                         </div>
-                        <span class="badge bg-white text-muted border" style="font-size: 0.68rem;"><i class="bi bi-shield-check text-success me-1"></i> Verified Stay</span>
+                        <span class="badge bg-white text-muted border" style="font-size: 0.68rem;"><i class="bi bi-shield-check text-success me-1"></i> Verified Property</span>
                     </div>
                     <div class="mt-1 pt-1 border-top d-flex align-items-center justify-content-between">
                         <small class="text-muted" style="font-size: 0.72rem;"><i class="bi bi-telephone-fill text-primary me-1"></i> Reception & Inquiries:</small>
+                        {% if hotel.phone %}
                         <a href="tel:{{ hotel.phone }}" class="text-primary fw-bold text-decoration-none small" style="font-size: 0.78rem;">
                             <i class="bi bi-telephone-outbound me-1"></i> {{ hotel.phone }}
                         </a>
+                        {% else %}
+                        <a href="{{ hotel.contact_lookup_url or ('https://www.google.com/maps/search/?api=1&query=' ~ (hotel.name ~ ' ' ~ hotel.address)|urlencode) }}" target="_blank" class="text-secondary fw-bold text-decoration-none small" style="font-size: 0.75rem;">
+                            <i class="bi bi-search me-1"></i> Verify Official Phone &amp; Rates ↗
+                        </a>
+                        {% endif %}
                     </div>
                 </div>
                 
                 {# Facilities & Amenities Section #}
                 <div class="my-3">
+                    {% if hotel.facilities %}
                     <div class="d-flex justify-content-between align-items-center mb-2">
                         <small class="fw-bold text-dark" style="font-size: 0.78rem;">
-                            <i class="bi bi-check2-circle text-primary me-1"></i> Included Facilities:
+                            <i class="bi bi-check2-circle text-primary me-1"></i> Property Facilities:
                         </small>
-                        <small class="text-muted" style="font-size: 0.7rem;">Verified Amenities</small>
+                        <small class="text-muted" style="font-size: 0.7rem;">Verify Live Details</small>
                     </div>
                     <div class="d-flex flex-wrap gap-1">
-                        {% if hotel.facilities %}
-                            {% for fac in hotel.facilities %}
-                            <span class="badge {{ fac.badge_class }} py-1 px-2 rounded-pill d-inline-flex align-items-center gap-1" style="font-size: 0.72rem; font-weight: 500;" title="{{ fac.desc }}">
-                                <i class="bi {{ fac.icon }}"></i> {{ fac.name }}
-                            </span>
-                            {% endfor %}
-                        {% else %}
-                            {% for amenity in hotel.amenities %}
-                            <span class="badge bg-light text-secondary border py-1 px-2 rounded-pill" style="font-size: 0.72rem;">
-                                <i class="bi bi-check-circle-fill text-success me-1"></i> {{ amenity }}
-                            </span>
-                            {% endfor %}
-                        {% endif %}
+                        {% for fac in hotel.facilities %}
+                        <span class="badge {{ fac.badge_class }} py-1 px-2 rounded-pill d-inline-flex align-items-center gap-1" style="font-size: 0.72rem; font-weight: 500;" title="{{ fac.desc }}">
+                            <i class="bi {{ fac.icon }}"></i> {{ fac.name }}
+                        </span>
+                        {% endfor %}
                     </div>
+                    {% else %}
+                    <div class="p-2 bg-light rounded-3 border text-center">
+                        <small class="text-muted" style="font-size: 0.72rem;">
+                            <i class="bi bi-info-circle text-primary me-1"></i> View exact room types, amenities &amp; live guest reviews on booking portal below.
+                        </small>
+                    </div>
+                    {% endif %}
                 </div>
 
                 {# ── Country Hotel App Booking Buttons ── #}

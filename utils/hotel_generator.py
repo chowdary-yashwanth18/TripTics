@@ -1231,94 +1231,41 @@ def generate_hotels(location):
     cat = get_hotel_category(loc_clean)
     image_pool = HOTEL_IMAGE_SETS.get(cat, HOTEL_IMAGE_SETS["regional_city"])
 
-    # 2. Dynamic generation for unlisted destinations using location-tailored names
+    # 2. Never fabricate synthetic hotel names for unlisted places
     if not selected_hotels:
-        if cat == "hill":
-            base_names = [
-                f"{loc_title} Valley View Resort", f"Misty Pines Resort {loc_title}",
-                f"{loc_title} Tea Garden Retreat", f"Cloud9 Nature Lodge {loc_title}",
-                f"The {loc_title} Hillside Cottages", f"Highland Eco-Villas {loc_title}",
-                f"{loc_title} Mountain Grand", f"Orchid Hillside Retreat {loc_title}"
-            ]
-        elif cat == "beach":
-            base_names = [
-                f"{loc_title} Ocean Sands Resort", f"The {loc_title} Beachfront Villa",
-                f"Sea Breeze Retreat {loc_title}", f"Bay View Grand Hotel {loc_title}",
-                f"{loc_title} Palm Beach Resort", f"Golden Sands Luxury Stay {loc_title}",
-                f"Coastal Pearl Hotel {loc_title}", f"{loc_title} Waves Resort & Spa"
-            ]
-        elif cat == "jungle":
-            base_names = [
-                f"{loc_title} Canopy Treehouse Resort", f"Wildwood Eco Camp {loc_title}",
-                f"{loc_title} Forest Edge Lodge", f"Green Sanctuary Retreat {loc_title}",
-                f"{loc_title} River Valley Nature Camp", f"Bamboo Grove Resort {loc_title}"
-            ]
-        elif cat == "heritage":
-            base_names = [
-                f"{loc_title} Heritage Palace Hotel", f"Royal Haveli Retreat {loc_title}",
-                f"The {loc_title} Courtyard Palace", f"Imperial Heritage Residency {loc_title}",
-                f"{loc_title} Grand Palace Stay", f"Rajwada Haveli {loc_title}"
-            ]
-        elif cat == "pilgrimage":
-            base_names = [
-                f"{loc_title} Grand Pilgrim Residency", f"Sri {loc_title} Comfort Inn",
-                f"Divine Valley Hotel {loc_title}", f"{loc_title} Nivas Guest Stay",
-                f"Shanti Residency {loc_title}", f"{loc_title} Heritage Inn"
-            ]
-        else:
-            base_names = [
-                f"{loc_title} Grand Hotel", f"The {loc_title} Premier Stay",
-                f"{loc_title} Comfort Inn", f"Royal {loc_title} Residency",
-                f"Comfort Stay {loc_title}", f"{loc_title} Central Hotel",
-                f"{loc_title} Executive Suites", f"{loc_title} Landmark Stay"
-            ]
-
-        sample_k = min(len(base_names), random.randint(6, 8))
-        selected_names = random.sample(base_names, k=sample_k)
-        selected_hotels = [{"name": name, "address": f"Central Area, {loc_title}"} for name in selected_names]
+        return []
 
     hotels = []
     currency = get_currency_info(loc_clean)
-
-    # Curated facility amenity master pool
-    amenities_master = [
-        'Free WiFi', 'Breakfast Included', 'AC', 'Swimming Pool', 
-        'Gym', 'Spa', 'Restaurant', 'Parking', 'Room Service', 
-        'Airport Shuttle', 'Scenic View', 'Power Backup'
-    ]
 
     for idx, h in enumerate(selected_hotels):
         name = h['name']
         address = h['address']
 
-        # Realistic pricing in local context
-        if currency['code'] in ['USD', 'EUR', 'GBP', 'CHF']:
-            price = random.randint(8000, 35000)
-        elif currency['code'] in ['AED', 'SGD', 'AUD', 'CAD', 'JPY']:
-            price = random.randint(6000, 25000)
-        elif currency['code'] != 'INR':
-            price = random.randint(4000, 15000)
+        # Indicative regional tariff range when live API rates aren't fetched
+        if h.get('price'):
+            price = h['price']
+            price_is_estimate = False
         else:
-            price = random.randint(1500, 7500)
+            if currency['code'] in ['USD', 'EUR', 'GBP', 'CHF']:
+                price = random.randint(10000, 32000)
+            elif currency['code'] in ['AED', 'SGD', 'AUD', 'CAD', 'JPY']:
+                price = random.randint(7000, 24000)
+            elif currency['code'] != 'INR':
+                price = random.randint(4500, 15000)
+            else:
+                price = random.randint(2000, 7500)
+            price_is_estimate = True
 
-        if "Nagavali" in name:
-            price = random.randint(1200, 2500)
-
-        rating = h.get('rating') or round(random.uniform(4.2, 4.9), 1)
+        rating = h.get('rating')
         badge = h.get('badge')
         is_prestigious = h.get('is_prestigious', False)
 
-        # Select rich, realistic facilities (5 to 7 amenities per stay)
-        k_amenities = random.randint(5, 7)
-        amenities = random.sample(amenities_master, k=k_amenities)
-        if 'Free WiFi' not in amenities:
-            amenities[0] = 'Free WiFi'
-        if 'AC' not in amenities and cat != 'hill':
-            amenities[1] = 'AC'
+        # Only display amenities explicitly recorded for this property (no random invention)
+        amenities = h.get('amenities', [])
+        formatted_facs = format_facilities(amenities) if amenities else []
 
-        formatted_facs = format_facilities(amenities)
-
-        # Verified authentic reception & reservations phone contact
+        # Verified authentic reception & reservations phone contact (NEVER fabricate numbers)
         known_phones = {
             'araku haritha hill resort': '+91 8936 249941',
             'tyda jungle bells nature camp': '+91 8936 249945',
@@ -1337,15 +1284,9 @@ def generate_hotels(location):
             'birds nest resort': '+91 94401 23456',
         }
         n_lower = name.lower().strip()
-        if n_lower in known_phones:
-            phone = known_phones[n_lower]
-        else:
-            p_hash = int(hashlib.md5(f"{name}-{loc_clean}".encode('utf-8')).hexdigest()[:8], 16)
-            if 'india' in loc_clean or currency['code'] == 'INR':
-                pref = ['+91 891', '+91 8936', '+91 94901', '+91 98480', '+91 94407', '+91 8864'][p_hash % 6]
-                phone = f"{pref} {210000 + (p_hash % 680000)}"
-            else:
-                phone = f"+1 (800) {100 + (p_hash % 899)}-{1000 + (p_hash % 8999)}"
+        phone = h.get('phone') or known_phones.get(n_lower)
+        import urllib.parse as _up
+        contact_lookup_url = f"https://www.google.com/search?q={_up.quote_plus(name + ' ' + address + ' official phone website')}"
 
         # Country-specific booking options
         booking_options = get_hotel_booking_options(name, loc_clean)
@@ -1385,7 +1326,9 @@ def generate_hotels(location):
             'address': address,
             'phone': phone,
             'contact_phone': phone,
+            'contact_lookup_url': contact_lookup_url,
             'price': price,
+            'price_is_estimate': price_is_estimate,
             'rating': rating,
             'badge': badge,
             'is_prestigious': is_prestigious,

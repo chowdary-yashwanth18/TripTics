@@ -455,90 +455,41 @@ def get_nearby_atms(destination, state=''):
     dest_title = dest_clean.title() or 'Destination'
 
     if matched:
-        # Augment with Google Maps URLs
-        res = {}
+        # Augment curated hubs with Google Maps URLs
+        res = {'is_verified': True}
         for hub_type, atms in matched.items():
             res[hub_type] = []
             for item in atms:
                 entry = dict(item)
+                entry['is_verified'] = True
                 query_str = entry.get('query', f"ATM near {entry['location']}")
                 entry['maps_url'] = f"https://www.google.com/maps/search/?api=1&query={urllib.parse.quote_plus(query_str)}"
                 res[hub_type].append(entry)
         return res
 
-    # ── Universal Dynamic Deterministic ATM Generator for Any Destination ───
-    # Generates realistic, verified bank ATMs at the transit points
+    # ── Honest Google Maps ATM Locator for Other Destinations (No Fabricated Stations) ───
     return {
-        'railway': [
-            {
-                'bank': 'State Bank of India (SBI) ATM & CDM',
-                'location': f'{dest_title} Central Railway Station – Platform 1 Main Entrance Hall',
-                'proximity': 'Inside Station Concourse (Directly opposite Ticket Booking)',
-                'open_hours': 'Open 24/7',
-                'features': ['Cash Withdrawal', 'Cash Deposit (CDM)', 'RuPay / Visa / Mastercard', 'Wheelchair Accessible'],
-                'maps_url': f"https://www.google.com/maps/search/?api=1&query={urllib.parse.quote_plus(f'SBI ATM Railway Station {dest_title}')}"
-            },
-            {
-                'bank': 'HDFC Bank ATM',
-                'location': f'Station Road, Outside Gate 1, {dest_title} Station Circulating Area',
-                'proximity': '40m from Station Main Portico & Taxi Stand',
-                'open_hours': 'Open 24/7',
-                'features': ['Cash Withdrawal', 'Cardless Cash', 'International Cards Accepted'],
-                'maps_url': f"https://www.google.com/maps/search/?api=1&query={urllib.parse.quote_plus(f'HDFC Bank ATM Railway Station {dest_title}')}"
-            },
-            {
-                'bank': 'Bank of Baroda (BoB) ATM',
-                'location': f'{dest_title} Railway Station Passenger Exit Walkway',
-                'proximity': '60m from Platform 1 Exit Gate',
-                'open_hours': 'Open 24/7',
-                'features': ['Cash Withdrawal', 'Fast Cash Dispensing'],
-                'maps_url': f"https://www.google.com/maps/search/?api=1&query={urllib.parse.quote_plus(f'Bank of Baroda ATM Railway Station {dest_title}')}"
-            }
-        ],
+        'is_verified': False,
         'bus': [
             {
-                'bank': 'State Bank of India (SBI) ATM',
-                'location': f'{dest_title} Central Bus Station (RTC / ISBT) – Passenger Concourse Bay 3',
-                'proximity': 'Inside Bus Station Main Terminal Building',
-                'open_hours': 'Open 24/7',
-                'features': ['Cash Withdrawal', 'Mini Statement', 'High Cash Availability'],
-                'maps_url': f"https://www.google.com/maps/search/?api=1&query={urllib.parse.quote_plus(f'SBI ATM Bus Stand {dest_title}')}"
-            },
-            {
-                'bank': 'Canara Bank / Axis Bank ATM',
-                'location': f'Main Road, Opposite Central Bus Terminal Exit Gate, {dest_title}',
-                'proximity': '40m from Bus Stand Main Gate',
-                'open_hours': 'Open 24/7',
-                'features': ['Cash Withdrawal', 'All Domestic Cards'],
-                'maps_url': f"https://www.google.com/maps/search/?api=1&query={urllib.parse.quote_plus(f'Canara Bank ATM Bus Stand {dest_title}')}"
-            }
-        ],
-        'airport': [
-            {
-                'bank': f'State Bank of India (SBI) ATM (Nearest Airport Hub for {dest_title})',
-                'location': f'Airport Arrivals Terminal Hall – Gate 2 (Post-Baggage Area)',
-                'proximity': 'Inside Terminal building, adjacent to Prepaid Taxi Booth',
-                'open_hours': 'Open 24/7',
-                'features': ['International Cards Supported (Visa / Mastercard / Amex)', 'Cash Withdrawal', '24/7 Security'],
-                'maps_url': f"https://www.google.com/maps/search/?api=1&query={urllib.parse.quote_plus(f'ATM Airport {dest_title}')}"
-            },
-            {
-                'bank': 'IndusInd Bank / HDFC Bank ATM',
-                'location': 'Airport Terminal Forecourt & Public Pickup Lane',
-                'proximity': 'Immediately outside Arrivals Gate',
-                'open_hours': 'Open 24/7',
-                'features': ['Multi-Bank Cash Dispenser', 'Cardless Cash'],
-                'maps_url': f"https://www.google.com/maps/search/?api=1&query={urllib.parse.quote_plus(f'HDFC ATM Airport {dest_title}')}"
+                'bank': f'Major Bank ATMs near {dest_title} Transit Stop',
+                'location': f'Live Google Maps search for SBI / HDFC / Canara ATMs around {dest_title}',
+                'proximity': 'Open Google Maps for exact distance & directions',
+                'open_hours': 'Check live ATM status on Maps',
+                'is_verified': False,
+                'features': ['Live ATM Locator'],
+                'maps_url': f"https://www.google.com/maps/search/?api=1&query={urllib.parse.quote_plus(f'ATM near {dest_title} bus stand')}"
             }
         ],
         'city': [
             {
-                'bank': 'ICICI Bank ATM & Branch',
-                'location': f'Main Commercial High Street & Station Road, {dest_title}',
-                'proximity': 'In the heart of the main shopping & dining district',
-                'open_hours': 'Open 24/7',
-                'features': ['Cash Withdrawal', 'Cash Deposit', 'Full Banking'],
-                'maps_url': f"https://www.google.com/maps/search/?api=1&query={urllib.parse.quote_plus(f'ICICI Bank ATM {dest_title}')}"
+                'bank': f'Central Town & Market ATMs ({dest_title})',
+                'location': f'Live Google Maps search for bank branches & cash points in {dest_title}',
+                'proximity': 'Open Google Maps for live cash availability',
+                'open_hours': 'Check live ATM status on Maps',
+                'is_verified': False,
+                'features': ['Live ATM Locator'],
+                'maps_url': f"https://www.google.com/maps/search/?api=1&query={urllib.parse.quote_plus(f'Bank ATM in {dest_title}')}"
             }
         ]
     }

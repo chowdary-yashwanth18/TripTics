@@ -275,7 +275,7 @@ def _synthesize_flights(origin, destination, dist_km, is_return=False):
                 'destination': f"{dest_hub_city} ({dest_airport})",
                 'mode': 'flight',
                 'icon': '✈️',
-                'name': f"IndiGo Flight 6E {random.randint(400, 899)}",
+                'name': "IndiGo Air Corridor (Check Live Flight No.)",
                 'class_type': 'Economy (15kg Check-in + 7kg Cabin)',
                 'start_time': '06:45',
                 'end_time': f"{6 + flight_hours:02d}:{45 + (flight_mins % 60):02d}",
@@ -297,7 +297,7 @@ def _synthesize_flights(origin, destination, dist_km, is_return=False):
                 'booking_url': 'https://www.savaari.com/'
             }
         ]
-        f1_name = f"IndiGo Flight 6E {random.randint(400, 899)} (Via {dest_hub_city} Airport) + Connecting Transfer"
+        f1_name = f"IndiGo Air Corridor (Via {dest_hub_city} Airport) + Connecting Transfer"
         f1_arr = f"{10 + flight_hours:02d}:15"
         f1_dur = f"~{flight_hours + 3}h {flight_mins:02d}m (Flight + Transfer)"
 
@@ -307,7 +307,7 @@ def _synthesize_flights(origin, destination, dist_km, is_return=False):
                 'destination': f"{dest_hub_city} ({dest_airport})",
                 'mode': 'flight',
                 'icon': '✈️',
-                'name': f"Air India AI {random.randint(500, 999)}",
+                'name': "Air India Corridor (Check Live Flight No.)",
                 'class_type': 'Economy (Complimentary Meal & Baggage)',
                 'start_time': '14:20',
                 'end_time': f"{14 + flight_hours:02d}:{20 + (flight_mins % 60):02d}",
@@ -329,7 +329,7 @@ def _synthesize_flights(origin, destination, dist_km, is_return=False):
                 'booking_url': 'https://www.savaari.com/'
             }
         ]
-        f2_name = f"Air India AI {random.randint(500, 999)} (Via {dest_hub_city} Airport) + Connecting Transfer"
+        f2_name = f"Air India Corridor (Via {dest_hub_city} Airport) + Connecting Transfer"
         f2_arr = f"{18 + flight_hours:02d}:00"
         f2_dur = f"~{flight_hours + 3}h {flight_mins:02d}m (Flight + Transfer)"
 
@@ -354,7 +354,7 @@ def _synthesize_flights(origin, destination, dist_km, is_return=False):
                 'destination': f"{dest_city} ({dest_airport})",
                 'mode': 'flight',
                 'icon': '✈️',
-                'name': f"IndiGo Flight 6E {random.randint(400, 899)}",
+                'name': "IndiGo Air Corridor (Check Live Flight No.)",
                 'class_type': 'Economy (15kg Check-in + 7kg Cabin)',
                 'start_time': '15:15',
                 'end_time': f"{15 + flight_hours:02d}:{15 + (flight_mins % 60):02d}",
@@ -363,7 +363,7 @@ def _synthesize_flights(origin, destination, dist_km, is_return=False):
                 'booking_url': 'https://www.goindigo.in/'
             }
         ]
-        f1_name = f"Scenic Transfer + IndiGo Flight 6E {random.randint(400, 899)} (Via {orig_hub_city} Airport)"
+        f1_name = f"Scenic Transfer + IndiGo Air Corridor (Via {orig_hub_city} Airport)"
         f1_arr = f"{15 + flight_hours:02d}:{15 + (flight_mins % 60):02d}"
         f1_dur = f"~{flight_hours + 3}h {flight_mins:02d}m (Transfer + Flight)"
 
@@ -386,7 +386,7 @@ def _synthesize_flights(origin, destination, dist_km, is_return=False):
                 'destination': f"{dest_city} ({dest_airport})",
                 'mode': 'flight',
                 'icon': '✈️',
-                'name': f"Air India AI {random.randint(500, 999)}",
+                'name': "Air India Corridor (Check Live Flight No.)",
                 'class_type': 'Economy (Complimentary Meal & Baggage)',
                 'start_time': '19:40',
                 'end_time': f"{19 + flight_hours:02d}:{40 + (flight_mins % 60):02d}",
@@ -395,7 +395,7 @@ def _synthesize_flights(origin, destination, dist_km, is_return=False):
                 'booking_url': 'https://www.makemytrip.com/flights/'
             }
         ]
-        f2_name = f"Scenic Transfer + Air India AI {random.randint(500, 999)} (Via {orig_hub_city} Airport)"
+        f2_name = f"Scenic Transfer + Air India Corridor (Via {orig_hub_city} Airport)"
         f2_arr = f"{19 + flight_hours:02d}:{40 + (flight_mins % 60):02d}"
         f2_dur = f"~{flight_hours + 3}h {flight_mins:02d}m (Transfer + Flight)"
 
@@ -414,7 +414,7 @@ def _synthesize_flights(origin, destination, dist_km, is_return=False):
             'price': 0,
             'booking_url': 'https://www.goindigo.in/'
         }]
-        f1_name = f"IndiGo Flight 6E {random.randint(400, 899)} Direct Scheduled Flight"
+        f1_name = "IndiGo Scheduled Air Corridor (Verify Live Flight No.)"
         f1_arr = f"{6 + flight_hours:02d}:{45 + (flight_mins % 60):02d}"
         f1_dur = flight_dur_str
 
@@ -431,7 +431,7 @@ def _synthesize_flights(origin, destination, dist_km, is_return=False):
             'price': 0,
             'booking_url': 'https://www.makemytrip.com/flights/'
         }]
-        f2_name = f"Air India AI {random.randint(500, 999)} Direct Full Service Flight"
+        f2_name = "Air India Scheduled Air Corridor (Verify Live Flight No.)"
         f2_arr = f"{14 + flight_hours:02d}:{20 + (flight_mins % 60):02d}"
         f2_dur = flight_dur_str
 
@@ -447,7 +447,7 @@ def _synthesize_flights(origin, destination, dist_km, is_return=False):
         'booking_url': 'https://www.goindigo.in/',
         'route_message': route_msg,
         'vacancy': _format_vacancy('flight'),
-        'provenance': {'is_verified': True, 'source': 'Commercial Airline Timetable'},
+        'provenance': {'is_verified': False, 'source': 'Estimated Air Corridor (Check Live Airline Schedule)'},
         'legs': f1_legs
     }
     
@@ -463,7 +463,7 @@ def _synthesize_flights(origin, destination, dist_km, is_return=False):
         'booking_url': 'https://www.makemytrip.com/flights/',
         'route_message': route_msg,
         'vacancy': _format_vacancy('flight'),
-        'provenance': {'is_verified': True, 'source': 'Commercial Airline Timetable'},
+        'provenance': {'is_verified': False, 'source': 'Estimated Air Corridor (Check Live Airline Schedule)'},
         'legs': f2_legs
     }
     # Calculate authentic market fares based on distance
@@ -512,9 +512,9 @@ def _synthesize_trains(origin, destination, dist_km, is_return=False):
     train_mins = round(train_mins / 15) * 15
     duration_str = f"{train_hours}h {train_mins:02d}m"
     
-    t_pairs = dest_gw.get('trains') or [('12727', 'Superfast Express'), ('20833', 'Vande Bharat Express')]
-    num1, name1 = t_pairs[0] if len(t_pairs) > 0 else ('12727', 'Superfast Express')
-    num2, name2 = t_pairs[1] if len(t_pairs) > 1 else ('20833', 'Vande Bharat Express')
+    t_pairs = dest_gw.get('trains') or [('IRCTC Live', 'Express / Superfast Route'), ('IRCTC Live', 'Vande Bharat / AC Express Route')]
+    num1, name1 = t_pairs[0] if len(t_pairs) > 0 else ('IRCTC Live', 'Express / Superfast Route')
+    num2, name2 = t_pairs[1] if len(t_pairs) > 1 else ('IRCTC Live', 'Vande Bharat / AC Express Route')
     
     if is_dest_junction:
         route_msg = f"🚆 Note: No direct train operates between {orig_city} and {dest_city}. Showing verified express train to nearest railway junction ({dest_stat}) + connecting transit to {dest_city}."

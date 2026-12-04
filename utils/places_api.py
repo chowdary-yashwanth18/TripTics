@@ -421,7 +421,7 @@ def get_tourist_attractions(location, limit=20):
                     "photo_is_exact": is_exact_p,
                     "duration": "1-2 hours",
                     "entry_fee": "Free / Check at Entrance",
-                    "opening_hours": "Typically 9:00 AM – 6:00 PM",
+                    "opening_hours": "Check Official Timings / Maps",
                     "official_website": ""
                 }
                 attach_provenance(
