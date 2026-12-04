@@ -274,6 +274,17 @@ def recommend_destinations(df, budget, days, travelers, trip_type='all', budget_
                     if nm and nm.lower() not in seen_act:
                         seen_act.add(nm.lower())
                         real_acts.append((nm, sp.get('landmark') or f"{destination}, {state}", act_cat))
+            if len(real_acts) < 3:
+                for fallback_cat in ('beaches_lakes', 'hills_viewpoints', 'heritage_monuments', 'temples'):
+                    for sp in spot_guide.get(fallback_cat, []):
+                        nm = (sp.get('name') or '').strip()
+                        if nm and nm.lower() not in seen_act:
+                            seen_act.add(nm.lower())
+                            real_acts.append((nm, sp.get('landmark') or f"{destination}, {state}", fallback_cat))
+                        if len(real_acts) >= 4:
+                            break
+                    if len(real_acts) >= 4:
+                        break
             for nm, lm, act_cat in real_acts[:6]:
                 hit = fast_exact_lookup(f"{nm} {destination}", limit=1)
                 exact_url = hit['urls'][0] if hit and hit.get('urls') else ''

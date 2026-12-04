@@ -1152,13 +1152,16 @@ DESTINATION_MASTER_REGISTRY = {
                 }
             ],
 
-            'parks_botanical': [
+            'zoo_wildlife': [
                 {
                     'name': 'Sri Venkateswara Zoological Park',
                     'landmark': 'SV Zoo Road, Tirupati (~10 km from center)',
                     'desc': 'Asia’s largest zoological park spreading across 5,500 acres of natural forest reserve, featuring open-moated enclosures and lion safaris.',
                     'highlight': 'Battery buggy safari, white tigers, leopards, and Asiatic lions'
-                },
+                }
+            ],
+
+            'parks_botanical': [
                 {
                     'name': 'Kalyani Dam & Forest Reservoir',
                     'landmark': 'Rangampeta forest area (~18 km from Tirupati)',
@@ -2265,7 +2268,7 @@ def get_destination_master_guide(destination, state='', days=3):
 
     if not matched:
         for k in DESTINATION_MASTER_REGISTRY.keys():
-            if k == dest_lower or (k != 'kerala' and (k in dest_lower or (state_lower and k in state_lower))):
+            if k == dest_lower or (k != 'kerala' and k in dest_lower):
                 matched = DESTINATION_MASTER_REGISTRY[k]
                 break
 
@@ -2339,15 +2342,37 @@ def get_destination_master_guide(destination, state='', days=3):
             'temple', 'temples', 'swamy', 'shrine', 'mandir', 'kovil', 'devasthanam',
             'arasavilli', 'arasavalli', 'srikurmam', 'kurmam', 'mukhalingam', 'jyotirlinga',
             'dargah', 'church', 'cathedral', 'basilica', 'mosque', 'gurudwara',
-            'monastery', 'mutt', 'peeth', 'veerabhadra', 'gudi', 'sabarimala', 'guruvayur', 'ashram'
+            'monastery', 'mutt', 'peeth', 'peetha', 'peetham', 'veerabhadra', 'gudi', 'sabarimala', 'guruvayur', 'ashram'
         ])
         if any(re.search(rf'\b{w}\b', a_low) for w in ['fall', 'falls', 'waterfall', 'waterfalls', 'cascade', 'cascades']):
             falls_attrs.append(attr)
-        elif any(w in a_low for w in ['wonderla', 'silver storm', 'water park', 'waterpark', 'amusement', 'film city', 'jatayu', 'eco-tourism', 'eco tourism', 'submarine museum', 'water sports', 'snow park', 'snow world', 'jalavihar', 'imagicaa', 'wet\'njoy', 'wet n joy', 'dizzee', 'vgp', 'black thunder', 'nicco', 'aquatica', 'esselworld', 'water kingdom', 'worlds of wonder', 'adventure island', 'pink pearl', 'shankus', 'aquaventure', 'img worlds', 'disney', 'universal studios', 'waterbom', 'siam amazing', 'grs fantasy', 'fun world', 'buddhavanam', 'science centre', 'science center', 'science city']):
+        elif any(w in a_low for w in [
+            'wonderla', 'silver storm', 'water park', 'waterpark', 'amusement', 'film city', 'jatayu',
+            'eco-tourism', 'eco tourism', 'submarine museum', 'water sports', 'snow park', 'snow world',
+            'jalavihar', 'imagicaa', "wet'njoy", 'wet n joy', 'dizzee', 'vgp', 'black thunder', 'nicco',
+            'aquatica', 'esselworld', 'water kingdom', 'worlds of wonder', 'adventure island', 'pink pearl',
+            'shankus', 'aquaventure', 'img worlds', 'disney', 'universal studios', 'waterbom', 'siam amazing',
+            'grs fantasy', 'fun world', 'buddhavanam', 'science centre', 'science center', 'science city',
+            'haailand', 'suncity', 'funtasia', 'vismaya', 'happy land', 'accoland', 'ocean world',
+            'dream world', 'marvel water', 'ho tay', 'vinwonders', 'sun world', 'ba na hills', 'andamanda',
+            'tube trek', 'toei kyoto', 'lotte world', 'everland', 'caribbean bay', 'marineland', 'aquasplash',
+            'hydromania', 'cinecittà', 'cinecitta', 'caribe bay', 'tibidabo', 'portaventura', 'aguamar',
+            'allou', 'dreamworks', 'luna park', 'adventuredome', 'cowabunga', 'xcaret', 'ventura park',
+            'rio water planet', 'dream park', 'jumpin heights', 'kufri fun', 'froggyland', 'wild wadi',
+            'lost atlantis', 'baywatch', 'splashdown'
+        ]):
             fun_attrs.append(attr)
-        elif any(w in a_low for w in ['mall', 'bazaar', 'market', 'sm street', 'street food', 'night chowk', 'emporium', 'mg road', 'marine drive', 'titus', "tito's"]):
+        elif any(re.search(rf'\b{w}\b', a_low) for w in ['mall', 'bazaar', 'market', 'emporium', 'mg road', 'marine drive', 'titus']) or any(w in a_low for w in ['sm street', 'street food', 'night chowk', "tito's"]):
             shopping_attrs.append(attr)
-        elif any(w in a_low for w in ['wildlife', 'sanctuary', 'zoo', 'zoological', 'safari', 'national park', 'biological park', 'tiger reserve', 'elephant camp', 'elephant sanctuary', 'bird sanctuary', 'monkey forest', 'aquarium', 'biosphere']):
+        elif any(w in a_low for w in [
+            'wildlife', 'sanctuary', 'zoo', 'zoological', 'safari', 'national park', 'biological park',
+            'tiger reserve', 'elephant camp', 'elephant sanctuary', 'bird sanctuary', 'monkey forest',
+            'aquarium', 'biosphere', 'lion safari', 'tiger safari', 'deer park', 'butterfly park',
+            'crocodile', 'reptile', 'marine park', 'marine sanctuary', 'bird park', 'bear sanctuary',
+            'bear rescue', 'gharial', 'protectorate', 'aquaria', 'aquario', 'shark reef', 'bioparco',
+            'bioparque', 'bärenpark', 'monkey park', 'penguin sanctuary', 'wildlife reserve',
+            'nature park', 'eco cave'
+        ]):
             zoo_attrs.append(attr)
         elif is_explicit_temple and not any(re.search(rf'\b{b}\b', a_low) for b in ['palace', 'museum', 'synagogue', 'fort', 'dam', 'beach', 'beaches', 'mall']):
             temple_attrs.append(attr)

@@ -566,6 +566,39 @@ EXACT_VERIFIED_PHOTOS = {
     ],
     "universal studios singapore": [
         "https://upload.wikimedia.org/wikipedia/commons/9/98/Universal_Studios_Singapore_%285559170576%29.jpg"
+    ],
+    "wet'njoy": [
+        "https://www.lonavala.wetnjoy.in/wp-content/uploads/2024/06/wave-pool.jpg"
+    ],
+    "wet n joy": [
+        "https://www.lonavala.wetnjoy.in/wp-content/uploads/2024/06/wave-pool.jpg"
+    ],
+    "grs fantasy park": [
+        "https://grsfantasypark.com/wp-content/uploads/2023/11/snow-sledge-min.jpg"
+    ],
+    "aquatica kolkata": [
+        "https://www.aquaticaindia.com/wp-content/uploads/2024/04/AQUA-unsmushed.jpg"
+    ],
+    "aquatica water park": [
+        "https://www.aquaticaindia.com/wp-content/uploads/2024/04/AQUA-unsmushed.jpg"
+    ],
+    "shankus water park": [
+        "https://www.shankuswaterpark.com/wp-content/uploads/2024/03/www.ileshshah.com_01541-scaled.jpg"
+    ],
+    "water kingdom": [
+        "https://assets.simplotel.com/simplotel/image/upload/w_5000,h_3338/x_0,y_263,w_5000,h_2812,r_0,c_crop/q_80,w_900,dpr_1,f_auto,fl_progressive,c_limit/essel-world/JS1_8683_z3e4li"
+    ],
+    "adventure island": [
+        "https://content.jdmagicbox.com/v2/comp/mumbai/77/011p125677/catalogue/adventure-island-ltd-metro-walk-mall-rohini-sector-10-delhi-amusement-parks-7jygqly6b4.jpg"
+    ],
+    "kufri fun world": [
+        "https://images.jdmagicbox.com/comp/shimla/g2/0177px177.x177.130514125849.s6g2/catalogue/kufri-fun-world-kufri-shimla-amusement-parks-adx8b.jpg"
+    ],
+    "safari world": [
+        "https://upload.wikimedia.org/wikipedia/commons/0/00/Safari_World.jpg"
+    ],
+    "wild wadi": [
+        "https://upload.wikimedia.org/wikipedia/commons/7/7c/Wild_Wadi_Water_Park_%287576511076%29.jpg"
     ]
 }
 
