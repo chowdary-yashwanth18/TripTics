@@ -144,10 +144,10 @@ def generate_universal_destination(place_name, skip_attractions=False):
         dest_row_3['Attractions'] = f"Museums, old town architecture, and cultural heritage sites of {title}."
         dest_row_3['Accommodation_Type'] = 'Heritage Hotel'
         
-        # Fetch exact location banner image using Wikipedia API
-        from utils.image_fetcher import fetch_image
-        image_urls = fetch_image(title)
-        image_url = image_urls[0] if isinstance(image_urls, list) and len(image_urls) > 0 else (image_urls if isinstance(image_urls, str) else "https://images.unsplash.com/photo-1476514525535-07fb3b4ae5f1?auto=format&fit=crop&w=1200&q=80")
+        # Fetch exact location banner image using verified photo cache / Wikipedia API (NEVER fall back to generic foreign lake boats)
+        from utils.image_fetcher import fetch_image_meta
+        meta_hero = fetch_image_meta(title, limit=1, allow_network=True)
+        image_url = meta_hero['urls'][0] if meta_hero and meta_hero.get('is_exact') and meta_hero.get('urls') else ""
 
         # Use real attractions for Must Visit Places (CSV + Registry + Wikipedia) — skipped if caller already has CSV attractions
         must_visit = []

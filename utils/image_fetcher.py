@@ -678,7 +678,7 @@ THEME_FALLBACK_IMAGES = {
         "https://images.unsplash.com/photo-1590490360182-c33d57733427?auto=format&fit=crop&w=1200&q=80"
     ],
     "default": [
-        "https://images.unsplash.com/photo-1476514525535-07fb3b4ae5f1?auto=format&fit=crop&w=1200&q=80"
+        "https://images.unsplash.com/photo-1524492412937-b28074a5d7da?auto=format&fit=crop&w=1200&q=80"
     ]
 }
 
@@ -814,7 +814,7 @@ def _fetch_commons_ranked(search_q, subject_q, limit, is_hotel_query=False):
         commons_url = (
             f"https://commons.wikimedia.org/w/api.php?action=query&generator=search"
             f"&gsrsearch={urllib.parse.quote(search_q)}&gsrnamespace=6&gsrlimit=12"
-            f"&prop=imageinfo&iiprop=url|mime&format=json"
+            f"&prop=imageinfo&iiprop=url|mime&iiurlwidth=960&format=json"
         )
         req = urllib.request.Request(commons_url, headers={'User-Agent': 'TripTics/1.0 (https://github.com/chowdary-yashwanth18/TripTics; travel@triptics.org)'})
         with urllib.request.urlopen(req, timeout=4) as response:
@@ -823,7 +823,7 @@ def _fetch_commons_ranked(search_q, subject_q, limit, is_hotel_query=False):
             for pinfo in pages.values():
                 ii = pinfo.get('imageinfo', [])
                 if ii and ii[0].get('mime') in ['image/jpeg', 'image/jpg', 'image/png', 'image/webp']:
-                    file_url = ii[0].get('url', '')
+                    file_url = re.sub(r'\?utm_source=.*$', '', ii[0].get('thumburl') or ii[0].get('url', ''))
                     title = pinfo.get('title', '')
                     if _is_valid_image_url(file_url):
                         sc = _score_media_match(subject_q, title, is_hotel_query=is_hotel_query)
@@ -873,8 +873,11 @@ def _fetch_wikipedia_exact(search_q, subject_q, limit, is_hotel_query=False):
                     if is_hotel_query:
                         if not any(hk in extract_low for hk in ['hotel', 'resort', 'palace hotel', 'ryokan', 'hospitality', 'accommodation', 'luxury hotel', 'historic hotel', 'skyscraper']):
                             continue
-                    img = data2.get('originalimage', {}).get('source') or data2.get('thumbnail', {}).get('source')
+                    img = data2.get('thumbnail', {}).get('source') or data2.get('originalimage', {}).get('source')
                     if img and _is_valid_image_url(img) and not any(bad in img.lower() for bad in BAD_MEDIA_TERMS):
+                        img = re.sub(r'\?.*$', '', img)
+                        if '/thumb/' in img:
+                            img = re.sub(r'/\d+px-', '/960px-', img)
                         if img not in out:
                             out.append(img)
                             if len(out) >= limit:
@@ -921,13 +924,13 @@ def _fetch_wikidata_p18(search_q, subject_q, limit, is_hotel_query=False):
         if not filenames:
             return out
 
-        ci_url = f"https://commons.wikimedia.org/w/api.php?action=query&titles={urllib.parse.quote('|'.join(filenames[:limit]))}&prop=imageinfo&iiprop=url|mime&format=json"
+        ci_url = f"https://commons.wikimedia.org/w/api.php?action=query&titles={urllib.parse.quote('|'.join(filenames[:limit]))}&prop=imageinfo&iiprop=url|mime&iiurlwidth=960&format=json"
         with urllib.request.urlopen(urllib.request.Request(ci_url, headers=hdr), timeout=4) as resp3:
             ci_data = json.loads(resp3.read().decode())
         for pinfo in ci_data.get('query', {}).get('pages', {}).values():
             ii = pinfo.get('imageinfo', [])
             if ii and ii[0].get('mime') in ['image/jpeg', 'image/jpg', 'image/png', 'image/webp']:
-                u = ii[0].get('url', '')
+                u = re.sub(r'\?utm_source=.*$', '', ii[0].get('thumburl') or ii[0].get('url', ''))
                 if _is_valid_image_url(u) and not any(b in u.lower() for b in BAD_MEDIA_TERMS) and u not in out:
                     out.append(u)
                     if len(out) >= limit:

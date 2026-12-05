@@ -985,7 +985,8 @@
                     {% endif %}
                 </div>
                 <div class="col-md-5">
-                    <img src="{{ state_info.image_url }}" alt="State Image" class="img-fluid h-100 w-100" style="object-fit: cover; min-height: 100%;" onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1476514525535-07fb3b4ae5f1?auto=format&fit=crop&w=1200&q=80';">
+                    {% set hero_fallback_map = 'https://images.unsplash.com/photo-1524492412937-b28074a5d7da?auto=format&fit=crop&w=1200&q=80' %}
+                    <img id="stateHeroImg" src="{{ state_info.image_url or hero_fallback_map }}" alt="{{ target_location or 'Destination' }}" class="img-fluid h-100 w-100" style="object-fit: cover; min-height: 100%;" data-query="{{ (target_location or '') ~ ' landmark' }}" onerror="if(!this.dataset.triedApi){this.dataset.triedApi='1';fetch('/api/image?q='+encodeURIComponent(this.dataset.query)+'&limit=1').then(r=>r.json()).then(d=>{if(d&&d.is_exact&&d.urls&&d.urls[0]){this.src=d.urls[0];}else{this.style.display='none';}}).catch(()=>{this.style.display='none';});}else{this.style.display='none';}">
                 </div>
             </div>
         </div>

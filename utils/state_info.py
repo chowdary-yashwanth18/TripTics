@@ -61,7 +61,7 @@ STATE_INFO = {
                 "Talakona Waterfalls", "Ethipothala Falls", "Jalatarangini Waterfall", "Coringa Wildlife Sanctuary"
             ]
         },
-        "image_url": "https://images.unsplash.com/photo-1629851603513-fdfab5047b4d?auto=format&fit=crop&q=80&w=1200"
+        "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4e/Tirumala_090615.jpg/960px-Tirumala_090615.jpg"
     },
     "Telangana": {
         "title": "It's All in It",
@@ -86,7 +86,7 @@ STATE_INFO = {
                 "KBR National Park", "Ananthagiri Hills"
             ]
         },
-        "image_url": "https://images.unsplash.com/photo-1555503080-69ec069698c9?auto=format&fit=crop&q=80&w=1200"
+        "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/71/Charminar_Hyderabad_1.jpg/960px-Charminar_Hyderabad_1.jpg"
     },
     "Karnataka": {
         "title": "One State, Many Worlds",
@@ -111,7 +111,7 @@ STATE_INFO = {
                 "Brindavan Gardens", "Dandeli Wildlife Sanctuary", "GRS Fantasy Park"
             ]
         },
-        "image_url": "https://images.unsplash.com/photo-1600100397608-f010f41cb8d1?auto=format&fit=crop&q=80&w=1200"
+        "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/dd/Wide_angle_of_Galigopuram_of_Virupaksha_Temple%2C_Hampi_%2804%29_%28cropped%29.jpg/960px-Wide_angle_of_Galigopuram_of_Virupaksha_Temple%2C_Hampi_%2804%29_%28cropped%29.jpg"
     },
     "Tamil Nadu": {
         "title": "Where Stories Never End",
@@ -132,7 +132,7 @@ STATE_INFO = {
                 "Vivekananda Rock Memorial (Kanyakumari)", "Dhanushkodi Beach", "Pamban Bridge", "Pancha Rathas", "Fort St. George", "Adiyogi Shiva Statue"
             ]
         },
-        "image_url": "https://images.unsplash.com/photo-1582510003544-4d00b1f74d6d?auto=format&fit=crop&q=80&w=1200"
+        "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e9/An_aerial_view_of_Madurai_city_from_atop_of_Meenakshi_Amman_temple.jpg/960px-An_aerial_view_of_Madurai_city_from_atop_of_Meenakshi_Amman_temple.jpg"
     },
     "Goa": {
         "title": "The Pearl of the Orient",
@@ -192,7 +192,7 @@ STATE_INFO = {
                 "Adventure Island Rohini", "Lodhi Gardens", "Connaught Place", "Dilli Haat", "National Museum"
             ]
         },
-        "image_url": "https://images.unsplash.com/photo-1587474260525-1e3c88081a95?auto=format&fit=crop&q=80&w=1200"
+        "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3b/India_Gate_front.jpg/960px-India_Gate_front.jpg"
     },
     "Rajasthan": {
         "title": "The Land of Kings",
@@ -284,7 +284,7 @@ STATE_INFO = {
                 "Partition Museum", "Durgiana Temple", "Gobindgarh Fort", "Virasat-e-Khalsa (Anandpur Sahib)"
             ]
         },
-        "image_url": "https://images.unsplash.com/photo-1610471901198-385fb93c0bc5?auto=format&fit=crop&q=80&w=1200"
+        "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/94/The_Golden_Temple_of_Amrithsar_7.jpg/960px-The_Golden_Temple_of_Amrithsar_7.jpg"
     },
     "Gujarat": {
         "title": "The Jewel of Western India",
@@ -301,7 +301,7 @@ STATE_INFO = {
                 "Kankaria Lakefront", "Shankus Water Park & Resort"
             ]
         },
-        "image_url": "https://images.unsplash.com/photo-1587326848135-2666a4bc4d15?auto=format&fit=crop&q=80&w=1200"
+        "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b2/Rann_of_Kutch_-_White_Desert.jpg/960px-Rann_of_Kutch_-_White_Desert.jpg"
     },
     "Madhya Pradesh": {
         "title": "The Heart of Incredible India",
@@ -317,7 +317,7 @@ STATE_INFO = {
                 "Bee Fall & Dhoopgarh (Pachmarhi)", "Upper Lake (Bhopal)", "Dhuandhar Falls (Bhedaghat)"
             ]
         },
-        "image_url": "https://images.unsplash.com/photo-1615413000627-2c9bb58f55da?auto=format&fit=crop&q=80&w=1200"
+        "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e7/1_Khajuraho.jpg/960px-1_Khajuraho.jpg"
     },
     "West Bengal": {
         "title": "The Cultural Capital",
@@ -349,7 +349,7 @@ STATE_INFO = {
                 "Nandankanan Zoological Park", "Raghurajpur Heritage Crafts Village"
             ]
         },
-        "image_url": "https://images.unsplash.com/photo-1614088034444-2f3b9fb75630?auto=format&fit=crop&q=80&w=1200"
+        "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/47/Konarka_Temple.jpg/960px-Konarka_Temple.jpg"
     },
     "Sikkim": {
         "title": "The Hidden Paradise",
@@ -361,7 +361,7 @@ STATE_INFO = {
                 "Pelling Skywalk", "Yumthang Valley", "Gurudongmar Lake", "Baba Harbhajan Singh Temple"
             ]
         },
-        "image_url": "https://images.unsplash.com/photo-1601633519842-887e35b75b9c?auto=format&fit=crop&q=80&w=1200"
+        "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b4/Tsongmo_Lake_or_Changu_Lake_-_East_Sikkim.jpg/960px-Tsongmo_Lake_or_Changu_Lake_-_East_Sikkim.jpg"
     },
     "Assam": {
         "title": "The Gateway to the North East",
@@ -374,7 +374,7 @@ STATE_INFO = {
                 "Jorhat Tea Gardens", "Pobitora Wildlife Sanctuary"
             ]
         },
-        "image_url": "https://images.unsplash.com/photo-1575880795454-e09fa56488a0?auto=format&fit=crop&q=80&w=1200"
+        "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/fe/Beauty_of_Kaziranga_National_Park.jpg/960px-Beauty_of_Kaziranga_National_Park.jpg"
     },
     "Meghalaya": {
         "title": "The Abode of Clouds",
@@ -386,7 +386,7 @@ STATE_INFO = {
                 "Umiam Lake", "Elephant Falls", "Shillong Peak", "Mawsmai Cave", "Mawlynnong Cleanest Village"
             ]
         },
-        "image_url": "https://images.unsplash.com/photo-1629255653556-9a5d1b3ec01b?auto=format&fit=crop&q=80&w=1200"
+        "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/78/NohKaLikai_Falls_V2_Wiki.jpg/960px-NohKaLikai_Falls_V2_Wiki.jpg"
     },
     "Vietnam": {
         "title": "Timeless Charm",
@@ -398,7 +398,7 @@ STATE_INFO = {
                 "Marble Mountains", "My Khe Beach", "Hoan Kiem Lake & Old Quarter (Hanoi)", "Phu Quoc Island", "Cu Chi Tunnels"
             ]
         },
-        "image_url": "https://images.unsplash.com/photo-1528127269322-539811f5241c?auto=format&fit=crop&q=80&w=1200"
+        "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/79/Ha_Long_Bay_in_2019.jpg/960px-Ha_Long_Bay_in_2019.jpg"
     },
     "Thailand": {
         "title": "The Land of Smiles",
@@ -458,7 +458,7 @@ STATE_INFO = {
                 "Sheikh Zayed Grand Mosque", "Burj Al Arab", "Aquaventure Waterpark (Atlantis The Palm)", "IMG Worlds of Adventure", "Dubai Miracle Garden", "Desert Safari"
             ]
         },
-        "image_url": "https://images.unsplash.com/photo-1512453979436-5a536965be23?auto=format&fit=crop&q=80&w=1200"
+        "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/90/Burj_Khalifa_%28worlds_tallest_building%29_and_the_Dubai_skyline_%2825781049892%29.jpg/960px-Burj_Khalifa_%28worlds_tallest_building%29_and_the_Dubai_skyline_%2825781049892%29.jpg"
     },
     "France": {
         "title": "Rendez-vous en France",
@@ -482,7 +482,7 @@ STATE_INFO = {
                 "St. Mark's Basilica & Grand Canal (Venice)", "Rialto Bridge", "Positano & Amalfi Coast", "Ravello"
             ]
         },
-        "image_url": "https://images.unsplash.com/photo-1498503182468-3b51fbb6cb1b?auto=format&fit=crop&q=80&w=1200"
+        "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/de/Colosseo_2020.jpg/960px-Colosseo_2020.jpg"
     },
     "UK": {
         "title": "Great Britain",
@@ -494,7 +494,7 @@ STATE_INFO = {
                 "Big Ben & Westminster Abbey", "Tower Bridge", "London Zoo (ZSL Regent's Park)", "Hyde Park", "Stonehenge"
             ]
         },
-        "image_url": "https://images.unsplash.com/photo-1513635269975-59693e0cd156?auto=format&fit=crop&q=80&w=1200"
+        "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/59/Tower_Bridge_at_Dawn.jpg/960px-Tower_Bridge_at_Dawn.jpg"
     },
     "Spain": {
         "title": "España",
@@ -584,7 +584,7 @@ STATE_INFO = {
                 "Karnak Temple", "Valley of the Kings", "Abu Simbel"
             ]
         },
-        "image_url": "https://images.unsplash.com/photo-1539650116574-8efeb43e2b50?auto=format&fit=crop&q=80&w=1200"
+        "image_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e7/Great_Pyramid_of_Giza_-_Pyramid_of_Khufu.jpg/960px-Great_Pyramid_of_Giza_-_Pyramid_of_Khufu.jpg"
     },
     "Tanzania": {
         "title": "Unforgettable",
