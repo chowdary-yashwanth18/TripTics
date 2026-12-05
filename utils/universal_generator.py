@@ -147,6 +147,8 @@ def generate_universal_destination(place_name, skip_attractions=False):
         # Fetch exact location banner image using verified photo cache / Wikipedia API (NEVER fall back to generic foreign lake boats)
         from utils.image_fetcher import fetch_image_meta
         meta_hero = fetch_image_meta(title, limit=1, allow_network=True)
+        if (not meta_hero or not meta_hero.get('is_exact')) and title.lower() != place_name.lower():
+            meta_hero = fetch_image_meta(place_name, limit=1, allow_network=True)
         image_url = meta_hero['urls'][0] if meta_hero and meta_hero.get('is_exact') and meta_hero.get('urls') else ""
 
         # Use real attractions for Must Visit Places (CSV + Registry + Wikipedia) — skipped if caller already has CSV attractions
