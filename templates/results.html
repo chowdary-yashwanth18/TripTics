@@ -79,7 +79,7 @@
                         <ul class="nav nav-pills nav-fill mb-3 p-1 bg-light rounded-pill border" id="guideTabs-{{ dest_id }}" role="tablist">
                             <li class="nav-item" role="presentation">
                                 <button class="nav-link active rounded-pill py-1 px-1 fw-bold" id="tab-route-btn-{{ dest_id }}" data-bs-toggle="pill" data-bs-target="#tab-route-{{ dest_id }}" type="button" role="tab" style="font-size: 0.68rem;">
-                                    🗺️ Route Map
+                                    🗓️ Day Plan
                                 </button>
                             </li>
                             <li class="nav-item" role="presentation">
@@ -111,11 +111,8 @@
 
                         <!-- Guide Tabs Content -->
                         <div class="tab-content" id="guideTabsContent-{{ dest_id }}">
-                            <!-- TAB 1: Route Map & Plan -->
+                            <!-- TAB 1: Day Plan -->
                             <div class="tab-pane fade show active" id="tab-route-{{ dest_id }}" role="tabpanel">
-                                <div class="mb-3 rounded-3 overflow-hidden border shadow-2xs" style="height: 220px;">
-                                    <iframe width="100%" height="100%" frameborder="0" style="border:0;" src="{{ guide.map_embed_url }}" allowfullscreen loading="lazy"></iframe>
-                                </div>
                                 <h6 class="fw-bold text-dark mb-2" style="font-size: 0.8rem;"><i class="bi bi-compass-fill text-primary"></i> Enthusiastic {{ guide.days }}-Day Route Roadmap:</h6>
                                 {% for day_plan in guide.enthusiastic_itinerary %}
                                 <div class="p-2 mb-2 bg-light rounded-3 border">
@@ -197,11 +194,13 @@
                                             </div>
                                             {% endif %}
                                             <div class="flex-grow-1 min-w-0">
-                                                <div class="d-flex justify-content-between align-items-center mb-1">
-                                                    <span class="fw-bold text-dark text-truncate" style="max-width: 72%;">🏨 {{ stay.name }}</span>
-                                                    <span class="badge bg-warning text-dark font-semibold py-0 px-2" style="font-size: 0.65rem;">
+                                                <div class="d-flex justify-content-between align-items-center gap-2 mb-1">
+                                                    <span class="fw-bold text-dark text-truncate min-w-0">🏨 {{ stay.name }}</span>
+                                                    {% if stay.rating %}
+                                                    <span class="badge bg-warning text-dark font-semibold py-0 px-2 flex-shrink-0" style="font-size: 0.65rem;">
                                                         ⭐ {{ stay.rating }}
                                                     </span>
+                                                    {% endif %}
                                                 </div>
                                                 {% if stay.badge %}
                                                 <div class="mb-1 d-flex flex-wrap gap-1 align-items-center">
@@ -412,11 +411,13 @@
                             </div>
                             {% endif %}
                             <div class="flex-grow-1 min-w-0">
-                                <div class="d-flex justify-content-between align-items-center">
-                                    <span class="fw-bold text-dark small text-truncate" style="max-width: 72%;">🏨 {{ stay.name }}</span>
-                                    <span class="badge bg-warning text-dark font-semibold py-0 px-2" style="font-size: 0.68rem;">
+                                <div class="d-flex justify-content-between align-items-center gap-2">
+                                    <span class="fw-bold text-dark small text-truncate min-w-0">🏨 {{ stay.name }}</span>
+                                    {% if stay.rating %}
+                                    <span class="badge bg-warning text-dark font-semibold py-0 px-2 flex-shrink-0" style="font-size: 0.68rem;">
                                         <i class="bi bi-star-fill text-dark me-1"></i> {{ stay.rating }}
                                     </span>
+                                    {% endif %}
                                 </div>
                                 {% if stay.badge %}
                                 <div class="mt-1 d-flex flex-wrap gap-1 align-items-center">
@@ -492,293 +493,81 @@
                 </div>
             </div>
 
-            {# ── Local Rides (Country-Specific & Custom Location Input) ── #}
-            {% set dest_attractions = rec.Attractions.split(',') if rec.Attractions else [] %}
+            {# ── Travel & Local Ride Apps (Direct App Links Only) ── #}
             <div class="mt-3 p-3 bg-light rounded-3 border" id="ride-card-{{ dest_id }}">
-                <div class="d-flex justify-content-between align-items-center mb-2">
-                    <div>
-                        <h6 class="fw-bold text-dark mb-0">
-                            <i class="bi bi-car-front-fill text-warning me-1"></i> Local Rides & Cabs (Uber, Rapido, Ola)
-                        </h6>
-                        <small class="text-muted" style="font-size: 0.7rem;" id="ride-subtitle-{{ dest_id }}">
-                            Enter your pickup & destination spot to find rides & book on official apps
-                        </small>
-                    </div>
-                    <button class="btn btn-sm btn-warning fw-bold text-dark rounded-pill py-0 px-3 shadow-xs" type="button" onclick="loadRides('{{ rec.Destination }}, {{ rec.State }}', '{{ dest_id }}')" id="btn-rides-{{ dest_id }}" style="font-size: 0.75rem;">
-                        <i class="bi bi-search me-1"></i> Find Rides
-                    </button>
-                </div>
+                <h6 class="fw-bold text-dark mb-2">
+                    <i class="bi bi-ticket-detailed-fill text-primary me-1"></i> Book Travel &amp; Rides
+                </h6>
 
-                {# ── Route Selector (Pickup & Destination Custom Input) ── #}
-                <div id="ride-controls-{{ dest_id }}" class="p-2 mb-2 bg-white rounded-3 border shadow-xs">
-                    <div class="row g-2 align-items-center">
-                        <div class="col-12 col-md-6">
-                            <label class="form-label text-muted small mb-1 fw-bold" style="font-size: 0.7rem;">
-                                <i class="bi bi-geo-alt-fill text-success"></i> Pickup Location:
-                            </label>
-                            <input type="text" class="form-control form-control-sm py-1" id="pickup-input-{{ dest_id }}" data-location="{{ rec.Destination }}, {{ rec.State }}" value="Current Location / Hotel" placeholder="Enter pickup address, hotel or station..." style="font-size: 0.75rem;">
-                            <div class="d-flex flex-wrap gap-1 mt-1">
-                                <button type="button" class="btn btn-xs btn-outline-secondary py-0 px-1 rounded-pill" style="font-size: 0.65rem;" onclick="setPickupPreset('{{ dest_id }}', '📍 Current Hotel / Resort')">📍 My Hotel</button>
-                                <button type="button" class="btn btn-xs btn-outline-secondary py-0 px-1 rounded-pill" style="font-size: 0.65rem;" onclick="setPickupPreset('{{ dest_id }}', '🚉 Central Railway Station')">🚉 Railway Station</button>
-                                <button type="button" class="btn btn-xs btn-outline-secondary py-0 px-1 rounded-pill" style="font-size: 0.65rem;" onclick="setPickupPreset('{{ dest_id }}', '✈️ Airport Terminal')">✈️ Airport</button>
-                                <button type="button" class="btn btn-xs btn-outline-secondary py-0 px-1 rounded-pill" style="font-size: 0.65rem;" onclick="setPickupPreset('{{ dest_id }}', '🚌 Bus Stand')">🚌 Bus Stand</button>
-                            </div>
-                        </div>
-                        <div class="col-12 col-md-6">
-                            <label class="form-label text-muted small mb-1 fw-bold" style="font-size: 0.7rem;">
-                                <i class="bi bi-pin-map-fill text-danger"></i> Where do you want to go? (Destination / Spot):
-                            </label>
-                            <input type="text" class="form-control form-control-sm py-1" id="dropoff-input-{{ dest_id }}" data-location="{{ rec.Destination }}, {{ rec.State }}" value="{{ dest_attractions[0].strip() if dest_attractions else 'Central Landmark' }}" placeholder="Enter spot name, mall, party venue, temple..." style="font-size: 0.75rem;">
-                            <div class="d-flex flex-wrap gap-1 mt-1" style="max-height: 48px; overflow-y: auto;">
-                                {% for attr in dest_attractions[:4] %}
-                                <button type="button" class="btn btn-xs btn-outline-primary py-0 px-1 rounded-pill text-truncate" style="font-size: 0.65rem; max-width: 140px;" onclick="setDropoffPreset('{{ dest_id }}', '{{ attr.strip() | replace("'", "\\'") }}')">🎯 {{ attr.strip() }}</button>
-                                {% endfor %}
-                            </div>
+                <div class="d-flex flex-column gap-2">
+                    {# Local Rides #}
+                    <div class="p-2 bg-white rounded-3 border shadow-xs">
+                        <div class="fw-semibold text-muted mb-1" style="font-size: 0.72rem;">🚕 Local Rides</div>
+                        <div class="d-flex flex-wrap gap-2">
+                            <a href="https://rapido.bike/" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-warning text-dark fw-semibold rounded-pill py-1 px-3 d-inline-flex align-items-center gap-1" style="font-size: 0.74rem;">
+                                <span>🏍️ Rapido</span><i class="bi bi-box-arrow-up-right" style="font-size: 0.6rem;"></i>
+                            </a>
+                            <a href="https://m.uber.com/ul/?action=setPickup&dropoff[formatted_address]={{ (rec.Destination ~ ', ' ~ rec.State)|urlencode }}" target="_blank" rel="noopener noreferrer" id="uber-link-{{ dest_id }}" data-base-dest="{{ rec.Destination ~ ', ' ~ rec.State }}" class="btn btn-sm btn-dark fw-semibold rounded-pill py-1 px-3 d-inline-flex align-items-center gap-1" style="font-size: 0.74rem;">
+                                <span>🚗 Uber</span><i class="bi bi-box-arrow-up-right" style="font-size: 0.6rem;"></i>
+                            </a>
+                            <a href="https://book.olacabs.com/" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-success fw-semibold rounded-pill py-1 px-3 d-inline-flex align-items-center gap-1" style="font-size: 0.74rem;">
+                                <span>🚖 Ola</span><i class="bi bi-box-arrow-up-right" style="font-size: 0.6rem;"></i>
+                            </a>
                         </div>
                     </div>
-                    <div class="mt-2 pt-2 border-top d-flex flex-wrap justify-content-between align-items-center gap-1" id="route-info-{{ dest_id }}">
-                        <!-- Route summary badge and navigation button will render here -->
-                    </div>
-                </div>
 
-                <div id="rides-{{ dest_id }}" class="list-group list-group-flush rounded mt-2">
-                    <!-- Rides will load here -->
+                    {# Flights #}
+                    <div class="p-2 bg-white rounded-3 border shadow-xs">
+                        <div class="fw-semibold text-muted mb-1" style="font-size: 0.72rem;">✈️ Book Flight</div>
+                        <div class="d-flex flex-wrap gap-2">
+                            <a href="https://www.makemytrip.com/flights/" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-primary fw-semibold rounded-pill py-1 px-3 d-inline-flex align-items-center gap-1" style="font-size: 0.74rem;">
+                                <span>MakeMyTrip</span><i class="bi bi-box-arrow-up-right" style="font-size: 0.6rem;"></i>
+                            </a>
+                            <a href="https://www.goindigo.in/" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-primary fw-semibold rounded-pill py-1 px-3 d-inline-flex align-items-center gap-1" style="font-size: 0.74rem;">
+                                <span>IndiGo</span><i class="bi bi-box-arrow-up-right" style="font-size: 0.6rem;"></i>
+                            </a>
+                            <a href="https://www.airindia.com/" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-danger fw-semibold rounded-pill py-1 px-3 d-inline-flex align-items-center gap-1" style="font-size: 0.74rem;">
+                                <span>Air India</span><i class="bi bi-box-arrow-up-right" style="font-size: 0.6rem;"></i>
+                            </a>
+                            <a href="https://www.skyscanner.co.in/" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-info text-dark fw-semibold rounded-pill py-1 px-3 d-inline-flex align-items-center gap-1" style="font-size: 0.74rem;">
+                                <span>Skyscanner</span><i class="bi bi-box-arrow-up-right" style="font-size: 0.6rem;"></i>
+                            </a>
+                        </div>
+                    </div>
+
+                    {# Trains #}
+                    <div class="p-2 bg-white rounded-3 border shadow-xs">
+                        <div class="fw-semibold text-muted mb-1" style="font-size: 0.72rem;">🚆 Book Train</div>
+                        <div class="d-flex flex-wrap gap-2">
+                            <a href="https://www.irctc.co.in/nget/train-search" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-primary fw-semibold rounded-pill py-1 px-3 d-inline-flex align-items-center gap-1" style="font-size: 0.74rem;">
+                                <span>IRCTC</span><i class="bi bi-box-arrow-up-right" style="font-size: 0.6rem;"></i>
+                            </a>
+                            <a href="https://www.ixigo.com/trains" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-primary fw-semibold rounded-pill py-1 px-3 d-inline-flex align-items-center gap-1" style="font-size: 0.74rem;">
+                                <span>ixigo Trains</span><i class="bi bi-box-arrow-up-right" style="font-size: 0.6rem;"></i>
+                            </a>
+                            <a href="https://www.confirmtkt.com/" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-success fw-semibold rounded-pill py-1 px-3 d-inline-flex align-items-center gap-1" style="font-size: 0.74rem;">
+                                <span>ConfirmTkt</span><i class="bi bi-box-arrow-up-right" style="font-size: 0.6rem;"></i>
+                            </a>
+                        </div>
+                    </div>
+
+                    {# Buses & Outstation Cabs #}
+                    <div class="p-2 bg-white rounded-3 border shadow-xs">
+                        <div class="fw-semibold text-muted mb-1" style="font-size: 0.72rem;">🚌 Bus &amp; Outstation Cab</div>
+                        <div class="d-flex flex-wrap gap-2">
+                            <a href="https://www.redbus.in/" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-danger fw-semibold rounded-pill py-1 px-3 d-inline-flex align-items-center gap-1" style="font-size: 0.74rem;">
+                                <span>RedBus</span><i class="bi bi-box-arrow-up-right" style="font-size: 0.6rem;"></i>
+                            </a>
+                            <a href="https://www.abhibus.com/" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-danger fw-semibold rounded-pill py-1 px-3 d-inline-flex align-items-center gap-1" style="font-size: 0.74rem;">
+                                <span>AbhiBus</span><i class="bi bi-box-arrow-up-right" style="font-size: 0.6rem;"></i>
+                            </a>
+                            <a href="https://www.savaari.com/" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-secondary text-dark fw-semibold rounded-pill py-1 px-3 d-inline-flex align-items-center gap-1" style="font-size: 0.74rem;">
+                                <span>Savaari Cabs</span><i class="bi bi-box-arrow-up-right" style="font-size: 0.6rem;"></i>
+                            </a>
+                        </div>
+                    </div>
                 </div>
             </div>
-
-            {# ── Travel Options (All Modes Guaranteed & Filterable) ── #}
-            {% if starting_city %}
-                {% set dest_id = rec.dest_id if rec.dest_id else (rec.Destination | replace(' ', '_') | replace(',', '') | replace("'", "") | replace('-', '_')) %}
-                <div class="mt-4">
-                    <div class="d-flex justify-content-between align-items-center mb-2">
-                        <h6 class="fw-bold text-dark mb-0">
-                            <i class="bi bi-ticket-detailed-fill text-primary"></i> Travel Options (Flights, Trains, Buses & Cabs)
-                        </h6>
-                        <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill font-semibold px-2 py-1" style="font-size: 0.68rem;">
-                            <i class="bi bi-shield-check me-1"></i> All Modes Verified
-                        </span>
-                    </div>
-
-                    {# ── Mode Filter Buttons ── #}
-                    <div class="btn-group btn-group-sm mb-2 w-100" role="group" id="mode-filters-{{ dest_id }}">
-                        <button type="button" class="btn btn-sm btn-outline-primary active py-1" onclick="filterTransportMode('{{ dest_id }}', 'all')">🌟 All Modes</button>
-                        <button type="button" class="btn btn-sm btn-outline-primary py-1" onclick="filterTransportMode('{{ dest_id }}', 'flight')">✈️ Flights</button>
-                        <button type="button" class="btn btn-sm btn-outline-primary py-1" onclick="filterTransportMode('{{ dest_id }}', 'train')">🚆 Trains</button>
-                        <button type="button" class="btn btn-sm btn-outline-primary py-1" onclick="filterTransportMode('{{ dest_id }}', 'bus')">🚌 Buses</button>
-                        <button type="button" class="btn btn-sm btn-outline-primary py-1" onclick="filterTransportMode('{{ dest_id }}', 'cab')">🚗 Cabs / Road</button>
-                    </div>
-
-                    <div class="accordion" id="travelAccordion{{ dest_id }}">
-                        {% if rec.Outbound_Options %}
-                        <div class="accordion-item border-0 shadow-sm mb-3 rounded-3 overflow-hidden">
-                            <h2 class="accordion-header" id="headingOutbound{{ dest_id }}">
-                                <button class="accordion-button py-2 px-3 fw-bold" type="button" data-bs-toggle="collapse" data-bs-target="#collapseOutbound{{ dest_id }}">
-                                    <i class="bi bi-airplane-engines-fill text-primary me-2"></i> Outbound Transit (To {{ rec.Destination }})
-                                </button>
-                            </h2>
-                            <div id="collapseOutbound{{ dest_id }}" class="accordion-collapse collapse show">
-                                <div class="accordion-body p-2 bg-light">
-                                    <div class="list-group list-group-flush rounded">
-                                        {% set shown_out_alerts = [] %}
-                                        {% for opt in rec.Outbound_Options %}
-                                        {% if opt.route_message and (opt.mode ~ opt.route_message) not in shown_out_alerts %}
-                                        {% set _ = shown_out_alerts.append(opt.mode ~ opt.route_message) %}
-                                        <div class="transport-item-{{ dest_id }} alert alert-warning p-2 mb-2 shadow-xs rounded-3" data-mode="{{ opt.mode }}" style="border-left: 4px solid var(--bs-warning);">
-                                            <div class="d-flex align-items-center gap-2">
-                                                <span class="fs-5">{{ opt.icon }}</span>
-                                                <div class="w-100">
-                                                    <h6 class="fw-bold mb-0 text-dark small" style="font-size: 0.8rem;">
-                                                        {{ "✈️ Via Route & Path (Connecting Flight via Airport Hub)" if opt.mode == 'flight' else ("🚆 Via Route & Path (Connecting Railway Route via Junction)" if opt.mode == 'train' else ("🚌 Via Route & Path (Connecting Bus Transit via Hub)" if opt.mode == 'bus' else "🚗 Via Highway Route & Path")) }}
-                                                    </h6>
-                                                    <p class="mb-0 small text-dark mt-1" style="font-size: 0.74rem;">{{ opt.route_message }}</p>
-                                                    {% if opt.mode == 'flight' %}
-                                                    <div class="mt-1 small text-muted" style="font-size: 0.68rem;">
-                                                        <i class="bi bi-lightbulb-fill text-warning"></i> Looking for other options? Switch to <a href="javascript:void(0)" onclick="filterTransportMode('{{ dest_id }}', 'train')" class="fw-bold text-decoration-none text-primary">🚆 Trains</a>, <a href="javascript:void(0)" onclick="filterTransportMode('{{ dest_id }}', 'bus')" class="fw-bold text-decoration-none text-success">🚌 Buses</a>, or <a href="javascript:void(0)" onclick="filterTransportMode('{{ dest_id }}', 'cab')" class="fw-bold text-decoration-none text-danger">🚗 Cabs</a>.
-                                                    </div>
-                                                    {% elif opt.mode == 'train' %}
-                                                    <div class="mt-1 small text-muted" style="font-size: 0.68rem;">
-                                                        <i class="bi bi-lightbulb-fill text-warning"></i> Looking for other options? Switch to <a href="javascript:void(0)" onclick="filterTransportMode('{{ dest_id }}', 'flight')" class="fw-bold text-decoration-none text-primary">✈️ Flights</a>, <a href="javascript:void(0)" onclick="filterTransportMode('{{ dest_id }}', 'bus')" class="fw-bold text-decoration-none text-success">🚌 Buses</a>, or <a href="javascript:void(0)" onclick="filterTransportMode('{{ dest_id }}', 'cab')" class="fw-bold text-decoration-none text-danger">🚗 Cabs</a>.
-                                                    </div>
-                                                    {% elif opt.mode == 'bus' %}
-                                                    <div class="mt-1 small text-muted" style="font-size: 0.68rem;">
-                                                        <i class="bi bi-lightbulb-fill text-warning"></i> Looking for other options? Switch to <a href="javascript:void(0)" onclick="filterTransportMode('{{ dest_id }}', 'train')" class="fw-bold text-decoration-none text-primary">🚆 Trains</a>, <a href="javascript:void(0)" onclick="filterTransportMode('{{ dest_id }}', 'flight')" class="fw-bold text-decoration-none text-primary">✈️ Flights</a>, or <a href="javascript:void(0)" onclick="filterTransportMode('{{ dest_id }}', 'cab')" class="fw-bold text-decoration-none text-danger">🚗 Cabs</a>.
-                                                    </div>
-                                                    {% endif %}
-                                                </div>
-                                            </div>
-                                        </div>
-                                        {% endif %}
-                                        <div class="transport-item-{{ dest_id }} list-group-item d-flex justify-content-between align-items-center py-2 px-2 bg-white mb-1 border rounded shadow-sm" data-mode="{{ opt.mode }}">
-                                            <div class="d-flex align-items-center">
-                                                <div class="fs-4 me-2">{{ opt.icon }}</div>
-                                                <div>
-                                                    <h6 class="mb-0 fw-bold small text-primary">{{ opt.name }} <span class="badge bg-secondary ms-1" style="font-size: 0.6rem;">{{ opt.class_type }}</span></h6>
-                                                    <div class="text-muted" style="font-size: 0.75rem;">
-                                                        <div class="text-dark fw-medium mb-1"><i class="bi bi-geo-alt"></i> {{ opt.legs[0].origin }} &rarr; {{ opt.legs[-1].destination }}</div>
-                                                        <span class="fw-bold text-dark">{{ opt.start_time }}</span> &rarr; <span class="fw-bold text-dark">{{ opt.end_time }}</span> ({{ opt.duration }})
-                                                    </div>
-                                                    <div class="d-flex align-items-center gap-1 mt-1">
-                                                        <span class="badge bg-{{ opt.vacancy.color }} text-{{ 'dark' if opt.vacancy.color == 'warning' else 'white' }}" style="font-size: 0.65rem;">
-                                                            {{ opt.vacancy.text }}
-                                                        </span>
-                                                        {% if opt.provenance and opt.provenance.is_verified %}
-                                                        <span class="badge bg-success-subtle text-success border border-success-subtle" style="font-size: 0.62rem;">
-                                                            <i class="bi bi-shield-check"></i> Verified
-                                                        </span>
-                                                        {% endif %}
-                                                    </div>
-                                                </div>
-                                            </div>
-                                            <div class="text-end">
-                                                {% set official_portal = "IRCTC Official Portal" if opt.mode == 'train' else ("Official Airline Portal" if opt.mode == 'flight' else ("Savaari / MMT Cabs" if opt.mode in ['cab', 'car'] else "Official State RTC / RedBus")) %}
-                                                {% set book_url = opt.booking_url if opt.booking_url else ("https://www.redbus.in/" if opt.mode == 'bus' else ("https://www.irctc.co.in/nget/train-search" if opt.mode == 'train' else ("https://www.savaari.com/" if opt.mode in ['cab', 'car'] else "https://www.makemytrip.com/flights/"))) %}
-                                                <span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill font-semibold mb-1 d-inline-block" style="font-size: 0.68rem;">
-                                                    <i class="bi bi-box-arrow-up-right me-1"></i> {{ official_portal }}
-                                                </span>
-                                                <div>
-                                                    <a href="{{ book_url }}" target="_blank" class="btn btn-sm btn-primary shadow-sm rounded-pill py-1 px-3 d-inline-flex align-items-center gap-1" style="font-size: 0.72rem;">
-                                                        <span>Book on {{ "IRCTC" if opt.mode == 'train' else ("Airline" if opt.mode == 'flight' else ("Cab Portal" if opt.mode in ['cab', 'car'] else "RTC / RedBus")) }}</span>
-                                                        <i class="bi bi-arrow-up-right" style="font-size: 0.62rem;"></i>
-                                                    </a>
-                                                </div>
-                                            </div>
-                                        </div>
-                                        {% if opt.legs and opt.legs|length > 1 %}
-                                        <div class="transport-item-{{ dest_id }} list-group-item py-2 px-3 mb-2 bg-light border-0 shadow-sm rounded" data-mode="{{ opt.mode }}">
-                                            <h6 class="small fw-bold text-dark mb-2 border-bottom pb-1">
-                                                <i class="bi bi-signpost-split-fill text-primary me-1"></i> Via Route & Connecting Path ({{ opt.legs|length }} Legs)
-                                            </h6>
-                                            <div class="ps-2" style="border-left: 2px dashed #0d6efd;">
-                                                {% for leg in opt.legs %}
-                                                <div class="d-flex justify-content-between align-items-center mb-2 position-relative" style="padding-left: 15px;">
-                                                    <div class="position-absolute" style="left: -21px; top: 5px; width: 10px; height: 10px; border-radius: 50%; background: {% if loop.first %}#198754{% elif loop.last %}#dc3545{% else %}#0d6efd{% endif %};"></div>
-                                                    <div>
-                                                        <div class="fw-bold small text-dark"><span class="badge bg-secondary me-1" style="font-size: 0.62rem;">Leg {{ loop.index }}</span> {{ leg.origin }} &rarr; {{ leg.destination }}</div>
-                                                        <div class="text-muted" style="font-size: 0.72rem;">{{ leg.icon }} <span class="fw-semibold">{{ leg.name }}</span> | {{ leg.start_time }} - {{ leg.end_time }} ({{ leg.duration }})</div>
-                                                    </div>
-                                                    <div class="text-end">
-                                                        {% set leg_book_url = leg.booking_url if leg.booking_url else ("https://www.irctc.co.in/nget/train-search" if leg.mode == 'train' else ("https://www.redbus.in/" if leg.mode == 'bus' else ("https://www.savaari.com/" if leg.mode in ['cab', 'car'] else "https://www.makemytrip.com/flights/"))) %}
-                                                        {% set leg_book_label = "IRCTC" if leg.mode == 'train' else ("RedBus" if leg.mode == 'bus' else ("Cab" if leg.mode in ['cab', 'car'] else "Airline")) %}
-                                                        <a href="{{ leg_book_url }}" target="_blank" class="btn btn-sm btn-outline-primary rounded-pill py-0 px-2" style="font-size: 0.65rem;">Book {{ leg_book_label }} <i class="bi bi-box-arrow-up-right"></i></a>
-                                                    </div>
-                                                </div>
-                                                {% endfor %}
-                                            </div>
-                                        </div>
-                                        {% endif %}
-                                        {% endfor %}
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                        {% endif %}
-                        
-                        {% if rec.Return_Options %}
-                        <div class="accordion-item border-0 shadow-sm rounded-3 overflow-hidden">
-                            <h2 class="accordion-header" id="headingReturn{{ dest_id }}">
-                                <button class="accordion-button py-2 px-3 fw-bold text-danger" type="button" data-bs-toggle="collapse" data-bs-target="#collapseReturn{{ dest_id }}">
-                                    <i class="bi bi-airplane-landing-fill text-danger me-2"></i> Return Transit (From {{ rec.Destination }} to {{ rec.Starting_City or 'Hometown' }})
-                                </button>
-                            </h2>
-                            <div id="collapseReturn{{ dest_id }}" class="accordion-collapse collapse show">
-                                <div class="accordion-body p-2 bg-light">
-                                    <div class="list-group list-group-flush rounded">
-                                        {% set shown_ret_alerts = [] %}
-                                        {% for opt in rec.Return_Options %}
-                                        {% if opt.route_message and (opt.mode ~ opt.route_message) not in shown_ret_alerts %}
-                                        {% set _ = shown_ret_alerts.append(opt.mode ~ opt.route_message) %}
-                                        <div class="transport-item-{{ dest_id }} alert alert-warning p-2 mb-2 shadow-xs rounded-3" data-mode="{{ opt.mode }}" style="border-left: 4px solid var(--bs-warning);">
-                                            <div class="d-flex align-items-center gap-2">
-                                                <span class="fs-5">{{ opt.icon }}</span>
-                                                <div class="w-100">
-                                                    <h6 class="fw-bold mb-0 text-dark small" style="font-size: 0.8rem;">
-                                                        {{ "✈️ Via Route & Path (Connecting Flight via Airport Hub)" if opt.mode == 'flight' else ("🚆 Via Route & Path (Connecting Railway Route via Junction)" if opt.mode == 'train' else ("🚌 Via Route & Path (Connecting Bus Transit via Hub)" if opt.mode == 'bus' else "🚗 Via Highway Route & Path")) }}
-                                                    </h6>
-                                                    <p class="mb-0 small text-dark mt-1" style="font-size: 0.74rem;">{{ opt.route_message }}</p>
-                                                    {% if opt.mode == 'flight' %}
-                                                    <div class="mt-1 small text-muted" style="font-size: 0.68rem;">
-                                                        <i class="bi bi-lightbulb-fill text-warning"></i> Looking for other options? Switch to <a href="javascript:void(0)" onclick="filterTransportMode('{{ dest_id }}', 'train')" class="fw-bold text-decoration-none text-primary">🚆 Trains</a>, <a href="javascript:void(0)" onclick="filterTransportMode('{{ dest_id }}', 'bus')" class="fw-bold text-decoration-none text-success">🚌 Buses</a>, or <a href="javascript:void(0)" onclick="filterTransportMode('{{ dest_id }}', 'cab')" class="fw-bold text-decoration-none text-danger">🚗 Cabs</a>.
-                                                    </div>
-                                                    {% elif opt.mode == 'train' %}
-                                                    <div class="mt-1 small text-muted" style="font-size: 0.68rem;">
-                                                        <i class="bi bi-lightbulb-fill text-warning"></i> Looking for other options? Switch to <a href="javascript:void(0)" onclick="filterTransportMode('{{ dest_id }}', 'flight')" class="fw-bold text-decoration-none text-primary">✈️ Flights</a>, <a href="javascript:void(0)" onclick="filterTransportMode('{{ dest_id }}', 'bus')" class="fw-bold text-decoration-none text-success">🚌 Buses</a>, or <a href="javascript:void(0)" onclick="filterTransportMode('{{ dest_id }}', 'cab')" class="fw-bold text-decoration-none text-danger">🚗 Cabs</a>.
-                                                    </div>
-                                                    {% elif opt.mode == 'bus' %}
-                                                    <div class="mt-1 small text-muted" style="font-size: 0.68rem;">
-                                                        <i class="bi bi-lightbulb-fill text-warning"></i> Looking for other options? Switch to <a href="javascript:void(0)" onclick="filterTransportMode('{{ dest_id }}', 'train')" class="fw-bold text-decoration-none text-primary">🚆 Trains</a>, <a href="javascript:void(0)" onclick="filterTransportMode('{{ dest_id }}', 'flight')" class="fw-bold text-decoration-none text-primary">✈️ Flights</a>, or <a href="javascript:void(0)" onclick="filterTransportMode('{{ dest_id }}', 'cab')" class="fw-bold text-decoration-none text-danger">🚗 Cabs</a>.
-                                                    </div>
-                                                    {% endif %}
-                                                </div>
-                                            </div>
-                                        </div>
-                                        {% endif %}
-                                        <div class="transport-item-{{ dest_id }} list-group-item d-flex justify-content-between align-items-center py-2 px-2 bg-white mb-1 border rounded shadow-sm" data-mode="{{ opt.mode }}">
-                                            <div class="d-flex align-items-center">
-                                                <div class="fs-4 me-2">{{ opt.icon }}</div>
-                                                <div>
-                                                    <h6 class="mb-0 fw-bold small text-danger">{{ opt.name }} <span class="badge bg-secondary ms-1" style="font-size: 0.6rem;">{{ opt.class_type }}</span></h6>
-                                                    <div class="text-muted" style="font-size: 0.75rem;">
-                                                        <div class="text-dark fw-medium mb-1"><i class="bi bi-geo-alt"></i> {{ opt.legs[0].origin }} &rarr; {{ opt.legs[-1].destination }}</div>
-                                                        <span class="fw-bold text-dark">{{ opt.start_time }}</span> &rarr; <span class="fw-bold text-dark">{{ opt.end_time }}</span> ({{ opt.duration }})
-                                                    </div>
-                                                    <div class="d-flex align-items-center gap-1 mt-1">
-                                                        <span class="badge bg-{{ opt.vacancy.color }} text-{{ 'dark' if opt.vacancy.color == 'warning' else 'white' }}" style="font-size: 0.65rem;">
-                                                            {{ opt.vacancy.text }}
-                                                        </span>
-                                                        {% if opt.provenance and opt.provenance.is_verified %}
-                                                        <span class="badge bg-success-subtle text-success border border-success-subtle" style="font-size: 0.62rem;">
-                                                            <i class="bi bi-shield-check"></i> Verified
-                                                        </span>
-                                                        {% endif %}
-                                                    </div>
-                                                </div>
-                                            </div>
-                                            <div class="text-end">
-                                                {% set official_portal = "IRCTC Official Portal" if opt.mode == 'train' else ("Official Airline Portal" if opt.mode == 'flight' else ("Savaari / MMT Cabs" if opt.mode in ['cab', 'car'] else "Official State RTC / RedBus")) %}
-                                                {% set book_url = opt.booking_url if opt.booking_url else ("https://www.redbus.in/" if opt.mode == 'bus' else ("https://www.irctc.co.in/nget/train-search" if opt.mode == 'train' else ("https://www.savaari.com/" if opt.mode in ['cab', 'car'] else "https://www.makemytrip.com/flights/"))) %}
-                                                <span class="badge bg-danger-subtle text-danger border border-danger-subtle rounded-pill font-semibold mb-1 d-inline-block" style="font-size: 0.68rem;">
-                                                    <i class="bi bi-box-arrow-up-right me-1"></i> {{ official_portal }}
-                                                </span>
-                                                <div>
-                                                    <a href="{{ book_url }}" target="_blank" class="btn btn-sm btn-danger shadow-sm rounded-pill py-1 px-3 d-inline-flex align-items-center gap-1" style="font-size: 0.72rem;">
-                                                        <span>Book on {{ "IRCTC" if opt.mode == 'train' else ("Airline" if opt.mode == 'flight' else ("Cab Portal" if opt.mode in ['cab', 'car'] else "RTC / RedBus")) }}</span>
-                                                        <i class="bi bi-arrow-up-right" style="font-size: 0.62rem;"></i>
-                                                    </a>
-                                                </div>
-                                            </div>
-                                        </div>
-                                        {% if opt.legs and opt.legs|length > 1 %}
-                                        <div class="transport-item-{{ dest_id }} list-group-item py-2 px-3 mb-2 bg-light border-0 shadow-sm rounded" data-mode="{{ opt.mode }}">
-                                            <h6 class="small fw-bold text-dark mb-2 border-bottom pb-1">
-                                                <i class="bi bi-signpost-split-fill text-danger me-1"></i> Via Route & Connecting Path ({{ opt.legs|length }} Legs)
-                                            </h6>
-                                            <div class="ps-2" style="border-left: 2px dashed #dc3545;">
-                                                {% for leg in opt.legs %}
-                                                <div class="d-flex justify-content-between align-items-center mb-2 position-relative" style="padding-left: 15px;">
-                                                    <div class="position-absolute" style="left: -21px; top: 5px; width: 10px; height: 10px; border-radius: 50%; background: {% if loop.first %}#198754{% elif loop.last %}#dc3545{% else %}#dc3545{% endif %};"></div>
-                                                    <div>
-                                                        <div class="fw-bold small text-dark"><span class="badge bg-secondary me-1" style="font-size: 0.62rem;">Leg {{ loop.index }}</span> {{ leg.origin }} &rarr; {{ leg.destination }}</div>
-                                                        <div class="text-muted" style="font-size: 0.72rem;">{{ leg.icon }} <span class="fw-semibold">{{ leg.name }}</span> | {{ leg.start_time }} - {{ leg.end_time }} ({{ leg.duration }})</div>
-                                                    </div>
-                                                    <div class="text-end">
-                                                        {% set leg_book_url = leg.booking_url if leg.booking_url else ("https://www.irctc.co.in/nget/train-search" if leg.mode == 'train' else ("https://www.redbus.in/" if leg.mode == 'bus' else ("https://www.savaari.com/" if leg.mode in ['cab', 'car'] else "https://www.makemytrip.com/flights/"))) %}
-                                                        {% set leg_book_label = "IRCTC" if leg.mode == 'train' else ("RedBus" if leg.mode == 'bus' else ("Cab" if leg.mode in ['cab', 'car'] else "Airline")) %}
-                                                        <a href="{{ leg_book_url }}" target="_blank" class="btn btn-sm btn-outline-danger rounded-pill py-0 px-2" style="font-size: 0.65rem;">Book {{ leg_book_label }} <i class="bi bi-box-arrow-up-right"></i></a>
-                                                    </div>
-                                                </div>
-                                                {% endfor %}
-                                            </div>
-                                        </div>
-                                        {% endif %}
-                                        {% endfor %}
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                        {% endif %}
-                    </div>
-                </div>
-            {% endif %}
 
             {# ── Available ATMs Nearby Transit Hubs (Railway Stations, Bus Stops & Airports) ── #}
             {% if rec.atms %}
@@ -991,200 +780,13 @@
             </div>
         </div>
         
-        <!-- Google Map Section -->
-        <div class="glass-card mb-4 rounded-4 overflow-hidden shadow-sm p-2 bg-white">
-            {% set map_location = target_location if target_location else (recommendations[0].State if recommendations else (alternatives[0].State if alternatives else 'India')) %}
-            <h5 class="fw-bold text-start px-3 pt-2 text-primary"><i class="bi bi-map-fill"></i> Map of {{ map_location.title() }}</h5>
-            <div class="w-100" style="height: 350px;">
-                <iframe width="100%" height="100%" frameborder="0" style="border:0; border-radius: 0.5rem;" src="https://maps.google.com/maps?q={{ map_location|urlencode }}&t=&z=10&ie=UTF8&iwloc=&output=embed" allowfullscreen loading="lazy"></iframe>
-            </div>
-        </div>
         {% else %}
         <h2 class="display-5 fw-bold gradient-text">Trip Recommendations</h2>
-        <!-- Google Map Section (No exact state info) -->
-        <div class="glass-card mb-4 mt-3 rounded-4 overflow-hidden shadow-sm p-2 bg-white mx-auto" style="max-width: 800px;">
-            {% set map_location = target_location if target_location else (recommendations[0].State if recommendations else (alternatives[0].State if alternatives else 'India')) %}
-            <h5 class="fw-bold text-start px-3 pt-2 text-primary"><i class="bi bi-map-fill"></i> Destination Area</h5>
-            <div class="w-100" style="height: 300px;">
-                <iframe width="100%" height="100%" frameborder="0" style="border:0; border-radius: 0.5rem;" src="https://maps.google.com/maps?q={{ map_location|urlencode }}&t=&z=10&ie=UTF8&iwloc=&output=embed" allowfullscreen loading="lazy"></iframe>
-            </div>
-        </div>
         {% endif %}
         <p class="lead text-muted">Based on a budget of <strong>{{ display_price(budget, currency_info) }}</strong> for <strong>{{ days }} days</strong> and <strong>{{ travelers }} travelers</strong>.</p>
     </div>
 </div>
 
-{# ── Unified Door-to-Door Travel Budget & Live Expense Diary ── #}
-{% if trip_diary %}
-<div class="row mb-4" id="door-to-door-tracker-section">
-    <div class="col-12">
-        <div class="glass-card p-4 rounded-4 shadow-sm border border-success border-opacity-25" style="background: linear-gradient(135deg, rgba(255,255,255,0.98), rgba(240,253,244,0.95));">
-            {# Header with Start / End Trip Buttons #}
-            <div class="d-flex flex-wrap justify-content-between align-items-center pb-3 border-bottom gap-3">
-                <div class="d-flex align-items-center gap-3">
-                    <div class="rounded-circle d-flex align-items-center justify-content-center shadow-sm" style="width: 50px; height: 50px; background: linear-gradient(135deg, #10B981, #059669); color: white; font-size: 1.5rem;">
-                        <i class="bi bi-wallet-fill"></i>
-                    </div>
-                    <div>
-                        <div class="d-flex align-items-center gap-2">
-                            <h4 class="fw-bold text-dark mb-0">Door-to-Door Budget &amp; PhonePe Tracker</h4>
-                            {% if trip_diary.trip.status == 'In-Transit (Live)' %}
-                            <span class="badge bg-success text-white rounded-pill d-inline-flex align-items-center gap-1 px-3 py-1 font-semibold" style="font-size: 0.72rem;">
-                                <span class="spinner-grow spinner-grow-sm text-white" style="width: 0.5rem; height: 0.5rem;"></span>
-                                🟢 Trip in Progress (Tracking Live)
-                            </span>
-                            {% elif trip_diary.trip.status == 'Completed' %}
-                            <span class="badge bg-dark text-white rounded-pill px-3 py-1 font-semibold" style="font-size: 0.72rem;">
-                                🏁 Trip Completed &amp; Budget Settled
-                            </span>
-                            {% else %}
-                            <span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill px-3 py-1 font-semibold" style="font-size: 0.72rem;">
-                                💼 Step 1: Pre-Trip Planning
-                            </span>
-                            {% endif %}
-                        </div>
-                        <small class="text-muted" style="font-size: 0.8rem;">
-                            Live door-to-door tracking for <strong>{{ target_location or 'Your Trip' }}</strong> • Departure to Return
-                        </small>
-                    </div>
-                </div>
-
-                {# Controller Buttons & Full Ledger Link #}
-                <div class="d-flex flex-wrap align-items-center gap-2">
-                    <button type="button" class="btn btn-sm text-white rounded-pill px-3 py-1 fw-bold shadow-xs" style="background: linear-gradient(135deg, #5f259f, #3b1464);" data-bs-toggle="modal" data-bs-target="#resultsUpiQrModal">
-                        <i class="bi bi-camera-fill me-1"></i> 📷 Scan Shopkeeper QR / Pay
-                    </button>
-                    <a href="{{ url_for('trip_diary', trip_id=trip_diary.trip.id) }}" class="btn btn-outline-success btn-sm rounded-pill px-3 py-1 fw-bold" target="_blank" title="Open full diary with charts, categories, and PDF export">
-                        <i class="bi bi-journal-text me-1"></i> Full Diary Ledger ↗
-                    </a>
-                    {% if trip_diary.trip.status != 'In-Transit (Live)' and trip_diary.trip.status != 'Completed' %}
-                    <form action="{{ url_for('trip_update_status') }}" method="POST" class="d-inline">
-                        <input type="hidden" name="trip_id" value="{{ trip_diary.trip.id }}">
-                        <input type="hidden" name="status" value="In-Transit (Live)">
-                        <button type="submit" class="btn btn-warning rounded-pill px-4 py-2 fw-bold shadow-sm d-flex align-items-center gap-2">
-                            <i class="bi bi-play-circle-fill"></i> ▶️ Start My Trip (Leaving Home Now)
-                        </button>
-                    </form>
-                    {% elif trip_diary.trip.status == 'In-Transit (Live)' %}
-                    <form action="{{ url_for('trip_update_status') }}" method="POST" class="d-inline" onsubmit="return confirm('Have you safely reached back home? This will finalize your budget split.');">
-                        <input type="hidden" name="trip_id" value="{{ trip_diary.trip.id }}">
-                        <input type="hidden" name="status" value="Completed">
-                        <button type="submit" class="btn btn-outline-dark rounded-pill px-3 py-2 fw-bold shadow-sm d-flex align-items-center gap-1">
-                            <i class="bi bi-house-check-fill text-success"></i> 🏁 Reached Back Home (Finish Trip)
-                        </button>
-                    </form>
-                    {% else %}
-                    <form action="{{ url_for('trip_update_status') }}" method="POST" class="d-inline">
-                        <input type="hidden" name="trip_id" value="{{ trip_diary.trip.id }}">
-                        <input type="hidden" name="status" value="In-Transit (Live)">
-                        <button type="submit" class="btn btn-outline-secondary btn-sm rounded-pill px-3 py-1">
-                            <i class="bi bi-arrow-repeat me-1"></i> Re-open Tracking
-                        </button>
-                    </form>
-                    {% endif %}
-                </div>
-            </div>
-
-            {# 4 Summary Metric Cards (Live updating without refresh) #}
-            <div class="row g-2 my-3">
-                <div class="col-6 col-md-3">
-                    <div class="p-3 bg-white rounded-3 border shadow-xs h-100">
-                        <span class="text-muted small fw-semibold d-block"><i class="bi bi-lock-fill text-secondary me-1"></i> Pre-Booked Commitments</span>
-                        <h4 class="fw-bold text-dark mt-1 mb-0" id="live-prebooked-total">₹{{ "{:,.2f}".format(trip_diary.prebooked_total) }}</h4>
-                        <small class="text-muted" style="font-size: 0.68rem;">Trains, Stays &amp; Passes</small>
-                    </div>
-                </div>
-                <div class="col-6 col-md-3">
-                    <div class="p-3 bg-white rounded-3 border shadow-xs h-100">
-                        <span class="text-muted small fw-semibold d-block"><i class="bi bi-lightning-charge-fill text-warning me-1"></i> Live On-Road Spent</span>
-                        <h4 class="fw-bold text-dark mt-1 mb-0" id="live-onroad-total">₹{{ "{:,.2f}".format(trip_diary.on_trip_total) }}</h4>
-                        <small class="text-muted" style="font-size: 0.68rem;">PhonePe, Autos, Food &amp; Snacks</small>
-                    </div>
-                </div>
-                <div class="col-6 col-md-3">
-                    <div class="p-3 bg-white rounded-3 border shadow-xs h-100" style="border-left: 4px solid var(--bs-primary) !important;">
-                        <span class="text-primary small fw-bold d-block"><i class="bi bi-wallet2 me-1"></i> Total Door-to-Door</span>
-                        <h4 class="fw-extrabold text-primary mt-1 mb-0" id="live-grand-total">₹{{ "{:,.2f}".format(trip_diary.grand_total) }}</h4>
-                        <small class="text-muted" style="font-size: 0.68rem;">All-In Trip Cost</small>
-                    </div>
-                </div>
-                <div class="col-6 col-md-3">
-                    <div class="p-3 bg-white rounded-3 border shadow-xs h-100">
-                        <span class="text-success small fw-bold d-block"><i class="bi bi-people-fill me-1"></i> Share ({{ trip_diary.travelers }} Travelers)</span>
-                        <h4 class="fw-bold text-success mt-1 mb-0" id="live-share-total">₹{{ "{:,.2f}".format(trip_diary.per_person_share) }}</h4>
-                        <small class="text-muted" style="font-size: 0.68rem;">Per-person individual share</small>
-                    </div>
-                </div>
-            </div>
-
-            {# Simple Natural Spend Logger + 1-Tap Buttons + Live Spends Tray #}
-            <div class="bg-white p-3 p-md-4 rounded-4 border shadow-xs">
-                <div class="d-flex flex-wrap justify-content-between align-items-center mb-2 gap-2">
-                    <div class="fw-bold text-dark d-flex align-items-center gap-2">
-                        <span class="fs-5">⚡</span>
-                        <span>Instant Expense Logger</span>
-                        <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill font-normal" style="font-size: 0.72rem;">Instant • No Page Reload</span>
-                    </div>
-                    <small class="text-muted" style="font-size: 0.75rem;">
-                        💡 Type in plain words like <span class="badge bg-light text-dark border">150 lunch</span>, <span class="badge bg-light text-dark border">40 chai</span>, <span class="badge bg-light text-dark border">120 auto</span>, or tap 1-click presets:
-                    </small>
-                </div>
-
-                <!-- Single Smart Input Bar -->
-                <form id="smartSpendForm" onsubmit="handleSmartSpendSubmit(event, '{{ trip_diary.trip.id }}')" class="mb-3">
-                    <div class="input-group input-group-lg shadow-xs rounded-pill overflow-hidden border">
-                        <span class="input-group-text bg-white border-0 ps-3 text-muted">
-                            <i class="bi bi-currency-rupee text-success fs-5"></i>
-                        </span>
-                        <input type="text" id="smartSpendInput" class="form-control border-0 px-2 py-2 fs-6" 
-                               placeholder="Type spend (e.g. 150 lunch, 40 chai, 120 auto)..." 
-                               autocomplete="off">
-                        <button class="btn btn-success px-4 fw-bold d-flex align-items-center gap-2" type="submit" id="smartSpendBtn">
-                            <i class="bi bi-plus-circle-fill"></i> <span>Add Spend</span>
-                        </button>
-                    </div>
-                    <div id="smartSpendFeedback" class="small mt-1 px-3 d-none"></div>
-                </form>
-
-                <!-- 1-Tap Quick Spends -->
-                <div class="d-flex flex-wrap align-items-center gap-2 pt-2 border-top">
-                    <span class="small fw-bold text-muted me-1"><i class="bi bi-hand-index-thumb text-warning me-1"></i> Common Benchmarks:</span>
-                    <button type="button" class="btn btn-sm btn-outline-warning text-dark rounded-pill px-3 py-1" onclick="quickAddSpendAjax('{{ trip_diary.trip.id }}', 'Filter Coffee & Chai', 40, 'food')">☕ Chai (~₹40)</button>
-                    <button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-3 py-1" onclick="quickAddSpendAjax('{{ trip_diary.trip.id }}', 'Auto / Cab Ride', 120, 'transport')">🛺 Auto (~₹120)</button>
-                    <button type="button" class="btn btn-sm btn-outline-success rounded-pill px-3 py-1" onclick="quickAddSpendAjax('{{ trip_diary.trip.id }}', 'Banana Leaf Meal', 220, 'food')">🍛 Meal (~₹220)</button>
-                    <button type="button" class="btn btn-sm btn-outline-info text-dark rounded-pill px-3 py-1" onclick="quickAddSpendAjax('{{ trip_diary.trip.id }}', 'Coconut Water & Snacks', 60, 'food')">🥥 Snacks (~₹60)</button>
-                    <button type="button" class="btn btn-sm btn-outline-danger rounded-pill px-3 py-1" onclick="quickAddSpendAjax('{{ trip_diary.trip.id }}', 'Puja Flowers & Camphor', 100, 'activities_darshan')">🙏 Flowers (~₹100)</button>
-                    <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3 py-1" onclick="quickAddSpendAjax('{{ trip_diary.trip.id }}', 'Prasadam / Sweets', 200, 'shopping')">🛍️ Prasadam (~₹200)</button>
-                </div>
-                <small class="text-muted d-block mt-1" style="font-size: 0.7rem;">💡 Prices naturally vary by vendor and city — tap for regional average benchmarks or type exact price in the box above.</small>
-
-                <!-- Live Recent Spends List (With 1-Tap Undo / Delete) -->
-                <div class="mt-3 pt-3 border-top" id="recent-spends-container">
-                    <div class="d-flex justify-content-between align-items-center mb-2">
-                        <span class="small fw-bold text-dark"><i class="bi bi-clock-history text-secondary me-1"></i> Recent Spends on this Trip:</span>
-                        <small class="text-muted" style="font-size: 0.72rem;">Tap <span class="text-danger fw-bold">✕</span> to undo / remove</small>
-                    </div>
-                    <div class="d-flex flex-wrap gap-2" id="recent-spends-tray">
-                        {% if trip_diary.on_trip %}
-                            {% for exp in trip_diary.on_trip|reverse %}
-                                {% if loop.index <= 8 %}
-                                <span class="badge bg-light text-dark border px-2 py-1 rounded-pill d-inline-flex align-items-center gap-1 shadow-xs" id="exp-chip-{{ exp.id }}" style="font-size: 0.75rem; font-weight: 500;">
-                                    <span>{{ exp.title }}</span>
-                                    <strong class="text-primary">₹{{ "{:,.0f}".format(exp.amount) }}</strong>
-                                    <button type="button" class="btn-close ms-1" style="font-size: 0.55rem;" title="Delete expense" onclick="deleteSpendAjax('{{ trip_diary.trip.id }}', '{{ exp.id }}')"></button>
-                                </span>
-                                {% endif %}
-                            {% endfor %}
-                        {% else %}
-                            <span class="text-muted small fst-italic" id="empty-spends-msg">No on-road spends logged yet. Type a spend above or tap a button!</span>
-                        {% endif %}
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-</div>
-{% endif %}
 
 {# ── AI Trip Concierge & Day Planner (Visible only after vacation details entered) ── #}
 {% set chat_dest = target_location if target_location else (recommendations[0].Destination if recommendations else (alternatives[0].Destination if alternatives else 'India')) %}
@@ -1781,31 +1383,16 @@ function loadAttractions(locationQuery, idSuffix, containerIdOverride=null) {
 
 // ── Quick Shortcut: Ride directly to a famous attraction ──
 function rideToAttraction(attrName, idSuffix, locationQuery) {
-    const dropSelect = document.getElementById(`dropoff-select-${idSuffix}`);
-    if (dropSelect) {
-        let matched = false;
-        for (let i = 0; i < dropSelect.options.length; i++) {
-            if (dropSelect.options[i].value.toLowerCase() === attrName.toLowerCase()) {
-                dropSelect.selectedIndex = i;
-                matched = true;
-                break;
-            }
-        }
-        if (!matched) {
-            const opt = document.createElement('option');
-            opt.value = attrName;
-            opt.text = '🎯 ' + attrName;
-            dropSelect.appendChild(opt);
-            dropSelect.value = attrName;
-        }
+    const uberLink = document.getElementById(`uber-link-${idSuffix}`);
+    if (uberLink) {
+        const destTarget = attrName ? `${attrName}, ${locationQuery || ''}`.trim() : (uberLink.getAttribute('data-base-dest') || locationQuery || '');
+        uberLink.href = `https://m.uber.com/ul/?action=setPickup&dropoff[formatted_address]=${encodeURIComponent(destTarget)}`;
     }
 
     const rideCard = document.getElementById(`ride-card-${idSuffix}`);
     if (rideCard) {
         rideCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
     }
-
-    loadRides(locationQuery, idSuffix);
 }
 
 // ── Country-Specific & Distance-Based Dynamic Ride Loading ──
@@ -2176,803 +1763,7 @@ function handleFloatingSubmit(e) {
     input.value = '';
     executeAiChat(query);
 }
-
-function formatInr(val) {
-    return '₹' + Number(val || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-}
-
-function updateTrackerTotals(data) {
-    if (!data) return;
-    const prebookedEl = document.getElementById('live-prebooked-total');
-    const onroadEl = document.getElementById('live-onroad-total');
-    const grandEl = document.getElementById('live-grand-total');
-    const shareEl = document.getElementById('live-share-total');
-
-    if (prebookedEl && data.prebooked_total !== undefined) prebookedEl.textContent = formatInr(data.prebooked_total);
-    if (onroadEl && data.on_trip_total !== undefined) onroadEl.textContent = formatInr(data.on_trip_total);
-    if (grandEl && data.grand_total !== undefined) grandEl.textContent = formatInr(data.grand_total);
-    if (shareEl && data.per_person_share !== undefined) shareEl.textContent = formatInr(data.per_person_share);
-}
-
-function showSpendToast(msg, isSuccess = true) {
-    const feedback = document.getElementById('smartSpendFeedback');
-    if (!feedback) return;
-    feedback.className = `small mt-2 px-2 fw-semibold ${isSuccess ? 'text-success' : 'text-danger'}`;
-    feedback.innerHTML = isSuccess ? `<i class="bi bi-check-circle-fill me-1"></i> ${msg}` : `<i class="bi bi-exclamation-triangle-fill me-1"></i> ${msg}`;
-    feedback.classList.remove('d-none');
-    setTimeout(() => {
-        feedback.classList.add('d-none');
-    }, 4500);
-}
-
-function addSpendChipToTray(tripId, exp) {
-    const tray = document.getElementById('recent-spends-tray');
-    if (!tray || !exp) return;
-    const emptyMsg = document.getElementById('empty-spends-msg');
-    if (emptyMsg) emptyMsg.remove();
-
-    const chip = document.createElement('span');
-    chip.id = `exp-chip-${exp.id}`;
-    chip.className = 'badge bg-light text-dark border px-2 py-1 rounded-pill d-inline-flex align-items-center gap-1 shadow-xs';
-    chip.style.fontSize = '0.75rem';
-    chip.style.fontWeight = '500';
-    chip.innerHTML = `
-        <span>${exp.title}</span>
-        <strong class="text-primary">₹${Number(exp.amount).toLocaleString('en-IN')}</strong>
-        <button type="button" class="btn-close ms-1" style="font-size: 0.55rem;" title="Delete expense" onclick="deleteSpendAjax('${tripId}', '${exp.id}')"></button>
-    `;
-    tray.prepend(chip);
-}
-
-function quickAddSpendAjax(tripId, title, amount, category) {
-    fetch('{{ url_for("trip_add_expense") }}', {
-        method: 'POST',
-        headers: {
-            'Content-Type': 'application/json',
-            'Accept': 'application/json'
-        },
-        body: JSON.stringify({
-            trip_id: tripId,
-            title: title,
-            amount: amount,
-            category: category,
-            is_prebooked: false,
-            payment_mode: 'PhonePe UPI',
-            notes: '1-Tap Quick Road Spend'
-        })
-    })
-    .then(res => res.json())
-    .then(data => {
-        if (data.success) {
-            updateTrackerTotals(data);
-            if (data.expense) addSpendChipToTray(tripId, data.expense);
-            showSpendToast(`Added ₹${amount} for ${title}!`);
-        } else {
-            showSpendToast(data.error || 'Could not add spend', false);
-        }
-    })
-    .catch(err => {
-        console.error(err);
-        showSpendToast('Network error while adding spend', false);
-    });
-}
-
-function deleteSpendAjax(tripId, expId) {
-    fetch('{{ url_for("trip_delete_expense") }}', {
-        method: 'POST',
-        headers: {
-            'Content-Type': 'application/json',
-            'Accept': 'application/json'
-        },
-        body: JSON.stringify({
-            trip_id: tripId,
-            expense_id: expId
-        })
-    })
-    .then(res => res.json())
-    .then(data => {
-        if (data.success) {
-            updateTrackerTotals(data);
-            const chip = document.getElementById(`exp-chip-${expId}`);
-            if (chip) chip.remove();
-            showSpendToast('Expense removed and budget recalculated.');
-        }
-    })
-    .catch(err => console.error(err));
-}
-
-function handleSmartSpendSubmit(e, tripId) {
-    e.preventDefault();
-    const input = document.getElementById('smartSpendInput');
-    const text = input ? input.value.trim() : '';
-    if (!text) return;
-
-    const btn = document.getElementById('smartSpendBtn');
-    if (btn) btn.disabled = true;
-
-    // Call parser API
-    fetch('{{ url_for("trip_parse_sms") }}', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ sms: text })
-    })
-    .then(res => res.json())
-    .then(parsed => {
-        if (btn) btn.disabled = false;
-        if (parsed && parsed.amount > 0) {
-            fetch('{{ url_for("trip_add_expense") }}', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Accept': 'application/json'
-                },
-                body: JSON.stringify({
-                    trip_id: tripId,
-                    title: parsed.title || 'Travel Expense',
-                    amount: parsed.amount,
-                    category: parsed.category || 'misc',
-                    is_prebooked: false,
-                    payment_mode: parsed.payment_mode || 'PhonePe UPI',
-                    notes: text
-                })
-            })
-            .then(res => res.json())
-            .then(data => {
-                if (data.success) {
-                    if (input) input.value = '';
-                    updateTrackerTotals(data);
-                    if (data.expense) addSpendChipToTray(tripId, data.expense);
-                    showSpendToast(`✓ Added ₹${parsed.amount.toLocaleString('en-IN')} for ${parsed.title}!`);
-                } else {
-                    showSpendToast(data.error || 'Could not add spend', false);
-                }
-            });
-        } else {
-            showSpendToast('Could not detect amount. Type like "150 lunch" or "40 chai".', false);
-        }
-    })
-    .catch(err => {
-        if (btn) btn.disabled = false;
-        console.error(err);
-        showSpendToast('Error processing spend text.', false);
-    });
-}
-
-let resHtml5QrScanner = null;
-
-function playScanSuccessChime() {
-    try {
-        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-        const osc = audioCtx.createOscillator();
-        const gain = audioCtx.createGain();
-        osc.connect(gain);
-        gain.connect(audioCtx.destination);
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(880, audioCtx.currentTime);
-        gain.gain.setValueAtTime(0.2, audioCtx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.2);
-        osc.start();
-        osc.stop(audioCtx.currentTime + 0.2);
-    } catch(e) {}
-}
-
-function startResultsCameraScanner(tripId) {
-    const readerEl = document.getElementById('res-qr-reader');
-    const placeholder = document.getElementById('res-qr-scanner-placeholder');
-    const stopBtn = document.getElementById('res-stop-cam-btn');
-    const snapBtn = document.getElementById('res-snap-cam-btn');
-    if (!readerEl) return;
-
-    if (typeof Html5Qrcode === 'undefined') {
-        alert("Camera scanner library is loading. Please test using the 1-Tap Quick Shopkeeper Stands or photo upload!");
-        return;
-    }
-
-    if (resHtml5QrScanner) {
-        stopResultsCameraScanner();
-    }
-
-    if (placeholder) placeholder.classList.add('d-none');
-    if (stopBtn) stopBtn.classList.remove('d-none');
-    if (snapBtn) snapBtn.classList.remove('d-none');
-
-    resHtml5QrScanner = new Html5Qrcode("res-qr-reader", {
-        experimentalFeatures: {
-            useBarCodeDetectorIfSupported: true
-        },
-        verbose: false
-    });
-    
-    const config = {
-        fps: 20,
-        qrbox: (viewfinderWidth, viewfinderHeight) => {
-            const edge = Math.floor(Math.min(viewfinderWidth, viewfinderHeight) * 0.95);
-            return { width: edge, height: edge };
-        }
-    };
-
-    resHtml5QrScanner.start(
-        { facingMode: "environment" },
-        config,
-        (decodedText, decodedResult) => {
-            playScanSuccessChime();
-            stopResultsCameraScanner();
-            handleResultsScannedUpiString(decodedText, tripId);
-        },
-        (errorMessage) => {}
-    ).catch(err => {
-        console.warn("Camera start error, trying user/front camera:", err);
-        resHtml5QrScanner.start(
-            { facingMode: "user" },
-            config,
-            (decodedText, decodedResult) => {
-                playScanSuccessChime();
-                stopResultsCameraScanner();
-                handleResultsScannedUpiString(decodedText, tripId);
-            },
-            (errorMessage) => {}
-        ).catch(cameraErr => {
-            alert("Camera access was not granted or not available. You can test with 1-Tap Shopkeeper Stands or photo upload!");
-            stopResultsCameraScanner();
-        });
-    });
-}
-
-function stopResultsCameraScanner() {
-    const placeholder = document.getElementById('res-qr-scanner-placeholder');
-    const stopBtn = document.getElementById('res-stop-cam-btn');
-    const snapBtn = document.getElementById('res-snap-cam-btn');
-    if (resHtml5QrScanner) {
-        try {
-            resHtml5QrScanner.stop().then(() => {
-                resHtml5QrScanner.clear();
-                resHtml5QrScanner = null;
-            }).catch(() => {
-                resHtml5QrScanner = null;
-            });
-        } catch(e) {
-            resHtml5QrScanner = null;
-        }
-    }
-    if (placeholder) placeholder.classList.remove('d-none');
-    if (stopBtn) stopBtn.classList.add('d-none');
-    if (snapBtn) snapBtn.classList.add('d-none');
-}
-
-function scanResultsCurrentFrame(tripId) {
-    const video = document.querySelector("#res-qr-reader video");
-    if (!video) {
-        showSpendToast("Camera is not active yet.", false);
-        return;
-    }
-
-    if ('BarcodeDetector' in window) {
-        const barcodeDetector = new BarcodeDetector({ formats: ['qr_code'] });
-        barcodeDetector.detect(video).then(barcodes => {
-            if (barcodes && barcodes.length > 0) {
-                playScanSuccessChime();
-                stopResultsCameraScanner();
-                handleResultsScannedUpiString(barcodes[0].rawValue, tripId);
-                return;
-            } else {
-                showSpendToast("Hold phone steady 15-20cm away from camera and lower screen brightness.", false);
-            }
-        }).catch(err => console.warn(err));
-        return;
-    }
-
-    const canvas = document.createElement("canvas");
-    canvas.width = video.videoWidth || 640;
-    canvas.height = video.videoHeight || 480;
-    const ctx = canvas.getContext("2d");
-    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-    canvas.toBlob(blob => {
-        if (!blob) return;
-        const file = new File([blob], "snapshot.png", { type: "image/png" });
-        const reader = new Html5Qrcode("res-qr-reader", { experimentalFeatures: { useBarCodeDetectorIfSupported: true } });
-        reader.scanFile(file, true).then(decodedText => {
-            playScanSuccessChime();
-            stopResultsCameraScanner();
-            handleResultsScannedUpiString(decodedText, tripId);
-        }).catch(() => {
-            showSpendToast("Tip: Reduce phone brightness to ~40% and hold steady 20cm away.", false);
-        });
-    }, "image/png");
-}
-
-function applyResultsManualUpi() {
-    const input = document.getElementById('resManualUpiInput');
-    if (!input || !input.value.trim()) return;
-    const val = input.value.trim();
-    let vpa = val;
-    let name = "PhonePe Merchant";
-    if (!vpa.includes('@')) {
-        vpa = val + "@ybl";
-    }
-    if (vpa.startsWith('9705322741')) {
-        name = "Yashwanth (PhonePe)";
-    }
-    setResultsScannedShopkeeper(name, vpa, 50, 'other');
-    showSpendToast(`✓ Detected: ${name} (${vpa})`);
-}
-
-function scanResultsQrFile(input, tripId) {
-    if (!input.files || input.files.length === 0) return;
-    const file = input.files[0];
-    if (typeof Html5Qrcode === 'undefined') {
-        alert("Scanner library is loading. Please select a Quick Demo Stand!");
-        return;
-    }
-    const html5QrCode = new Html5Qrcode("res-qr-reader");
-    html5QrCode.scanFile(file, true)
-        .then(decodedText => {
-            playScanSuccessChime();
-            handleResultsScannedUpiString(decodedText, tripId);
-        })
-        .catch(err => {
-            alert("Could not detect a clear QR code in this image. Please try another photo or 1-Tap stands.");
-        });
-}
-
-function handleResultsScannedUpiString(raw, tripId) {
-    let merchantName = "Local Merchant";
-    let vpa = "merchant@upi";
-    let amount = 40;
-    let cat = "food";
-
-    if (raw.includes("upi://") || raw.includes("pa=")) {
-        try {
-            const formatted = raw.startsWith("upi://") ? raw.replace("upi://", "https://upi.fake/") : (raw.startsWith("http") ? raw : "https://upi.fake/?" + raw);
-            const u = new URL(formatted);
-            vpa = u.searchParams.get("pa") || vpa;
-            const pn = u.searchParams.get("pn");
-            if (pn) merchantName = decodeURIComponent(pn);
-            const am = u.searchParams.get("am");
-            if (am && parseFloat(am)) amount = parseFloat(am);
-        } catch(e) {
-            merchantName = raw.slice(0, 30);
-        }
-    } else {
-        merchantName = raw.slice(0, 30);
-    }
-
-    const lower = merchantName.toLowerCase();
-    if (lower.includes('auto') || lower.includes('cab') || lower.includes('taxi') || lower.includes('fuel')) cat = 'transport';
-    else if (lower.includes('hotel') || lower.includes('room') || lower.includes('stay')) cat = 'stay_lounge';
-    else if (lower.includes('darshan') || lower.includes('puja') || lower.includes('ticket') || lower.includes('temple')) cat = 'activities_darshan';
-    else if (lower.includes('shop') || lower.includes('mall') || lower.includes('handicraft') || lower.includes('store') || lower.includes('sweet') || lower.includes('bazaar')) cat = 'shopping';
-
-    setResultsScannedShopkeeper(merchantName, vpa, amount, cat);
-}
-
-function setResultsScannedShopkeeper(name, vpa, amount, cat) {
-    const nameInput = document.getElementById('resScanMerchantName');
-    const amtInput = document.getElementById('resScanMerchantAmount');
-    const catInput = document.getElementById('resScanMerchantCategory');
-    const vpaLabel = document.getElementById('resDetectedVpa');
-
-    if (nameInput) nameInput.value = name;
-    if (amtInput) amtInput.value = amount;
-    if (catInput && cat) catInput.value = cat;
-    if (vpaLabel) vpaLabel.textContent = vpa;
-
-    updateResultsScanDeepLink();
-}
-
-function updateResultsScanDeepLink() {
-    const nameInput = document.getElementById('resScanMerchantName');
-    const amtInput = document.getElementById('resScanMerchantAmount');
-    const vpaLabel = document.getElementById('resDetectedVpa');
-    const deepLink = document.getElementById('resScanDeepLinkBtn');
-
-    const name = nameInput ? encodeURIComponent(nameInput.value.trim() || 'Merchant') : 'Merchant';
-    const amt = amtInput ? (parseFloat(amtInput.value) || 40) : 40;
-    const vpa = vpaLabel ? (vpaLabel.textContent.trim() || 'merchant@upi') : 'merchant@upi';
-
-    if (deepLink) {
-        deepLink.href = `upi://pay?pa=${vpa}&pn=${name}&am=${amt}&cu=INR`;
-    }
-}
-
-function recordResultsScannedPayment(tripId) {
-    const nameInput = document.getElementById('resScanMerchantName');
-    const amtInput = document.getElementById('resScanMerchantAmount');
-    const catInput = document.getElementById('resScanMerchantCategory');
-    const vpaLabel = document.getElementById('resDetectedVpa');
-
-    const title = nameInput ? (nameInput.value.trim() || 'Merchant Payment') : 'Merchant Payment';
-    const amt = amtInput ? (parseFloat(amtInput.value) || 40) : 40;
-    const cat = catInput ? catInput.value : 'food';
-    const vpa = vpaLabel ? vpaLabel.textContent.trim() : 'PhonePe QR';
-
-    quickAddSpendAjax(tripId, title, amt, cat);
-    stopResultsCameraScanner();
-    const modalEl = document.getElementById('resultsUpiQrModal');
-    if (modalEl) {
-        const modalInstance = bootstrap.Modal.getInstance(modalEl);
-        if (modalInstance) modalInstance.hide();
-    }
-}
-
-function setResultsVpaSuffix(suffix) {
-    const vpaInput = document.getElementById('resQrYourVpa');
-    if (!vpaInput) return;
-    let base = vpaInput.value.trim().split('@')[0];
-    if (!base) base = 'yashwanth';
-    vpaInput.value = base + suffix;
-    updateResultsDynamicUpiQr();
-}
-
-function uploadResultsPersonalQrScreenshot(input) {
-    if (!input.files || input.files.length === 0) return;
-    const file = input.files[0];
-    const reader = new FileReader();
-    reader.onload = function(e) {
-        const container = document.getElementById('resMyLocalQrContainer');
-        if (container) {
-            container.innerHTML = `<img src="${e.target.result}" alt="My Real PhonePe QR Screenshot" class="img-fluid rounded" style="max-height: 190px; object-fit: contain;">`;
-        }
-        showSpendToast("✓ Your actual PhonePe QR screenshot loaded successfully!");
-    };
-    reader.readAsDataURL(file);
-}
-
-function copyResultsUpiPaymentLink() {
-    const amtInput = document.getElementById('resQrItemAmount');
-    const nameInput = document.getElementById('resQrItemName');
-    const vpaInput = document.getElementById('resQrYourVpa');
-    const amt = parseFloat(amtInput ? amtInput.value : 500) || 500;
-    const name = encodeURIComponent((nameInput ? nameInput.value.trim() : 'Yashwanth') || 'Yashwanth');
-    const vpa = (vpaInput ? vpaInput.value.trim() : 'yashwanth@ybl') || 'yashwanth@ybl';
-    const upiString = `upi://pay?pa=${vpa}&pn=${name}&am=${amt}&cu=INR&tn=Trip%20Share`;
-    
-    if (navigator.clipboard) {
-        navigator.clipboard.writeText(upiString).then(() => {
-            showSpendToast("✓ Copied UPI payment link to clipboard!");
-        });
-    } else {
-        alert("Payment Link: " + upiString);
-    }
-}
-
-function updateResultsDynamicUpiQr() {
-    const amtInput = document.getElementById('resQrItemAmount');
-    const nameInput = document.getElementById('resQrItemName');
-    const vpaInput = document.getElementById('resQrYourVpa');
-    
-    const amt = parseFloat(amtInput ? amtInput.value : 500) || 500;
-    const name = (nameInput ? nameInput.value.trim() : 'Yashwanth (Trip Host)') || 'Yashwanth (Trip Host)';
-    const vpa = (vpaInput ? vpaInput.value.trim() : 'yashwanth@ybl') || 'yashwanth@ybl';
-    
-    // Update labels on PhonePe card
-    const cardName = document.getElementById('resCardHostName');
-    const cardVpa = document.getElementById('resCardHostVpa');
-    const cardAmt = document.getElementById('resCardHostAmount');
-    if (cardName) cardName.textContent = name;
-    if (cardVpa) cardVpa.textContent = vpa;
-    if (cardAmt) cardAmt.textContent = '₹' + amt.toLocaleString('en-IN', {minimumFractionDigits: 2, maximumFractionDigits: 2});
-
-    const upiString = `upi://pay?pa=${encodeURIComponent(vpa)}&pn=${encodeURIComponent(name)}&am=${amt}&cu=INR&tn=Trip%20Share%20Settlement`;
-    
-    const deepLink = document.getElementById('resDirectPhonePeDeepLink');
-    if (deepLink) {
-        deepLink.href = upiString;
-    }
-    
-    const qrContainer = document.getElementById('resMyLocalQrContainer');
-    if (qrContainer) {
-        qrContainer.innerHTML = '';
-        try {
-            if (typeof QRCode !== 'undefined') {
-                new QRCode(qrContainer, {
-                    text: upiString,
-                    width: 190,
-                    height: 190,
-                    colorDark : "#0f172a",
-                    colorLight : "#ffffff",
-                    correctLevel : QRCode.CorrectLevel.M
-                });
-            } else {
-                qrContainer.innerHTML = `<img src="https://api.qrserver.com/v1/create-qr-code/?size=190x190&data=${encodeURIComponent(upiString)}" class="img-fluid rounded" alt="QR Code">`;
-            }
-        } catch(e) {
-            qrContainer.innerHTML = `<img src="https://api.qrserver.com/v1/create-qr-code/?size=190x190&data=${encodeURIComponent(upiString)}" class="img-fluid rounded" alt="QR Code">`;
-        }
-    }
-}
-
-function confirmResultsQrPayment(tripId) {
-    const amtInput = document.getElementById('resQrItemAmount');
-    const nameInput = document.getElementById('resQrItemName');
-    const amt = parseFloat(amtInput ? amtInput.value : 40) || 40;
-    const title = (nameInput ? nameInput.value.trim() : 'PhonePe QR Payment') || 'PhonePe QR Payment';
-    
-    let cat = 'food';
-    const lower = title.toLowerCase();
-    if (lower.includes('auto') || lower.includes('cab') || lower.includes('taxi')) cat = 'transport';
-    else if (lower.includes('hotel') || lower.includes('stay')) cat = 'stay_lounge';
-    else if (lower.includes('darshan') || lower.includes('puja')) cat = 'activities_darshan';
-    else if (lower.includes('shop') || lower.includes('prasadam')) cat = 'shopping';
-
-    quickAddSpendAjax(tripId, title, amt, cat);
-    
-    const modalEl = document.getElementById('resultsUpiQrModal');
-    if (modalEl) {
-        const modalInstance = bootstrap.Modal.getInstance(modalEl);
-        if (modalInstance) modalInstance.hide();
-    }
-}
-
-// Backward compatibility helpers
-function quickAddResult(tripId, title, amount, category) {
-    quickAddSpendAjax(tripId, title, amount, category);
-}
-
-function parseAndAddResultSMS(tripId) {
-    const input = document.getElementById('resultsSmsInput') || document.getElementById('smartSpendInput');
-    if (!input || !input.value.trim()) {
-        alert('Please type or paste a spend first.');
-        return;
-    }
-    const fakeEvent = { preventDefault: () => {} };
-    handleSmartSpendSubmit(fakeEvent, tripId);
-}
-
-document.addEventListener('DOMContentLoaded', function() {
-    const resModalEl = document.getElementById('resultsUpiQrModal');
-    if (resModalEl) {
-        resModalEl.addEventListener('shown.bs.modal', function () {
-            setTimeout(updateResultsDynamicUpiQr, 60);
-        });
-    }
-});
 </script>
-
-{# ── Results Real Dynamic UPI QR Code & Merchant Camera Scanner Modal ── #}
-{% if trip_diary %}
-<div class="modal fade" id="resultsUpiQrModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered modal-lg">
-        <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
-            <div class="modal-header text-white border-0 py-3 px-4" style="background: linear-gradient(135deg, #5f259f 0%, #3b1464 100%);">
-                <div class="d-flex align-items-center gap-2">
-                    <span class="fs-4">📷</span>
-                    <div>
-                        <h6 class="modal-title fw-bold mb-0 text-white">PhonePe / UPI Payments &amp; Camera Scanner</h6>
-                        <small class="text-white-50" style="font-size: 0.72rem;">Scan Shopkeeper QR Stands • Settle Group Vacation Expenses</small>
-                    </div>
-                </div>
-                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close" onclick="stopResultsCameraScanner()"></button>
-            </div>
-            <div class="modal-body p-4">
-                <!-- Navigation Tabs -->
-                <ul class="nav nav-pills nav-fill bg-light p-1 rounded-pill mb-3" id="resUpiModalTabs" role="tablist">
-                    <li class="nav-item" role="presentation">
-                        <button class="nav-link active rounded-pill fw-bold py-2 small" id="res-scan-shop-tab" data-bs-toggle="pill" data-bs-target="#res-tab-scan-shopkeeper" type="button" role="tab" onclick="stopResultsCameraScanner()">
-                            <i class="bi bi-camera-fill me-1 text-primary"></i> 📷 Scan Shopkeeper's QR Stand
-                        </button>
-                    </li>
-                    <li class="nav-item" role="presentation">
-                        <button class="nav-link rounded-pill fw-bold py-2 small" id="res-settle-group-tab" data-bs-toggle="pill" data-bs-target="#res-tab-group-settlement" type="button" role="tab" onclick="stopResultsCameraScanner(); setTimeout(updateResultsDynamicUpiQr, 60);">
-                            <i class="bi bi-qr-code me-1 text-purple"></i> 📱 Show My Real PhonePe QR (Settlement)
-                        </button>
-                    </li>
-                </ul>
-
-                <div class="tab-content">
-                    <!-- Tab 1: Scan Shopkeeper's QR Stand (Real Merchant Flow) -->
-                    <div class="tab-pane fade show active" id="res-tab-scan-shopkeeper" role="tabpanel">
-                        <div class="alert alert-info border-0 rounded-3 py-2 px-3 small d-flex align-items-center gap-2 mb-3">
-                            <i class="bi bi-info-circle-fill text-primary fs-5"></i>
-                            <div>
-                                <strong>Real-World Merchant Flow:</strong> At stalls, autos, or shops, every merchant has their own PhonePe / BharatPe / GPay QR stand. Point your camera at their counter stand below to auto-detect their UPI ID &amp; record the spend!
-                            </div>
-                        </div>
-
-                        <div class="row g-3 align-items-stretch">
-                            <!-- Left: Live Camera Viewfinder -->
-                            <div class="col-md-6 text-center">
-                                <div class="p-3 bg-dark text-white rounded-4 border shadow-sm position-relative d-flex flex-column align-items-center justify-content-center" style="min-height: 270px;">
-                                    <div id="res-qr-reader" style="width: 100%; max-width: 260px; border-radius: 12px; overflow: hidden;" class="mx-auto"></div>
-                                    <div id="res-qr-scanner-placeholder" class="py-3">
-                                        <i class="bi bi-camera fs-1 text-white-50 mb-2 d-block"></i>
-                                        <p class="small text-white-50 mb-3 px-2">Camera scanner reads any real PhonePe, GPay, or Paytm QR stand in real time</p>
-                                        <button type="button" class="btn btn-primary btn-sm rounded-pill px-4 fw-bold shadow-xs" onclick="startResultsCameraScanner('{{ trip_diary.trip.id }}')">
-                                            <i class="bi bi-camera-video-fill me-1"></i> Start Camera Scanner
-                                        </button>
-                                    </div>
-                                    <div class="d-flex gap-2 justify-content-center mt-2">
-                                        <button id="res-snap-cam-btn" type="button" class="btn btn-sm btn-warning rounded-pill px-3 fw-bold d-none shadow-xs" onclick="scanResultsCurrentFrame('{{ trip_diary.trip.id }}')">
-                                            <i class="bi bi-camera-fill me-1"></i> 📸 Scan Frame Now
-                                        </button>
-                                        <button id="res-stop-cam-btn" type="button" class="btn btn-sm btn-outline-light rounded-pill px-3 d-none" onclick="stopResultsCameraScanner()">
-                                            <i class="bi bi-stop-circle me-1"></i> Stop Camera
-                                        </button>
-                                    </div>
-                                </div>
-                                <div class="small text-warning-emphasis bg-warning-subtle p-2 rounded-3 mt-2 text-start shadow-xs" style="font-size: 0.72rem;">
-                                    <i class="bi bi-lightbulb-fill text-warning me-1"></i><strong>Phone Screen Tip:</strong> Lower phone screen brightness slightly (to ~40%) and hold it 15-20cm steady away from webcam to avoid glare!
-                                </div>
-                                <div class="mt-2 text-muted small text-start">
-                                    <span class="fw-semibold">Or upload photo / screenshot of QR:</span>
-                                    <input type="file" id="res-qr-file-input" accept="image/*" class="form-control form-control-sm rounded-pill mt-1" onchange="scanResultsQrFile(this, '{{ trip_diary.trip.id }}')">
-                                </div>
-                            </div>
-
-                            <!-- Right: Quick Demo Stands + Detected Merchant Form -->
-                            <div class="col-md-6">
-                                <h6 class="fw-bold small text-dark mb-1">⚡ Quick Demo Shopkeeper Stands:</h6>
-                                <p class="text-muted small mb-2" style="font-size: 0.72rem;">Tap any real-world merchant stall to simulate scanning their counter QR:</p>
-                                <div class="d-flex flex-wrap gap-1 mb-2">
-                                    <button type="button" class="btn btn-xs text-white rounded-pill px-2 py-1 shadow-xs fw-bold" style="background: #5f259f;" onclick="setResultsScannedShopkeeper('Yashwanth (PhonePe Account)', '9705322741@ybl', 50, 'other')">
-                                        📱 My PhonePe (+91 9705322741)
-                                    </button>
-                                    <button type="button" class="btn btn-xs btn-outline-secondary rounded-pill px-2 py-1 shadow-xs" onclick="setResultsScannedShopkeeper('Sri Balaji Cafe &amp; Tiffins', 'balajitiffins@ybl', 40, 'food')">
-                                        ☕ Balaji Chai (₹40)
-                                    </button>
-                                    <button type="button" class="btn btn-xs btn-outline-secondary rounded-pill px-2 py-1 shadow-xs" onclick="setResultsScannedShopkeeper('City Auto Union Stand', 'ramu.auto@okaxis', 120, 'transport')">
-                                        🛺 Ramu Auto (₹120)
-                                    </button>
-                                    <button type="button" class="btn btn-xs btn-outline-secondary rounded-pill px-2 py-1 shadow-xs" onclick="setResultsScannedShopkeeper('Hotel Annapurna Grand', 'annapurna@icici', 380, 'food')">
-                                        🍛 Annapurna Meals (₹380)
-                                    </button>
-                                    <button type="button" class="btn btn-xs btn-outline-secondary rounded-pill px-2 py-1 shadow-xs" onclick="setResultsScannedShopkeeper('Lepakshi Handicrafts Emporium', 'lepakshi@sbi', 450, 'shopping')">
-                                        🛍️ Handicrafts (₹450)
-                                    </button>
-                                </div>
-
-                                <!-- Quick Phone / UPI ID Search Bar -->
-                                <div class="input-group input-group-sm mb-2 shadow-xs">
-                                    <span class="input-group-text bg-white border-end-0"><i class="bi bi-phone text-primary"></i></span>
-                                    <input type="text" id="resManualUpiInput" class="form-control border-start-0" placeholder="Type Phone or UPI ID (e.g. 9705322741@ybl)" value="9705322741@ybl">
-                                    <button type="button" class="btn btn-primary fw-bold px-3" onclick="applyResultsManualUpi()">Apply</button>
-                                </div>
-
-                                <!-- Detected Merchant Details Card -->
-                                <div class="p-3 bg-light rounded-3 border">
-                                    <div class="d-flex justify-content-between align-items-center mb-2">
-                                        <span class="badge bg-success text-white fw-bold px-2 py-1" style="font-size: 0.7rem;">✓ Shopkeeper Detected</span>
-                                        <small class="text-muted" id="resDetectedVpa">balajitiffins@ybl</small>
-                                    </div>
-                                    <div class="mb-2">
-                                        <label class="form-label small fw-bold text-dark mb-1">Merchant / Shop Name</label>
-                                        <input type="text" id="resScanMerchantName" class="form-control form-control-sm rounded-pill px-3 fw-bold" value="Sri Balaji Cafe &amp; Tiffins" oninput="updateResultsScanDeepLink()">
-                                    </div>
-                                    <div class="row g-2 mb-3">
-                                        <div class="col-6">
-                                            <label class="form-label small fw-bold text-dark mb-1">Amount Paid (₹)</label>
-                                            <input type="number" id="resScanMerchantAmount" class="form-control form-control-sm rounded-pill px-3 fw-bold text-success" value="40" min="1" step="1" oninput="updateResultsScanDeepLink()">
-                                        </div>
-                                        <div class="col-6">
-                                            <label class="form-label small fw-bold text-dark mb-1">Category</label>
-                                            <select id="resScanMerchantCategory" class="form-select form-select-sm rounded-pill px-3">
-                                                <option value="food" selected>Food &amp; Dining</option>
-                                                <option value="transport">Transit &amp; Auto</option>
-                                                <option value="shopping">Shopping &amp; Gifts</option>
-                                                <option value="activities_darshan">Darshan &amp; Sightseeing</option>
-                                                <option value="stay_lounge">Stays &amp; Lounges</option>
-                                                <option value="other">Miscellaneous</option>
-                                            </select>
-                                        </div>
-                                    </div>
-                                    <div class="d-flex flex-column gap-2">
-                                        <a id="resScanDeepLinkBtn" href="upi://pay?pa=balajitiffins@ybl&pn=Sri%20Balaji%20Cafe%20%26%20Tiffins&am=40&cu=INR" class="btn btn-sm text-white rounded-pill py-2 fw-bold shadow-xs d-md-none" style="background: #5f259f;">
-                                            🟣 Pay Now via PhonePe App (Mobile)
-                                        </a>
-                                        <button type="button" class="btn btn-success rounded-pill py-2 fw-bold shadow-xs d-flex align-items-center justify-content-center gap-2" onclick="recordResultsScannedPayment('{{ trip_diary.trip.id }}')">
-                                            <i class="bi bi-check-circle-fill"></i> ✓ Record Spend to Trip Ledger
-                                        </button>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Tab 2: Show My Personal PhonePe / Settlement QR (With Friends) -->
-                    <div class="tab-pane fade" id="res-tab-group-settlement" role="tabpanel">
-                        {% set calculated_share = (trip_diary.per_person_share if trip_diary and trip_diary.per_person_share > 0 else ((recommendations[0].Total_Cost // travelers if recommendations else (alternatives[0].Total_Cost // travelers if alternatives else 500)))) %}
-                        <div class="alert alert-warning border-0 rounded-3 py-2 px-3 small text-start d-flex align-items-center gap-2 mb-3">
-                            <i class="bi bi-people-fill text-warning fs-5"></i>
-                            <div>
-                                <strong>Your Personal Settlement QR:</strong> Show this PhonePe QR code to your friends or co-travelers so they can scan and reimburse you their individual share (<strong>₹{{ "{:,.2f}".format(calculated_share) }}</strong>)!
-                            </div>
-                        </div>
-
-                        <!-- User Customization Controls -->
-                        <div class="card border-0 bg-light p-3 rounded-4 mb-3 text-start shadow-xs">
-                            <div class="d-flex justify-content-between align-items-center mb-2">
-                                <h6 class="fw-bold mb-0 small text-dark"><i class="bi bi-person-badge me-1 text-primary"></i> Set Your Real UPI Details:</h6>
-                                <span class="badge bg-purple-subtle text-purple border" style="font-size: 0.68rem;">Live Auto-Generate</span>
-                            </div>
-                            <div class="row g-2">
-                                <div class="col-md-4">
-                                    <label class="form-label small fw-bold text-dark mb-1">Your Name</label>
-                                    <input type="text" id="resQrItemName" class="form-control form-control-sm rounded-pill px-3" value="Yashwanth (Trip Host)" placeholder="Your Name" oninput="updateResultsDynamicUpiQr()">
-                                </div>
-                                <div class="col-md-5">
-                                    <label class="form-label small fw-bold text-dark mb-1">Your PhonePe UPI ID (VPA)</label>
-                                    <div class="input-group input-group-sm">
-                                        <input type="text" id="resQrYourVpa" class="form-control rounded-pill px-3" value="yashwanth@ybl" placeholder="e.g. 9876543210@ybl" oninput="updateResultsDynamicUpiQr()">
-                                    </div>
-                                </div>
-                                <div class="col-md-3">
-                                    <label class="form-label small fw-bold text-dark mb-1">Split Amount (₹)</label>
-                                    <input type="number" id="resQrItemAmount" class="form-control form-control-sm rounded-pill px-3 fw-bold text-success" value="{{ calculated_share|int }}" min="1" step="1" oninput="updateResultsDynamicUpiQr()">
-                                </div>
-                            </div>
-                            
-                            <div class="d-flex flex-wrap align-items-center justify-content-between mt-2 pt-2 border-top gap-2">
-                                <div class="d-flex align-items-center gap-1">
-                                    <small class="text-muted fw-semibold" style="font-size: 0.72rem;">Quick VPA suffix:</small>
-                                    <button type="button" class="btn btn-xs btn-outline-secondary rounded-pill px-2 py-0" style="font-size: 0.65rem;" onclick="setResultsVpaSuffix('@ybl')">@ybl (PhonePe)</button>
-                                    <button type="button" class="btn btn-xs btn-outline-secondary rounded-pill px-2 py-0" style="font-size: 0.65rem;" onclick="setResultsVpaSuffix('@oksbi')">@oksbi (GPay)</button>
-                                    <button type="button" class="btn btn-xs btn-outline-secondary rounded-pill px-2 py-0" style="font-size: 0.65rem;" onclick="setResultsVpaSuffix('@paytm')">@paytm</button>
-                                </div>
-                                <div>
-                                    <label for="resCustomQrScreenshotInput" class="btn btn-xs btn-outline-primary rounded-pill px-2 py-1 shadow-xs mb-0" style="font-size: 0.72rem; cursor: pointer;">
-                                        <i class="bi bi-image me-1"></i> 📸 Upload My Real PhonePe QR Screenshot
-                                    </label>
-                                    <input type="file" id="resCustomQrScreenshotInput" accept="image/*" class="d-none" onchange="uploadResultsPersonalQrScreenshot(this)">
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- Official PhonePe-Style QR Stand Card -->
-                        <div class="text-center mx-auto" style="max-width: 320px;">
-                            <div class="card border-0 shadow-sm rounded-4 overflow-hidden" style="background: #ffffff; border: 2px solid #5f259f !important;">
-                                <!-- PhonePe Header -->
-                                <div class="py-2 px-3 text-white text-center" style="background: linear-gradient(135deg, #5f259f 0%, #3b1464 100%);">
-                                    <div class="d-flex align-items-center justify-content-center gap-2">
-                                        <span class="fs-5">🟣</span>
-                                        <span class="fw-bold tracking-wide" style="font-size: 1.05rem; letter-spacing: 0.5px;">PhonePe</span>
-                                    </div>
-                                    <div class="text-white-50" style="font-size: 0.68rem;">Accepted Here • All UPI Apps Supported</div>
-                                </div>
-
-                                <!-- Card Body with QR Code -->
-                                <div class="p-3">
-                                    <div class="mb-2">
-                                        <h6 class="fw-bold mb-0 text-dark" id="resCardHostName">Yashwanth (Trip Host)</h6>
-                                        <div class="text-primary small fw-semibold" style="font-size: 0.76rem;" id="resCardHostVpa">yashwanth@ybl</div>
-                                        <div class="badge bg-success-subtle text-success fw-bold rounded-pill px-2 py-1 mt-1" style="font-size: 0.74rem;">
-                                            Amount to Pay: <span id="resCardHostAmount">₹{{ "{:,.2f}".format(calculated_share) }}</span>
-                                        </div>
-                                    </div>
-
-                                    <!-- Canvas/Image Container for QR Code -->
-                                    <div class="p-2 bg-white rounded-3 border d-inline-flex justify-content-center align-items-center shadow-xs my-1 position-relative" style="min-height: 200px; min-width: 200px;">
-                                        <div id="resMyLocalQrContainer" class="d-flex justify-content-center align-items-center"></div>
-                                    </div>
-
-                                    <!-- NPCI & UPI App Logos Footer -->
-                                    <div class="pt-2 border-top mt-1">
-                                        <div class="d-flex justify-content-center align-items-center gap-1 small text-muted" style="font-size: 0.66rem;">
-                                            <span class="badge bg-light text-dark border">PhonePe</span>
-                                            <span class="badge bg-light text-dark border">GPay</span>
-                                            <span class="badge bg-light text-dark border">Paytm</span>
-                                            <span class="badge bg-light text-dark border">BHIM</span>
-                                        </div>
-                                        <small class="text-muted d-block mt-1" style="font-size: 0.64rem;">Scan with any phone camera or UPI app</small>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <!-- Action Links -->
-                            <div class="d-flex justify-content-center gap-2 mt-3">
-                                <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3 shadow-xs" onclick="copyResultsUpiPaymentLink()">
-                                    <i class="bi bi-clipboard me-1"></i> Copy UPI Link
-                                </button>
-                                <a id="resDirectPhonePeDeepLink" href="upi://pay?pa=yashwanth@ybl&pn=Yashwanth&am=500&cu=INR" class="btn btn-sm text-white rounded-pill px-3 shadow-xs d-md-none" style="background: #5f259f;">
-                                    🟣 Open in PhonePe
-                                </a>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-</div>
-{% endif %}
 
 {# ── Floating AI Chatbot Widget ── #}
 <div id="floating-ai-widget" style="position: fixed; bottom: 25px; right: 25px; z-index: 1060;">

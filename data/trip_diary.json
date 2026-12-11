@@ -261,6 +261,46 @@
       "travelers": 2,
       "notes": "3-Day trip to Ramappa",
       "created_at": "2026-12-05T08:42:03.878455"
+    },
+    {
+      "id": "vietnam-2026-12-10",
+      "destination": "Vietnam",
+      "origin": "Bengaluru",
+      "start_date": "2026-12-10",
+      "end_date": "2026-12-13",
+      "travelers": 2,
+      "notes": "3-Day trip to Vietnam",
+      "created_at": "2026-12-10T14:39:15.577377"
+    },
+    {
+      "id": "araku-2026-12-11",
+      "destination": "Araku",
+      "origin": "Visakhapatnam",
+      "start_date": "2026-12-11",
+      "end_date": "2026-12-15",
+      "travelers": 2,
+      "notes": "4-Day trip to Araku",
+      "created_at": "2026-12-11T09:43:59.287568"
+    },
+    {
+      "id": "indonesia-2026-12-11",
+      "destination": "Indonesia",
+      "origin": "Visakhapatnam",
+      "start_date": "2026-12-11",
+      "end_date": "2026-12-15",
+      "travelers": 2,
+      "notes": "4-Day trip to Indonesia",
+      "created_at": "2026-12-11T09:57:48.016424"
+    },
+    {
+      "id": "guntur-2026-12-11",
+      "destination": "Guntur",
+      "origin": "Visakhapatnam",
+      "start_date": "2026-12-11",
+      "end_date": "2026-12-15",
+      "travelers": 2,
+      "notes": "4-Day trip to guntur",
+      "created_at": "2026-12-11T10:22:33.698410"
     }
   ],
   "expenses": [
@@ -1293,6 +1333,150 @@
       "is_prebooked": true,
       "payment_mode": "Confirmed Reservation",
       "date": "2026-12-15",
+      "time": "12:00",
+      "notes": ""
+    },
+    {
+      "id": "995d926d",
+      "trip_id": "vietnam-2026-12-10",
+      "title": "Outbound Flight: IndiGo Air Corridor (Via Hyderabad Airport) + Connecting Transfer",
+      "amount": 13200.0,
+      "category": "transport",
+      "is_prebooked": true,
+      "payment_mode": "Confirmed Online Booking",
+      "date": "2026-12-10",
+      "time": "08:00",
+      "notes": ""
+    },
+    {
+      "id": "71fad49d",
+      "trip_id": "vietnam-2026-12-10",
+      "title": "Return Flight: Scenic Transfer + IndiGo Air Corridor (Via Hyderabad Airport)",
+      "amount": 17900.0,
+      "category": "transport",
+      "is_prebooked": true,
+      "payment_mode": "Confirmed Online Booking",
+      "date": "2026-12-13",
+      "time": "18:00",
+      "notes": ""
+    },
+    {
+      "id": "1ae9bc11",
+      "trip_id": "vietnam-2026-12-10",
+      "title": "Hotel Accommodation (3 Nights)",
+      "amount": 2912.0,
+      "category": "stay_lounge",
+      "is_prebooked": true,
+      "payment_mode": "Confirmed Reservation",
+      "date": "2026-12-10",
+      "time": "12:00",
+      "notes": ""
+    },
+    {
+      "id": "37583676",
+      "trip_id": "araku-2026-12-11",
+      "title": "Outbound Flight: IndiGo Air Corridor (Via Visakhapatnam Airport) + Connecting Transfer",
+      "amount": 7400.0,
+      "category": "transport",
+      "is_prebooked": true,
+      "payment_mode": "Confirmed Online Booking",
+      "date": "2026-12-11",
+      "time": "08:00",
+      "notes": ""
+    },
+    {
+      "id": "158757ff",
+      "trip_id": "araku-2026-12-11",
+      "title": "Return Flight: Scenic Transfer + IndiGo Air Corridor (Via Visakhapatnam Airport)",
+      "amount": 7400.0,
+      "category": "transport",
+      "is_prebooked": true,
+      "payment_mode": "Confirmed Online Booking",
+      "date": "2026-12-15",
+      "time": "18:00",
+      "notes": ""
+    },
+    {
+      "id": "4daab563",
+      "trip_id": "araku-2026-12-11",
+      "title": "Hotel Accommodation (4 Nights)",
+      "amount": 22689.0,
+      "category": "stay_lounge",
+      "is_prebooked": true,
+      "payment_mode": "Confirmed Reservation",
+      "date": "2026-12-11",
+      "time": "12:00",
+      "notes": ""
+    },
+    {
+      "id": "68277f29",
+      "trip_id": "indonesia-2026-12-11",
+      "title": "Outbound Flight: IndiGo Air Corridor (Via Hyderabad Airport) + Connecting Transfer",
+      "amount": 100600.0,
+      "category": "transport",
+      "is_prebooked": true,
+      "payment_mode": "Confirmed Online Booking",
+      "date": "2026-12-11",
+      "time": "08:00",
+      "notes": ""
+    },
+    {
+      "id": "3b18cdaf",
+      "trip_id": "indonesia-2026-12-11",
+      "title": "Return Flight: Scenic Transfer + IndiGo Air Corridor (Via Hyderabad Airport)",
+      "amount": 100600.0,
+      "category": "transport",
+      "is_prebooked": true,
+      "payment_mode": "Confirmed Online Booking",
+      "date": "2026-12-15",
+      "time": "18:00",
+      "notes": ""
+    },
+    {
+      "id": "80cee92d",
+      "trip_id": "indonesia-2026-12-11",
+      "title": "Hotel Accommodation (4 Nights)",
+      "amount": 2994.0,
+      "category": "stay_lounge",
+      "is_prebooked": true,
+      "payment_mode": "Confirmed Reservation",
+      "date": "2026-12-11",
+      "time": "12:00",
+      "notes": ""
+    },
+    {
+      "id": "4a9eb7dd",
+      "trip_id": "guntur-2026-12-11",
+      "title": "Outbound Flight: IndiGo Air Corridor (Via Hyderabad Airport) + Connecting Transfer",
+      "amount": 12100.0,
+      "category": "transport",
+      "is_prebooked": true,
+      "payment_mode": "Confirmed Online Booking",
+      "date": "2026-12-11",
+      "time": "08:00",
+      "notes": ""
+    },
+    {
+      "id": "127110a7",
+      "trip_id": "guntur-2026-12-11",
+      "title": "Return Flight: Scenic Transfer + IndiGo Air Corridor (Via Hyderabad Airport)",
+      "amount": 9700.0,
+      "category": "transport",
+      "is_prebooked": true,
+      "payment_mode": "Confirmed Online Booking",
+      "date": "2026-12-15",
+      "time": "18:00",
+      "notes": ""
+    },
+    {
+      "id": "f2ce583b",
+      "trip_id": "guntur-2026-12-11",
+      "title": "Hotel Accommodation (4 Nights)",
+      "amount": 8145.0,
+      "category": "stay_lounge",
+      "is_prebooked": true,
+      "payment_mode": "Confirmed Reservation",
+      "date": "2026-12-11",
       "time": "12:00",
       "notes": ""
     }

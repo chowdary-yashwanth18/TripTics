@@ -49,7 +49,7 @@ def planner():
 
         trip_type    = 'all'
         budget_style = 'all'
-        target_state = request.form.get('target_state', 'all').strip()
+        target_state = request.form.get('target_state', '').strip()
         from utils.hotel_generator import normalize_location
         if target_state and target_state.lower() not in ['all', 'anywhere in the world']:
             norm_ts = normalize_location(target_state)
@@ -61,6 +61,10 @@ def planner():
         return_transport = (request.form.get('return_transport') or 'any').strip() or 'any'
 
         # ── Server-side guard against impossible inputs ───────────────────
+        if not starting_city or not target_state or target_state.lower() in ['all', 'anywhere in the world']:
+            return render_template('planner.html',
+                                   error="Please enter both a starting city and a destination.",
+                                   locations=all_locations, states_list=states, state_districts=STATE_DISTRICTS)
         if budget < 500:
             return render_template('planner.html',
                                    error="Converted budget must be at least ₹500 to get useful recommendations.",

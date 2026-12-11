@@ -142,48 +142,56 @@ REAL_HOTELS = {
         {
             "name": "Araku Haritha Hill Resort",
             "address": "Hilltop Road, Araku Valley, Andhra Pradesh",
+            "rating": 4.3,
             "outer_img": "https://images.unsplash.com/photo-1571896349842-33c89424de2d?auto=format&fit=crop&w=800&q=80",
             "inner_img": "https://images.unsplash.com/photo-1590490360182-c33d57733427?auto=format&fit=crop&w=800&q=80"
         },
         {
             "name": "Tyda Jungle Bells Nature Camp",
             "address": "Tyda Eco Forest, Araku Valley, Andhra Pradesh",
+            "rating": 4.4,
             "outer_img": "https://images.unsplash.com/photo-1587061949409-02df41d5e562?auto=format&fit=crop&w=800&q=80",
             "inner_img": "https://images.unsplash.com/photo-1618773928121-c32242e63f39?auto=format&fit=crop&w=800&q=80"
         },
         {
             "name": "Ushasree Residency",
             "address": "Araku Main Road, Near Bus Station, Araku",
+            "rating": 4.1,
             "outer_img": "https://images.unsplash.com/photo-1568495248636-6432b97bd949?auto=format&fit=crop&w=800&q=80",
             "inner_img": "https://images.unsplash.com/photo-1631049307264-da0ec9d70304?auto=format&fit=crop&w=800&q=80"
         },
         {
             "name": "Natures Nest Araku",
             "address": "Near Tribal Museum, Araku, Andhra Pradesh",
+            "rating": 4.2,
             "outer_img": "https://images.unsplash.com/photo-1510798831971-661eb04b3739?auto=format&fit=crop&w=800&q=80",
             "inner_img": "https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?auto=format&fit=crop&w=800&q=80"
         },
         {
             "name": "SRK Resort",
             "address": "Padmapuram Gardens Junction, Araku, Andhra Pradesh",
+            "rating": 4.1,
             "outer_img": "https://images.unsplash.com/photo-1510798831971-661eb04b3739?auto=format&fit=crop&w=800&q=80",
             "inner_img": "https://images.unsplash.com/photo-1611892440504-42a792e24d32?auto=format&fit=crop&w=800&q=80"
         },
         {
             "name": "Bamboo Chicken Point Stay",
             "address": "Chaparai Waterfalls Road, Araku Valley",
+            "rating": 4.0,
             "outer_img": "https://images.unsplash.com/photo-1596394516093-501ba68a0ba6?auto=format&fit=crop&w=800&q=80",
             "inner_img": "https://images.unsplash.com/photo-1591088398332-8a7791972843?auto=format&fit=crop&w=800&q=80"
         },
         {
             "name": "Star Annapurna Lodge",
             "address": "Araku Main Bazaar, Andhra Pradesh",
+            "rating": 4.0,
             "outer_img": "https://images.unsplash.com/photo-1549294413-26f195200c16?auto=format&fit=crop&w=800&q=80",
             "inner_img": "https://images.unsplash.com/photo-1598928506311-c55ded91a20c?auto=format&fit=crop&w=800&q=80"
         },
         {
             "name": "Araku Valley View Resort",
             "address": "Near Coffee Plantation, Araku Valley",
+            "rating": 4.3,
             "outer_img": "https://images.unsplash.com/photo-1571896349842-33c89424de2d?auto=format&fit=crop&w=800&q=80",
             "inner_img": "https://images.unsplash.com/photo-1590490360182-c33d57733427?auto=format&fit=crop&w=800&q=80"
         }
@@ -251,24 +259,28 @@ REAL_HOTELS = {
         {
             "name": "Woods Resort Maredumilli",
             "address": "Valamuru Road, Maredumilli, Andhra Pradesh",
+            "rating": 4.3,
             "outer_img": "https://images.unsplash.com/photo-1596394516093-501ba68a0ba6?auto=format&fit=crop&w=800&q=80",
             "inner_img": "https://images.unsplash.com/photo-1590490360182-c33d57733427?auto=format&fit=crop&w=800&q=80"
         },
         {
             "name": "Jungle Star Nature Camp",
             "address": "Deep Forest Eco Zone, Maredumilli",
+            "rating": 4.4,
             "outer_img": "https://images.unsplash.com/photo-1587061949409-02df41d5e562?auto=format&fit=crop&w=800&q=80",
             "inner_img": "https://images.unsplash.com/photo-1618773928121-c32242e63f39?auto=format&fit=crop&w=800&q=80"
         },
         {
             "name": "Vana Vihari Eco Resort",
             "address": "Forest Department Complex, Maredumilli",
+            "rating": 4.2,
             "outer_img": "https://images.unsplash.com/photo-1520250497591-112f2f40a3f4?auto=format&fit=crop&w=800&q=80",
             "inner_img": "https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?auto=format&fit=crop&w=800&q=80"
         },
         {
             "name": "Birds Nest Resort",
             "address": "Ghat Road, Maredumilli, Andhra Pradesh",
+            "rating": 4.1,
             "outer_img": "https://images.unsplash.com/photo-1510798831971-661eb04b3739?auto=format&fit=crop&w=800&q=80",
             "inner_img": "https://images.unsplash.com/photo-1591088398332-8a7791972843?auto=format&fit=crop&w=800&q=80"
         }
@@ -279,24 +291,28 @@ REAL_HOTELS = {
         {
             "name": "Fortune Select Grand Ridge",
             "address": "Shilparamam, Tiruchanoor Road, Tirupati",
+            "rating": 4.6,
             "outer_img": "https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=800&q=80",
             "inner_img": "https://images.unsplash.com/photo-1618773928121-c32242e63f39?auto=format&fit=crop&w=800&q=80"
         },
         {
             "name": "Marasa Sarovar Premiere",
             "address": "Upadhyaya Nagar, Karakambadi Road, Tirupati",
+            "rating": 4.5,
             "outer_img": "https://images.unsplash.com/photo-1582719508461-905c673771fd?auto=format&fit=crop&w=800&q=80",
             "inner_img": "https://images.unsplash.com/photo-1590490360182-c33d57733427?auto=format&fit=crop&w=800&q=80"
         },
         {
             "name": "Hotel Bliss",
             "address": "Near Ramanuja Circle, Renigunta Road, Tirupati",
+            "rating": 4.3,
             "outer_img": "https://images.unsplash.com/photo-1568495248636-6432b97bd949?auto=format&fit=crop&w=800&q=80",
             "inner_img": "https://images.unsplash.com/photo-1631049307264-da0ec9d70304?auto=format&fit=crop&w=800&q=80"
         },
         {
             "name": "Minerva Grand Tirupati",
             "address": "Renigunta Road, Near Railway Station, Tirupati",
+            "rating": 4.4,
             "outer_img": "https://images.unsplash.com/photo-1549294413-26f195200c16?auto=format&fit=crop&w=800&q=80",
             "inner_img": "https://images.unsplash.com/photo-1611892440504-42a792e24d32?auto=format&fit=crop&w=800&q=80"
         }
@@ -307,24 +323,28 @@ REAL_HOTELS = {
         {
             "name": "Shelton Hotel Rajahmundry",
             "address": "Ayyappa Nagar, NH16, Rajahmundry, Andhra Pradesh",
+            "rating": 4.4,
             "outer_img": "https://images.unsplash.com/photo-1549294413-26f195200c16?auto=format&fit=crop&w=800&q=80",
             "inner_img": "https://images.unsplash.com/photo-1618773928121-c32242e63f39?auto=format&fit=crop&w=800&q=80"
         },
         {
             "name": "Manjeera Sarovar Premiere",
             "address": "NH16 Junction, Rajahmundry, Andhra Pradesh",
+            "rating": 4.5,
             "outer_img": "https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=800&q=80",
             "inner_img": "https://images.unsplash.com/photo-1590490360182-c33d57733427?auto=format&fit=crop&w=800&q=80"
         },
         {
             "name": "Anand Regency",
             "address": "Jampeta, Rajahmundry, Andhra Pradesh",
+            "rating": 4.3,
             "outer_img": "https://images.unsplash.com/photo-1568495248636-6432b97bd949?auto=format&fit=crop&w=800&q=80",
             "inner_img": "https://images.unsplash.com/photo-1631049307264-da0ec9d70304?auto=format&fit=crop&w=800&q=80"
         },
         {
             "name": "River Bay Resort",
             "address": "Godavari Bund Road, Rajahmundry",
+            "rating": 4.4,
             "outer_img": "https://images.unsplash.com/photo-1571003123894-1f0594d2b5d9?auto=format&fit=crop&w=800&q=80",
             "inner_img": "https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?auto=format&fit=crop&w=800&q=80"
         }
@@ -335,30 +355,35 @@ REAL_HOTELS = {
         {
             "name": "Hotel Nagavali",
             "address": "Seven Roads Junction, Srikakulam, Andhra Pradesh",
+            "rating": 4.1,
             "outer_img": "https://images.unsplash.com/photo-1568495248636-6432b97bd949?auto=format&fit=crop&w=800&q=80",
             "inner_img": "https://images.unsplash.com/photo-1598928506311-c55ded91a20c?auto=format&fit=crop&w=800&q=80"
         },
         {
             "name": "Varam Residency",
             "address": "Day and Night Junction, Srikakulam, Andhra Pradesh",
+            "rating": 4.0,
             "outer_img": "https://images.unsplash.com/photo-1549294413-26f195200c16?auto=format&fit=crop&w=800&q=80",
             "inner_img": "https://images.unsplash.com/photo-1631049307264-da0ec9d70304?auto=format&fit=crop&w=800&q=80"
         },
         {
             "name": "Hotel Blue Earth",
             "address": "GT Road, Srikakulam, Andhra Pradesh",
+            "rating": 4.2,
             "outer_img": "https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=800&q=80",
             "inner_img": "https://images.unsplash.com/photo-1590490360182-c33d57733427?auto=format&fit=crop&w=800&q=80"
         },
         {
             "name": "Hotel Sunrise",
             "address": "Palakonda Road, Srikakulam, Andhra Pradesh",
+            "rating": 4.1,
             "outer_img": "https://images.unsplash.com/photo-1445019980597-93fa8acb246c?auto=format&fit=crop&w=800&q=80",
             "inner_img": "https://images.unsplash.com/photo-1611892440504-42a792e24d32?auto=format&fit=crop&w=800&q=80"
         },
         {
             "name": "Grand Srikakulam",
             "address": "Navabharath Junction, Srikakulam, Andhra Pradesh",
+            "rating": 4.2,
             "outer_img": "https://images.unsplash.com/photo-1549294413-26f195200c16?auto=format&fit=crop&w=800&q=80",
             "inner_img": "https://images.unsplash.com/photo-1618773928121-c32242e63f39?auto=format&fit=crop&w=800&q=80"
         }
@@ -369,30 +394,35 @@ REAL_HOTELS = {
         {
             "name": "Taj Exotica Resort & Spa",
             "address": "Benaulim Beach, South Goa, India",
+            "rating": 4.8,
             "outer_img": "https://images.unsplash.com/photo-1571003123894-1f0594d2b5d9?auto=format&fit=crop&w=800&q=80",
             "inner_img": "https://images.unsplash.com/photo-1618773928121-c32242e63f39?auto=format&fit=crop&w=800&q=80"
         },
         {
             "name": "W Goa",
             "address": "Vagator Beach, Bardez, North Goa, India",
+            "rating": 4.7,
             "outer_img": "https://images.unsplash.com/photo-1582719508461-905c673771fd?auto=format&fit=crop&w=800&q=80",
             "inner_img": "https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?auto=format&fit=crop&w=800&q=80"
         },
         {
             "name": "Santana Beach Resort",
             "address": "Candolim Beach, North Goa, India",
+            "rating": 4.5,
             "outer_img": "https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=800&q=80",
             "inner_img": "https://images.unsplash.com/photo-1590490360182-c33d57733427?auto=format&fit=crop&w=800&q=80"
         },
         {
             "name": "Whispering Palms Beach Resort",
             "address": "Sinquerim, Candolim, Goa, India",
+            "rating": 4.4,
             "outer_img": "https://images.unsplash.com/photo-1571003123894-1f0594d2b5d9?auto=format&fit=crop&w=800&q=80",
             "inner_img": "https://images.unsplash.com/photo-1611892440504-42a792e24d32?auto=format&fit=crop&w=800&q=80"
         },
         {
             "name": "Zostel Goa",
             "address": "Morjim Beach Road, Goa, India",
+            "rating": 4.5,
             "outer_img": "https://images.unsplash.com/photo-1520250497591-112f2f40a3f4?auto=format&fit=crop&w=800&q=80",
             "inner_img": "https://images.unsplash.com/photo-1631049307264-da0ec9d70304?auto=format&fit=crop&w=800&q=80"
         }
@@ -403,18 +433,21 @@ REAL_HOTELS = {
         {
             "name": "Savoy - IHCL SeleQtions Ooty",
             "address": "Sylks Road, Ooty, Tamil Nadu",
+            "rating": 4.7,
             "outer_img": "https://images.unsplash.com/photo-1587061949409-02df41d5e562?auto=format&fit=crop&w=800&q=80",
             "inner_img": "https://images.unsplash.com/photo-1618773928121-c32242e63f39?auto=format&fit=crop&w=800&q=80"
         },
         {
             "name": "Sterling Ooty Fern Hill",
             "address": "Fern Hill, Ooty, Tamil Nadu",
+            "rating": 4.4,
             "outer_img": "https://images.unsplash.com/photo-1571896349842-33c89424de2d?auto=format&fit=crop&w=800&q=80",
             "inner_img": "https://images.unsplash.com/photo-1590490360182-c33d57733427?auto=format&fit=crop&w=800&q=80"
         },
         {
             "name": "Sinclairs Retreat Ooty",
             "address": "Gorishola Road, Ooty, Tamil Nadu",
+            "rating": 4.3,
             "outer_img": "https://images.unsplash.com/photo-1571896349842-33c89424de2d?auto=format&fit=crop&w=800&q=80",
             "inner_img": "https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?auto=format&fit=crop&w=800&q=80"
         }
@@ -425,18 +458,21 @@ REAL_HOTELS = {
         {
             "name": "Blanket Hotel & Spa Munnar",
             "address": "Attukad Waterfalls, Pallivasal, Munnar, Kerala",
+            "rating": 4.8,
             "outer_img": "https://images.unsplash.com/photo-1571896349842-33c89424de2d?auto=format&fit=crop&w=800&q=80",
             "inner_img": "https://images.unsplash.com/photo-1618773928121-c32242e63f39?auto=format&fit=crop&w=800&q=80"
         },
         {
             "name": "Fragrant Nature Munnar",
             "address": "Pothemmedu, Munnar, Kerala",
+            "rating": 4.7,
             "outer_img": "https://images.unsplash.com/photo-1587061949409-02df41d5e562?auto=format&fit=crop&w=800&q=80",
             "inner_img": "https://images.unsplash.com/photo-1590490360182-c33d57733427?auto=format&fit=crop&w=800&q=80"
         },
         {
             "name": "Tea County Munnar",
             "address": "KTDC Hill Resort, Munnar, Kerala",
+            "rating": 4.5,
             "outer_img": "https://images.unsplash.com/photo-1510798831971-661eb04b3739?auto=format&fit=crop&w=800&q=80",
             "inner_img": "https://images.unsplash.com/photo-1631049307264-da0ec9d70304?auto=format&fit=crop&w=800&q=80"
         }
@@ -445,12 +481,14 @@ REAL_HOTELS = {
         {
             "name": "Evolve Back Coorg",
             "address": "Karadigodu Post, Siddapur, Coorg, Karnataka",
+            "rating": 4.9,
             "outer_img": "https://images.unsplash.com/photo-1571003123894-1f0594d2b5d9?auto=format&fit=crop&w=800&q=80",
             "inner_img": "https://images.unsplash.com/photo-1618773928121-c32242e63f39?auto=format&fit=crop&w=800&q=80"
         },
         {
             "name": "The Tamara Coorg",
             "address": "Kabbinakad Estate, Yevakapadi, Coorg",
+            "rating": 4.8,
             "outer_img": "https://images.unsplash.com/photo-1587061949409-02df41d5e562?auto=format&fit=crop&w=800&q=80",
             "inner_img": "https://images.unsplash.com/photo-1590490360182-c33d57733427?auto=format&fit=crop&w=800&q=80"
         }
@@ -461,12 +499,14 @@ REAL_HOTELS = {
         {
             "name": "Evolve Back Kamalapura Palace",
             "address": "Hallikeri, Kamalapura, Hampi, Karnataka",
+            "rating": 4.9,
             "outer_img": "https://images.unsplash.com/photo-1564501049412-61c2a3083791?auto=format&fit=crop&w=800&q=80",
             "inner_img": "https://images.unsplash.com/photo-1618773928121-c32242e63f39?auto=format&fit=crop&w=800&q=80"
         },
         {
             "name": "Heritage Resort Hampi",
             "address": "Hosapete-Hampi Road, Karnataka",
+            "rating": 4.5,
             "outer_img": "https://images.unsplash.com/photo-1564501049412-61c2a3083791?auto=format&fit=crop&w=800&q=80",
             "inner_img": "https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?auto=format&fit=crop&w=800&q=80"
         }
@@ -477,24 +517,28 @@ REAL_HOTELS = {
         {
             "name": "Taj Falaknuma Palace",
             "address": "Engine Bowli, Falaknuma, Hyderabad, Telangana",
+            "rating": 4.9,
             "outer_img": "https://images.unsplash.com/photo-1564501049412-61c2a3083791?auto=format&fit=crop&w=800&q=80",
             "inner_img": "https://images.unsplash.com/photo-1618773928121-c32242e63f39?auto=format&fit=crop&w=800&q=80"
         },
         {
             "name": "ITC Kohenur",
             "address": "HITEC City, Madhapur, Hyderabad, Telangana",
+            "rating": 4.8,
             "outer_img": "https://images.unsplash.com/photo-1549294413-26f195200c16?auto=format&fit=crop&w=800&q=80",
             "inner_img": "https://images.unsplash.com/photo-1590490360182-c33d57733427?auto=format&fit=crop&w=800&q=80"
         },
         {
             "name": "Novotel Hyderabad Convention Centre",
             "address": "HITEC City, Near HICC, Hyderabad",
+            "rating": 4.6,
             "outer_img": "https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=800&q=80",
             "inner_img": "https://images.unsplash.com/photo-1631049307264-da0ec9d70304?auto=format&fit=crop&w=800&q=80"
         },
         {
             "name": "The Golkonda Hotel",
             "address": "Masab Tank, Banjara Hills, Hyderabad",
+            "rating": 4.4,
             "outer_img": "https://images.unsplash.com/photo-1568495248636-6432b97bd949?auto=format&fit=crop&w=800&q=80",
             "inner_img": "https://images.unsplash.com/photo-1611892440504-42a792e24d32?auto=format&fit=crop&w=800&q=80"
         }
@@ -505,18 +549,21 @@ REAL_HOTELS = {
         {
             "name": "The Leela Palace Bengaluru",
             "address": "Old Airport Road, Bengaluru, Karnataka",
+            "rating": 4.9,
             "outer_img": "https://images.unsplash.com/photo-1564501049412-61c2a3083791?auto=format&fit=crop&w=800&q=80",
             "inner_img": "https://images.unsplash.com/photo-1618773928121-c32242e63f39?auto=format&fit=crop&w=800&q=80"
         },
         {
             "name": "The Oberoi Bengaluru",
             "address": "MG Road, Bengaluru, Karnataka",
+            "rating": 4.8,
             "outer_img": "https://images.unsplash.com/photo-1571003123894-1f0594d2b5d9?auto=format&fit=crop&w=800&q=80",
             "inner_img": "https://images.unsplash.com/photo-1590490360182-c33d57733427?auto=format&fit=crop&w=800&q=80"
         },
         {
             "name": "Radisson Blu Atria",
             "address": "Palace Road, Bengaluru, Karnataka",
+            "rating": 4.5,
             "outer_img": "https://images.unsplash.com/photo-1568495248636-6432b97bd949?auto=format&fit=crop&w=800&q=80",
             "inner_img": "https://images.unsplash.com/photo-1631049307264-da0ec9d70304?auto=format&fit=crop&w=800&q=80"
         }
@@ -527,18 +574,21 @@ REAL_HOTELS = {
         {
             "name": "The Taj Mahal Palace",
             "address": "Apollo Bunder, Colaba, Mumbai, Maharashtra",
+            "rating": 4.9,
             "outer_img": "https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=800&q=80",
             "inner_img": "https://images.unsplash.com/photo-1618773928121-c32242e63f39?auto=format&fit=crop&w=800&q=80"
         },
         {
             "name": "Trident Hotel Nariman Point",
             "address": "Marine Drive, Nariman Point, Mumbai",
+            "rating": 4.8,
             "outer_img": "https://images.unsplash.com/photo-1549294413-26f195200c16?auto=format&fit=crop&w=800&q=80",
             "inner_img": "https://images.unsplash.com/photo-1590490360182-c33d57733427?auto=format&fit=crop&w=800&q=80"
         },
         {
             "name": "JW Marriott Mumbai Juhu",
             "address": "Juhu Tara Road, Juhu Beach, Mumbai",
+            "rating": 4.7,
             "outer_img": "https://images.unsplash.com/photo-1571003123894-1f0594d2b5d9?auto=format&fit=crop&w=800&q=80",
             "inner_img": "https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?auto=format&fit=crop&w=800&q=80"
         }
@@ -549,24 +599,28 @@ REAL_HOTELS = {
         {
             "name": "Rambagh Palace",
             "address": "Bhawani Singh Road, Jaipur, Rajasthan",
+            "rating": 4.9,
             "outer_img": "https://images.unsplash.com/photo-1564501049412-61c2a3083791?auto=format&fit=crop&w=800&q=80",
             "inner_img": "https://images.unsplash.com/photo-1618773928121-c32242e63f39?auto=format&fit=crop&w=800&q=80"
         },
         {
             "name": "ITC Rajputana",
             "address": "Gopalbari, Jaipur, Rajasthan",
+            "rating": 4.7,
             "outer_img": "https://images.unsplash.com/photo-1582719508461-905c673771fd?auto=format&fit=crop&w=800&q=80",
             "inner_img": "https://images.unsplash.com/photo-1590490360182-c33d57733427?auto=format&fit=crop&w=800&q=80"
         },
         {
             "name": "Pearl Palace Heritage",
             "address": "Ajmer Road, Jaipur, Rajasthan",
+            "rating": 4.6,
             "outer_img": "https://images.unsplash.com/photo-1564501049412-61c2a3083791?auto=format&fit=crop&w=800&q=80",
             "inner_img": "https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?auto=format&fit=crop&w=800&q=80"
         },
         {
             "name": "Zostel Jaipur",
             "address": "Hawa Mahal Road, Jaipur, Rajasthan",
+            "rating": 4.5,
             "outer_img": "https://images.unsplash.com/photo-1520250497591-112f2f40a3f4?auto=format&fit=crop&w=800&q=80",
             "inner_img": "https://images.unsplash.com/photo-1631049307264-da0ec9d70304?auto=format&fit=crop&w=800&q=80"
         }
@@ -577,6 +631,7 @@ REAL_HOTELS = {
         {
             "name": "Whistling Meadows Resort & Club",
             "address": "Sanand-Bopal Road, Ahmedabad, Gujarat",
+            "rating": 4.4,
             "outer_img": "https://images.unsplash.com/photo-1571003123894-1f0594d2b5d9?auto=format&fit=crop&w=800&q=80",
             "inner_img": "https://images.unsplash.com/photo-1618773928121-c32242e63f39?auto=format&fit=crop&w=800&q=80",
             "phone": "+91 79 2970 8888"
@@ -584,6 +639,7 @@ REAL_HOTELS = {
         {
             "name": "The Fern Gir Forest Resort",
             "address": "Sasan Gir, Junagadh District, Gujarat",
+            "rating": 4.6,
             "outer_img": "https://images.unsplash.com/photo-1596394516093-501ba68a0ba6?auto=format&fit=crop&w=800&q=80",
             "inner_img": "https://images.unsplash.com/photo-1590490360182-c33d57733427?auto=format&fit=crop&w=800&q=80",
             "phone": "+91 2877 285 999"
@@ -591,6 +647,7 @@ REAL_HOTELS = {
         {
             "name": "Rann Utsav Luxury Tent City",
             "address": "Dhordo, Great Rann of Kutch, Gujarat",
+            "rating": 4.7,
             "outer_img": "https://images.unsplash.com/photo-1520250497591-112f2f40a3f4?auto=format&fit=crop&w=800&q=80",
             "inner_img": "https://images.unsplash.com/photo-1611892440504-42a792e24d32?auto=format&fit=crop&w=800&q=80",
             "phone": "+91 79 4004 8888"
@@ -598,6 +655,7 @@ REAL_HOTELS = {
         {
             "name": "Hyatt Regency Ahmedabad",
             "address": "Ashram Road, Ahmedabad, Gujarat",
+            "rating": 4.7,
             "outer_img": "https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=800&q=80",
             "inner_img": "https://images.unsplash.com/photo-1582719508461-905c673771fd?auto=format&fit=crop&w=800&q=80",
             "phone": "+91 79 4017 1234"
@@ -605,6 +663,7 @@ REAL_HOTELS = {
         {
             "name": "Polo Retreat Resort",
             "address": "Polo Forest, Vijaynagar, Sabarkantha, Gujarat",
+            "rating": 4.3,
             "outer_img": "https://images.unsplash.com/photo-1587061949409-02df41d5e562?auto=format&fit=crop&w=800&q=80",
             "inner_img": "https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?auto=format&fit=crop&w=800&q=80",
             "phone": "+91 94270 41235"
@@ -614,6 +673,7 @@ REAL_HOTELS = {
         {
             "name": "Whistling Meadows Resort & Club",
             "address": "Sanand-Bopal Road, Ahmedabad, Gujarat",
+            "rating": 4.4,
             "outer_img": "https://images.unsplash.com/photo-1571003123894-1f0594d2b5d9?auto=format&fit=crop&w=800&q=80",
             "inner_img": "https://images.unsplash.com/photo-1618773928121-c32242e63f39?auto=format&fit=crop&w=800&q=80",
             "phone": "+91 79 2970 8888"
@@ -621,6 +681,7 @@ REAL_HOTELS = {
         {
             "name": "Hyatt Regency Ahmedabad",
             "address": "Ashram Road, Ahmedabad, Gujarat",
+            "rating": 4.7,
             "outer_img": "https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=800&q=80",
             "inner_img": "https://images.unsplash.com/photo-1582719508461-905c673771fd?auto=format&fit=crop&w=800&q=80",
             "phone": "+91 79 4017 1234"
@@ -628,6 +689,7 @@ REAL_HOTELS = {
         {
             "name": "Courtyard by Marriott Ahmedabad",
             "address": "Ramdevnagar Cross Road, Satellite, Ahmedabad",
+            "rating": 4.6,
             "outer_img": "https://images.unsplash.com/photo-1568495248636-6432b97bd949?auto=format&fit=crop&w=800&q=80",
             "inner_img": "https://images.unsplash.com/photo-1631049307264-da0ec9d70304?auto=format&fit=crop&w=800&q=80",
             "phone": "+91 79 6618 5000"
@@ -637,6 +699,7 @@ REAL_HOTELS = {
         {
             "name": "Rann Utsav Luxury Tent City",
             "address": "Dhordo, Great Rann of Kutch, Gujarat",
+            "rating": 4.7,
             "outer_img": "https://images.unsplash.com/photo-1520250497591-112f2f40a3f4?auto=format&fit=crop&w=800&q=80",
             "inner_img": "https://images.unsplash.com/photo-1611892440504-42a792e24d32?auto=format&fit=crop&w=800&q=80",
             "phone": "+91 79 4004 8888"
@@ -644,6 +707,7 @@ REAL_HOTELS = {
         {
             "name": "Madhavan Beach Resort & Camp",
             "address": "Mandvi Beach, Kutch, Gujarat",
+            "rating": 4.2,
             "outer_img": "https://images.unsplash.com/photo-1571003123894-1f0594d2b5d9?auto=format&fit=crop&w=800&q=80",
             "inner_img": "https://images.unsplash.com/photo-1582719508461-905c673771fd?auto=format&fit=crop&w=800&q=80",
             "phone": "+91 98252 61288"
@@ -653,6 +717,7 @@ REAL_HOTELS = {
         {
             "name": "The Fern Gir Forest Resort",
             "address": "Sasan Gir, Junagadh District, Gujarat",
+            "rating": 4.6,
             "outer_img": "https://images.unsplash.com/photo-1596394516093-501ba68a0ba6?auto=format&fit=crop&w=800&q=80",
             "inner_img": "https://images.unsplash.com/photo-1590490360182-c33d57733427?auto=format&fit=crop&w=800&q=80",
             "phone": "+91 2877 285 999"
@@ -660,6 +725,7 @@ REAL_HOTELS = {
         {
             "name": "The Woods at Sasan",
             "address": "Talala Road, Sasan Gir, Gujarat",
+            "rating": 4.7,
             "outer_img": "https://images.unsplash.com/photo-1587061949409-02df41d5e562?auto=format&fit=crop&w=800&q=80",
             "inner_img": "https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?auto=format&fit=crop&w=800&q=80",
             "phone": "+91 2877 285 555"
@@ -671,18 +737,21 @@ REAL_HOTELS = {
         {
             "name": "The Imperial New Delhi",
             "address": "Janpath, Connaught Place, New Delhi",
+            "rating": 4.9,
             "outer_img": "https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=800&q=80",
             "inner_img": "https://images.unsplash.com/photo-1618773928121-c32242e63f39?auto=format&fit=crop&w=800&q=80"
         },
         {
             "name": "The Leela Palace New Delhi",
             "address": "Chanakyapuri, Diplomatic Enclave, New Delhi",
+            "rating": 4.9,
             "outer_img": "https://images.unsplash.com/photo-1564501049412-61c2a3083791?auto=format&fit=crop&w=800&q=80",
             "inner_img": "https://images.unsplash.com/photo-1590490360182-c33d57733427?auto=format&fit=crop&w=800&q=80"
         },
         {
             "name": "Bloomrooms @ Janpath",
             "address": "Janpath Road, New Delhi",
+            "rating": 4.4,
             "outer_img": "https://images.unsplash.com/photo-1568495248636-6432b97bd949?auto=format&fit=crop&w=800&q=80",
             "inner_img": "https://images.unsplash.com/photo-1631049307264-da0ec9d70304?auto=format&fit=crop&w=800&q=80"
         }
@@ -693,18 +762,21 @@ REAL_HOTELS = {
         {
             "name": "Burj Al Arab Jumeirah",
             "address": "Umm Suqeim 3, Dubai, UAE",
+            "rating": 4.9,
             "outer_img": "https://images.unsplash.com/photo-1571896349842-33c89424de2d?auto=format&fit=crop&w=800&q=80",
             "inner_img": "https://images.unsplash.com/photo-1618773928121-c32242e63f39?auto=format&fit=crop&w=800&q=80"
         },
         {
             "name": "Atlantis The Palm",
             "address": "Crescent Road, Palm Jumeirah, Dubai, UAE",
+            "rating": 4.8,
             "outer_img": "https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=800&q=80",
             "inner_img": "https://images.unsplash.com/photo-1590490360182-c33d57733427?auto=format&fit=crop&w=800&q=80"
         },
         {
             "name": "JW Marriott Marquis Hotel",
             "address": "Business Bay, Sheikh Zayed Road, Dubai",
+            "rating": 4.7,
             "outer_img": "https://images.unsplash.com/photo-1549294413-26f195200c16?auto=format&fit=crop&w=800&q=80",
             "inner_img": "https://images.unsplash.com/photo-1631049307264-da0ec9d70304?auto=format&fit=crop&w=800&q=80"
         }
@@ -715,18 +787,21 @@ REAL_HOTELS = {
         {
             "name": "Keio Plaza Hotel Tokyo",
             "address": "Shinjuku-ku, Tokyo, Japan",
+            "rating": 4.6,
             "outer_img": "https://images.unsplash.com/photo-1568495248636-6432b97bd949?auto=format&fit=crop&w=800&q=80",
             "inner_img": "https://images.unsplash.com/photo-1590490360182-c33d57733427?auto=format&fit=crop&w=800&q=80"
         },
         {
             "name": "Hotel Gracery Shinjuku",
             "address": "Kabukicho, Shinjuku, Tokyo, Japan",
+            "rating": 4.5,
             "outer_img": "https://images.unsplash.com/photo-1568495248636-6432b97bd949?auto=format&fit=crop&w=800&q=80",
             "inner_img": "https://images.unsplash.com/photo-1631049307264-da0ec9d70304?auto=format&fit=crop&w=800&q=80"
         },
         {
             "name": "Hoshinoya Tokyo Ryokan",
             "address": "Otemachi, Chiyoda-ku, Tokyo, Japan",
+            "rating": 4.9,
             "outer_img": "https://images.unsplash.com/photo-1520250497591-112f2f40a3f4?auto=format&fit=crop&w=800&q=80",
             "inner_img": "https://images.unsplash.com/photo-1618773928121-c32242e63f39?auto=format&fit=crop&w=800&q=80"
         }
@@ -735,12 +810,14 @@ REAL_HOTELS = {
         {
             "name": "The Ritz-Carlton Kyoto",
             "address": "Kamogawa, Nakagyo-ku, Kyoto, Japan",
+            "rating": 4.9,
             "outer_img": "https://images.unsplash.com/photo-1571003123894-1f0594d2b5d9?auto=format&fit=crop&w=800&q=80",
             "inner_img": "https://images.unsplash.com/photo-1618773928121-c32242e63f39?auto=format&fit=crop&w=800&q=80"
         },
         {
             "name": "Ryokan Gion Sano",
             "address": "Gion, Higashiyama-ku, Kyoto, Japan",
+            "rating": 4.7,
             "outer_img": "https://images.unsplash.com/photo-1568495248636-6432b97bd949?auto=format&fit=crop&w=800&q=80",
             "inner_img": "https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?auto=format&fit=crop&w=800&q=80"
         }
@@ -751,18 +828,21 @@ REAL_HOTELS = {
         {
             "name": "AYANA Resort Bali",
             "address": "Jimbaran, Bali, Indonesia",
+            "rating": 4.8,
             "outer_img": "https://images.unsplash.com/photo-1571003123894-1f0594d2b5d9?auto=format&fit=crop&w=800&q=80",
             "inner_img": "https://images.unsplash.com/photo-1618773928121-c32242e63f39?auto=format&fit=crop&w=800&q=80"
         },
         {
             "name": "Padma Resort Ubud",
             "address": "Payangan, Ubud, Bali, Indonesia",
+            "rating": 4.9,
             "outer_img": "https://images.unsplash.com/photo-1571003123894-1f0594d2b5d9?auto=format&fit=crop&w=800&q=80",
             "inner_img": "https://images.unsplash.com/photo-1590490360182-c33d57733427?auto=format&fit=crop&w=800&q=80"
         },
         {
             "name": "W Bali Seminyak",
             "address": "Seminyak Beach, Bali, Indonesia",
+            "rating": 4.8,
             "outer_img": "https://images.unsplash.com/photo-1582719508461-905c673771fd?auto=format&fit=crop&w=800&q=80",
             "inner_img": "https://images.unsplash.com/photo-1618773928121-c32242e63f39?auto=format&fit=crop&w=800&q=80"
         }
@@ -773,12 +853,14 @@ REAL_HOTELS = {
         {
             "name": "Hôtel Ritz Paris",
             "address": "Place Vendôme, Paris, France",
+            "rating": 4.9,
             "outer_img": "https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=800&q=80",
             "inner_img": "https://images.unsplash.com/photo-1618773928121-c32242e63f39?auto=format&fit=crop&w=800&q=80"
         },
         {
             "name": "Pullman Paris Tour Eiffel",
             "address": "Avenue de Suffren, Paris, France",
+            "rating": 4.6,
             "outer_img": "https://images.unsplash.com/photo-1549294413-26f195200c16?auto=format&fit=crop&w=800&q=80",
             "inner_img": "https://images.unsplash.com/photo-1590490360182-c33d57733427?auto=format&fit=crop&w=800&q=80"
         }
@@ -789,12 +871,14 @@ REAL_HOTELS = {
         {
             "name": "The Savoy Hotel",
             "address": "Strand, Covent Garden, London, UK",
+            "rating": 4.8,
             "outer_img": "https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=800&q=80",
             "inner_img": "https://images.unsplash.com/photo-1618773928121-c32242e63f39?auto=format&fit=crop&w=800&q=80"
         },
         {
             "name": "The Ritz London",
             "address": "Piccadilly, St. James's, London, UK",
+            "rating": 4.8,
             "outer_img": "https://images.unsplash.com/photo-1445019980597-93fa8acb246c?auto=format&fit=crop&w=800&q=80",
             "inner_img": "https://images.unsplash.com/photo-1618773928121-c32242e63f39?auto=format&fit=crop&w=800&q=80"
         }
@@ -805,12 +889,14 @@ REAL_HOTELS = {
         {
             "name": "The Plaza Hotel",
             "address": "Fifth Avenue, Central Park South, New York, USA",
+            "rating": 4.7,
             "outer_img": "https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=800&q=80",
             "inner_img": "https://images.unsplash.com/photo-1618773928121-c32242e63f39?auto=format&fit=crop&w=800&q=80"
         },
         {
             "name": "Arlo Midtown Manhattan",
             "address": "38th St, Midtown West, New York, USA",
+            "rating": 4.5,
             "outer_img": "https://images.unsplash.com/photo-1549294413-26f195200c16?auto=format&fit=crop&w=800&q=80",
             "inner_img": "https://images.unsplash.com/photo-1590490360182-c33d57733427?auto=format&fit=crop&w=800&q=80"
         }

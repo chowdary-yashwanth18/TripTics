@@ -265,14 +265,14 @@
             </div>
         </div>
 
-        {# ── CARD 2: Direct PhonePe Scan & Pay + Natural Spend Bar + 1-Tap Quick Spends ── #}
+        {# ── CARD 2: Instant Expense Logger + 1-Tap Benchmarks + Recent Spends Tray ── #}
         <div class="card border-0 shadow-sm rounded-4 mb-3 p-4 bg-white">
             <div class="d-flex justify-content-between align-items-center mb-2">
-                <h6 class="fw-bold text-dark mb-0"><i class="bi bi-magic text-primary me-2"></i> Fast Smart Logger</h6>
-                <span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill font-semibold" style="font-size: 0.68rem;">0-Friction</span>
+                <h6 class="fw-bold text-dark mb-0"><span class="me-1">⚡</span> Instant Expense Logger</h6>
+                <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill font-semibold" style="font-size: 0.68rem;">Instant • No Page Reload</span>
             </div>
             <p class="text-muted small mb-2" style="font-size: 0.78rem;">
-                Type whatever you actually paid like <span class="badge bg-light text-dark border">150 lunch</span>, <span class="badge bg-light text-dark border">80 auto</span>, <span class="badge bg-light text-dark border">25 chai</span>:
+                Type in plain words like <span class="badge bg-light text-dark border">150 lunch</span>, <span class="badge bg-light text-dark border">40 chai</span>, <span class="badge bg-light text-dark border">120 auto</span>:
             </p>
 
             <form id="diarySmartSpendForm" onsubmit="handleDiarySmartSpend(event, '{{ details.trip.id }}')" class="mb-3">
@@ -281,10 +281,10 @@
                         <i class="bi bi-currency-rupee text-success"></i>
                     </span>
                     <input type="text" id="diarySmartInput" class="form-control border-0 px-2 py-2 small" 
-                           placeholder="Type spend (e.g. 150 lunch, 40 tea, 120 auto)..." 
+                           placeholder="Type spend (e.g. 150 lunch, 40 chai, 120 auto)..." 
                            autocomplete="off">
-                    <button class="btn btn-primary px-3 fw-bold small" type="submit" id="diarySmartBtn">
-                        <i class="bi bi-plus-circle me-1"></i> Add
+                    <button class="btn btn-success px-3 fw-bold small" type="submit" id="diarySmartBtn">
+                        <i class="bi bi-plus-circle-fill me-1"></i> Add Spend
                     </button>
                 </div>
                 <div id="diarySpendFeedback" class="small mt-1 px-2 d-none"></div>
@@ -295,10 +295,33 @@
                 <button type="button" class="btn btn-xs btn-outline-warning text-dark rounded-pill py-1 px-2" onclick="quickAddAjax('{{ details.trip.id }}', 'Morning Filter Coffee & Chai', 40, 'food')">☕ Chai (~₹40)</button>
                 <button type="button" class="btn btn-xs btn-outline-primary rounded-pill py-1 px-2" onclick="quickAddAjax('{{ details.trip.id }}', 'Station Auto / Cab Ride', 120, 'transport')">🛺 Auto (~₹120)</button>
                 <button type="button" class="btn btn-xs btn-outline-success rounded-pill py-1 px-2" onclick="quickAddAjax('{{ details.trip.id }}', 'Banana Leaf Thali Meal', 220, 'food')">🍛 Meal (~₹220)</button>
-                <button type="button" class="btn btn-xs btn-outline-secondary rounded-pill py-1 px-2" onclick="quickAddAjax('{{ details.trip.id }}', 'Coconut Water & Snacks', 60, 'food')">🥥 Snacks (~₹60)</button>
-                <button type="button" class="btn btn-xs btn-outline-dark rounded-pill py-1 px-2" onclick="quickAddAjax('{{ details.trip.id }}', 'Prasadam / Sweets', 200, 'shopping')">🛍️ Prasadam (~₹200)</button>
+                <button type="button" class="btn btn-xs btn-outline-info text-dark rounded-pill py-1 px-2" onclick="quickAddAjax('{{ details.trip.id }}', 'Coconut Water & Snacks', 60, 'food')">🥥 Snacks (~₹60)</button>
+                <button type="button" class="btn btn-xs btn-outline-danger rounded-pill py-1 px-2" onclick="quickAddAjax('{{ details.trip.id }}', 'Puja Flowers & Camphor', 100, 'activities_darshan')">🙏 Flowers (~₹100)</button>
+                <button type="button" class="btn btn-xs btn-outline-secondary rounded-pill py-1 px-2" onclick="quickAddAjax('{{ details.trip.id }}', 'Prasadam / Sweets', 200, 'shopping')">🛍️ Prasadam (~₹200)</button>
             </div>
-            <small class="text-muted d-block mt-1" style="font-size: 0.68rem;">💡 Prices vary by location — tap above for quick average estimates or type exact cost in box.</small>
+            <small class="text-muted d-block mt-1" style="font-size: 0.68rem;">💡 Prices naturally vary by vendor and city — tap for regional average benchmarks or type exact price above.</small>
+
+            <div class="mt-3 pt-3 border-top" id="diary-recent-spends-container">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <span class="small fw-bold text-dark"><i class="bi bi-clock-history text-secondary me-1"></i> Recent Spends on this Trip:</span>
+                    <small class="text-muted" style="font-size: 0.7rem;">Tap <span class="text-danger fw-bold">✕</span> to undo / remove</small>
+                </div>
+                <div class="d-flex flex-wrap gap-2" id="diary-recent-spends-tray">
+                    {% if details.on_trip_expenses %}
+                        {% for exp in details.on_trip_expenses %}
+                            {% if loop.index <= 8 %}
+                            <span class="badge bg-light text-dark border px-2 py-1 rounded-pill d-inline-flex align-items-center gap-1 shadow-xs" id="diary-exp-chip-{{ exp.id }}" style="font-size: 0.72rem; font-weight: 500;">
+                                <span>{{ exp.title }}</span>
+                                <strong class="text-primary">₹{{ "{:,.0f}".format(exp.amount) }}</strong>
+                                <button type="button" class="btn-close ms-1" style="font-size: 0.5rem;" title="Undo expense" onclick="undoDiarySpendAjax('{{ details.trip.id }}', '{{ exp.id }}')"></button>
+                            </span>
+                            {% endif %}
+                        {% endfor %}
+                    {% else %}
+                        <span class="text-muted small fst-italic" id="diary-empty-spends-msg">No on-road spends logged yet. Type a spend above or tap a button!</span>
+                    {% endif %}
+                </div>
+            </div>
         </div>
 
         {# ── CARD 3: Why TripTics is Smarter than PhonePe Alone ── #}
@@ -1375,7 +1398,53 @@ function showDiaryToast(msg, isSuccess = true) {
     }, 4500);
 }
 
+function addDiarySpendChip(tripId, exp) {
+    const tray = document.getElementById('diary-recent-spends-tray');
+    if (!tray || !exp) return;
+    const emptyMsg = document.getElementById('diary-empty-spends-msg');
+    if (emptyMsg) emptyMsg.remove();
+
+    const chip = document.createElement('span');
+    chip.id = `diary-exp-chip-${exp.id}`;
+    chip.className = 'badge bg-light text-dark border px-2 py-1 rounded-pill d-inline-flex align-items-center gap-1 shadow-xs';
+    chip.style.fontSize = '0.72rem';
+    chip.style.fontWeight = '500';
+    chip.innerHTML = `
+        <span>${exp.title}</span>
+        <strong class="text-primary">₹${Number(exp.amount).toLocaleString('en-IN')}</strong>
+        <button type="button" class="btn-close ms-1" style="font-size: 0.5rem;" title="Undo expense" onclick="undoDiarySpendAjax('${tripId}', '${exp.id}')"></button>
+    `;
+    tray.prepend(chip);
+}
+
+function undoDiarySpendAjax(tripId, expId) {
+    fetch('{{ url_for("trip_delete_expense") }}', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'Accept': 'application/json'
+        },
+        body: JSON.stringify({
+            trip_id: tripId,
+            expense_id: expId
+        })
+    })
+    .then(res => res.json())
+    .then(data => {
+        if (data.success) {
+            updateDiaryTotals(data);
+            const chip = document.getElementById(`diary-exp-chip-${expId}`);
+            if (chip) chip.remove();
+            const row = document.getElementById(`diary-exp-${expId}`);
+            if (row) row.remove();
+            showDiaryToast('Expense removed and budget recalculated.');
+        }
+    })
+    .catch(err => console.error(err));
+}
+
 function appendOnTripItem(tripId, exp) {
+    addDiarySpendChip(tripId, exp);
     const list = document.getElementById('on-trip-expenses-list');
     const emptyMsg = document.getElementById('diary-empty-msg');
     if (emptyMsg) emptyMsg.classList.add('d-none');
@@ -1530,6 +1599,8 @@ function deleteDiaryExpenseAjax(tripId, expId) {
             updateDiaryTotals(data);
             const row = document.getElementById(`diary-exp-${expId}`);
             if (row) row.remove();
+            const chip = document.getElementById(`diary-exp-chip-${expId}`);
+            if (chip) chip.remove();
             showDiaryToast('Expense removed and budget recalculated.');
         }
     })
