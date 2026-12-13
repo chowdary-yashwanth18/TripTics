@@ -301,6 +301,26 @@
       "travelers": 2,
       "notes": "4-Day trip to guntur",
       "created_at": "2026-12-11T10:22:33.698410"
+    },
+    {
+      "id": "coimbatore-2026-12-13",
+      "destination": "Coimbatore",
+      "origin": "Bengaluru",
+      "start_date": "2026-12-13",
+      "end_date": "2026-12-14",
+      "travelers": 2,
+      "notes": "1-Day trip to Coimbatore",
+      "created_at": "2026-12-13T11:11:16.733431"
+    },
+    {
+      "id": "aurangabad-2026-12-13",
+      "destination": "Aurangabad",
+      "origin": "Bengaluru",
+      "start_date": "2026-12-13",
+      "end_date": "2026-12-17",
+      "travelers": 2,
+      "notes": "4-Day trip to Aurangabad",
+      "created_at": "2026-12-13T11:16:37.970407"
     }
   ],
   "expenses": [
@@ -1479,6 +1499,78 @@
       "date": "2026-12-11",
       "time": "12:00",
       "notes": ""
+    },
+    {
+      "id": "c273df0d",
+      "trip_id": "coimbatore-2026-12-13",
+      "title": "Outbound Flight: IndiGo Air Corridor (Via Hyderabad Airport) + Connecting Transfer",
+      "amount": 8700.0,
+      "category": "transport",
+      "is_prebooked": true,
+      "payment_mode": "Confirmed Online Booking",
+      "date": "2026-12-13",
+      "time": "08:00",
+      "notes": ""
+    },
+    {
+      "id": "1f5142e9",
+      "trip_id": "coimbatore-2026-12-13",
+      "title": "Return Flight: Scenic Transfer + IndiGo Air Corridor (Via Hyderabad Airport)",
+      "amount": 8700.0,
+      "category": "transport",
+      "is_prebooked": true,
+      "payment_mode": "Confirmed Online Booking",
+      "date": "2026-12-14",
+      "time": "18:00",
+      "notes": ""
+    },
+    {
+      "id": "8b8665b5",
+      "trip_id": "aurangabad-2026-12-13",
+      "title": "Outbound Flight: IndiGo Air Corridor (Via Hyderabad Airport) + Connecting Transfer",
+      "amount": 16600.0,
+      "category": "transport",
+      "is_prebooked": true,
+      "payment_mode": "Confirmed Online Booking",
+      "date": "2026-12-13",
+      "time": "08:00",
+      "notes": ""
+    },
+    {
+      "id": "2a2fc3a8",
+      "trip_id": "aurangabad-2026-12-13",
+      "title": "Return Flight: Scenic Transfer + IndiGo Air Corridor (Via Hyderabad Airport)",
+      "amount": 16600.0,
+      "category": "transport",
+      "is_prebooked": true,
+      "payment_mode": "Confirmed Online Booking",
+      "date": "2026-12-17",
+      "time": "18:00",
+      "notes": ""
+    },
+    {
+      "id": "d67a7d98",
+      "trip_id": "aurangabad-2026-12-13",
+      "title": "Hotel Accommodation (4 Nights)",
+      "amount": 8259.0,
+      "category": "stay_lounge",
+      "is_prebooked": true,
+      "payment_mode": "Confirmed Reservation",
+      "date": "2026-12-13",
+      "time": "12:00",
+      "notes": ""
+    },
+    {
+      "id": "9590d162",
+      "trip_id": "vietnam-2026-12-10",
+      "title": "Custom Merchant Payment",
+      "amount": 30.0,
+      "category": "misc",
+      "is_prebooked": false,
+      "payment_mode": "PhonePe UPI",
+      "date": "2026-12-13",
+      "time": "11:37",
+      "notes": "⚡ Automatically captured via PhonePe Auto-Sync"
     }
   ]
 }

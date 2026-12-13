@@ -136,28 +136,35 @@
                     </span>
                 </div>
 
-                {% if hotel.has_exact_photo %}
                 <div class="carousel-inner" style="border-radius: 1.25rem 1.25rem 0 0;">
                     <div class="carousel-item active">
-                        <img src="{{ hotel.outer_image_url }}" class="d-block w-100" alt="{{ hotel.name }} Exterior" style="height: 220px; object-fit: cover;">
+                        <img src="{{ hotel.outer_image_url }}" class="d-block w-100" alt="{{ hotel.name }} Exterior" style="height: 220px; object-fit: cover;" onerror="this.onerror=null; this.src='{{ hotel.inner_image_url }}';">
                         <div class="carousel-caption p-1" style="background: rgba(0,0,0,0.62); backdrop-filter: blur(4px); border-radius: 2rem; bottom: 12px; left: 12%; right: 12%;">
                             <small class="fw-bold text-white">
-                                <i class="bi bi-patch-check-fill text-success me-1"></i> Verified Property Exterior
+                                {% if hotel.has_exact_photo %}<i class="bi bi-patch-check-fill text-success me-1"></i> Verified Property Exterior{% else %}<i class="bi bi-building me-1"></i> Property Exterior{% endif %}
                             </small>
                         </div>
                     </div>
-                    {% if hotel.exact_urls and hotel.exact_urls|length > 1 %}
+                    {% set second_img = (hotel.exact_urls[1] if (hotel.has_exact_photo and hotel.exact_urls and hotel.exact_urls|length > 1) else hotel.inner_image_url) %}
+                    {% if second_img %}
                     <div class="carousel-item">
-                        <img src="{{ hotel.exact_urls[1] }}" class="d-block w-100" alt="{{ hotel.name }} View 2" style="height: 220px; object-fit: cover;">
+                        <img src="{{ second_img }}" class="d-block w-100" alt="{{ hotel.name }} View 2" style="height: 220px; object-fit: cover;">
                         <div class="carousel-caption p-1" style="background: rgba(0,0,0,0.62); backdrop-filter: blur(4px); border-radius: 2rem; bottom: 12px; left: 12%; right: 12%;">
                             <small class="fw-bold text-white">
-                                <i class="bi bi-patch-check-fill text-success me-1"></i> Verified Property Photo
+                                {% if hotel.has_exact_photo %}<i class="bi bi-patch-check-fill text-success me-1"></i> Verified Property Photo{% else %}<i class="bi bi-door-open me-1"></i> Room &amp; Suite Preview{% endif %}
                             </small>
                         </div>
                     </div>
                     {% endif %}
                 </div>
-                {% if hotel.exact_urls and hotel.exact_urls|length > 1 %}
+                {% if not hotel.has_exact_photo %}
+                <div class="position-absolute bottom-0 end-0 m-2" style="z-index: 6;">
+                    <a href="https://www.google.com/search?tbm=isch&q={{ (hotel.name ~ ' ' ~ hotel.address)|urlencode }}" target="_blank" rel="noopener noreferrer" class="badge bg-dark bg-opacity-75 text-white text-decoration-none rounded-pill px-2 py-1 border border-light border-opacity-50 shadow-xs" style="font-size: 0.65rem;">
+                        <i class="bi bi-search me-1"></i> Search Live Web Photos ↗
+                    </a>
+                </div>
+                {% endif %}
+                {% if second_img %}
                 <button class="carousel-control-prev" type="button" data-bs-target="#carousel-{{ loop.index }}" data-bs-slide="prev">
                     <span class="carousel-control-prev-icon" aria-hidden="true"></span>
                     <span class="visually-hidden">Previous</span>
@@ -166,16 +173,6 @@
                     <span class="carousel-control-next-icon" aria-hidden="true"></span>
                     <span class="visually-hidden">Next</span>
                 </button>
-                {% endif %}
-                {% else %}
-                <div class="d-flex flex-column align-items-center justify-content-center text-center px-3 pt-5 pb-3" style="height: 220px; border-radius: 1.25rem 1.25rem 0 0; background: linear-gradient(135deg, #1e293b 0%, #334155 100%); color: white;">
-                    <i class="bi bi-building-check text-info mb-2" style="font-size: 2.2rem;"></i>
-                    <div class="fw-bold small mb-1 px-2 text-truncate w-100">{{ hotel.name }}</div>
-                    <small class="text-white-50 mb-3" style="font-size: 0.7rem;">Open-licensed photo unavailable — see verified guest gallery</small>
-                    <a href="https://www.google.com/maps/search/?api=1&query={{ (hotel.name ~ ' ' ~ hotel.address)|urlencode }}" target="_blank" class="btn btn-sm btn-light rounded-pill px-3 fw-semibold shadow-sm" style="font-size: 0.72rem;">
-                        <i class="bi bi-images text-primary me-1"></i> View Owner &amp; Guest Photos ↗
-                    </a>
-                </div>
                 {% endif %}
             </div>
 
@@ -239,9 +236,14 @@
                     </div>
                     {% else %}
                     <div class="p-2 bg-light rounded-3 border text-center">
-                        <small class="text-muted" style="font-size: 0.72rem;">
-                            <i class="bi bi-info-circle text-primary me-1"></i> View exact room types, amenities &amp; live guest reviews on booking portal below.
+                        <small class="text-muted d-block mb-1" style="font-size: 0.72rem;">
+                            <i class="bi bi-info-circle text-primary me-1"></i> View exact room types, amenities &amp; live guest reviews:
                         </small>
+                        <div class="d-flex justify-content-center">
+                            <a href="https://www.google.com/search?tbm=isch&q={{ (hotel.name ~ ' ' ~ hotel.address)|urlencode }}" target="_blank" rel="noopener noreferrer" class="btn btn-xs btn-outline-dark rounded-pill px-3 py-0" style="font-size: 0.68rem;">
+                                🔍 Search Live Web Photos ↗
+                            </a>
+                        </div>
                     </div>
                     {% endif %}
                 </div>

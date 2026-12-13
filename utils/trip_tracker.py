@@ -377,7 +377,7 @@ def create_or_update_trip(destination, start_date, end_date, origin="", traveler
     return trip_id
 
 
-def add_expense(trip_id, title, amount, category='misc', is_prebooked=False, payment_mode='UPI / PhonePe', notes='', date_val=None, time_val=None):
+def add_expense(trip_id, title, amount, category='misc', is_prebooked=False, payment_mode='UPI / PhonePe', notes='', date_val=None, time_val=None, utr=''):
     """Adds a single expense entry to the trip diary."""
     data = _load_data()
     now = datetime.now()
@@ -397,10 +397,62 @@ def add_expense(trip_id, title, amount, category='misc', is_prebooked=False, pay
         "time": exp_time,
         "notes": notes.strip()
     }
+    clean_utr = re.sub(r'\s+', '', str(utr or '')).strip()
+    if clean_utr:
+        new_exp["utr"] = clean_utr
 
     data["expenses"].append(new_exp)
     _save_data(data)
     return new_exp
+
+
+def is_valid_utr(utr):
+    """Checks that a UPI Reference ID / UTR is a genuine 12-digit non-trivial reference number."""
+    u = re.sub(r'\s+', '', str(utr or '')).strip()
+    if not re.fullmatch(r'\d{12}', u):
+        return False
+    if len(set(u)) < 3 or u in ('123456789012', '012345678901', '987654321098'):
+        return False
+    return True
+
+
+def is_duplicate_utr(trip_id, utr):
+    """Prevents double-recording the same 12-digit UPI UTR inside a trip."""
+    u = re.sub(r'\s+', '', str(utr or '')).strip()
+    if not u:
+        return False
+    data = _load_data()
+    for e in data.get("expenses", []):
+        if e.get("trip_id") == trip_id and str(e.get("utr") or "").strip() == u:
+            return True
+    return False
+
+
+def extract_utr_from_text(raw_text):
+    """Extracts a 12-digit UPI UTR / Reference number from PhonePe or bank SMS notifications."""
+    text = str(raw_text or "")
+    # Prefer explicit UTR / Ref / UPI labels first
+    for pat in [
+        r'(?:utr|ref(?:\s*no\.?|\s*id)?|upi(?:\s*ref)?|txn(?:\s*id)?)[:\s#/-]*(\d{12})\b',
+        r'upi/(\d{12})\b',
+        r'\b(\d{12})\b',
+    ]:
+        for m in re.finditer(pat, text, re.IGNORECASE):
+            if is_valid_utr(m.group(1)):
+                return m.group(1)
+    return ''
+
+
+def has_upi_transaction_sms_proof(raw_text):
+    """Returns True only when text contains real UPI / Bank SMS transaction proof (not a bare number/word)."""
+    text = (raw_text or "").strip()
+    if len(text) < 12:
+        return False
+    low = text.lower()
+    has_amt = bool(re.search(r'(?:rs\.?|inr|₹)\s*[\d,]+(?:\.\d{1,2})?|[\d,]+(?:\.\d{1,2})?\s*(?:debited|paid|sent|transferred)', low))
+    has_action = bool(re.search(r'\b(?:paid|debited|sent|transferred|completed|txn|transaction|credited)\b', low))
+    has_channel = bool(re.search(r'(?:upi|phonepe|gpay|google\s*pay|paytm|bhim|vpa|utr|ref\s*no|a/c|acct|@[a-z]{2,})', low))
+    return has_amt and has_action and has_channel
 
 
 def delete_expense(expense_id):
@@ -528,6 +580,9 @@ def parse_upi_sms_or_text(raw_text):
     elif 'cash' in lower_text:
         mode = 'Cash'
 
+    utr_val = extract_utr_from_text(text)
+    sms_proof = has_upi_transaction_sms_proof(text)
+
     return {
         'amount': amount,
         'title': title,
@@ -535,6 +590,8 @@ def parse_upi_sms_or_text(raw_text):
         'category_name': DEFAULT_CATEGORIES[cat]['name'],
         'category_icon': DEFAULT_CATEGORIES[cat]['icon'],
         'payment_mode': mode,
+        'utr': utr_val,
+        'has_sms_proof': sms_proof,
         'date': date.today().isoformat(),
         'time': datetime.now().strftime("%H:%M")
     }

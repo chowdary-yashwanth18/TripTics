@@ -1,5 +1,6 @@
 from flask import Flask, render_template, request, url_for, flash, redirect, jsonify
 import os
+import re
 from datetime import date, datetime
 from utils.data_loader import load_destinations
 from utils.recommender import recommend_destinations
@@ -542,11 +543,14 @@ def trip_parse_sms():
 @app.route('/api/trip-diary/auto-sync-payment', methods=['POST'])
 def trip_auto_sync_payment():
     """
-    Automated background webhook endpoint for PhonePe, GPay, and Android notification sync.
-    Receives raw payment notifications or structured transaction events,
-    automatically detects amount, merchant, and category, and logs them into the trip ledger hands-free.
+    Verified UPI payment sync endpoint for PhonePe, GPay, Paytm, and Android notification forwarders.
+    Strictly requires either a valid 12-digit UPI UTR / Reference ID or a genuine transaction SMS/notification
+    containing amount + debit/paid action + UPI/bank channel proof. Unverified entries are rejected.
     """
-    from utils.trip_tracker import add_expense, get_trip_details, parse_upi_sms_or_text, get_all_trips
+    from utils.trip_tracker import (
+        add_expense, get_trip_details, parse_upi_sms_or_text, get_all_trips,
+        is_valid_utr, is_duplicate_utr, extract_utr_from_text, has_upi_transaction_sms_proof
+    )
     data = request.get_json(silent=True) or request.form
 
     trip_id = str(data.get('trip_id') or '').strip()
@@ -555,6 +559,10 @@ def trip_auto_sync_payment():
         trip_id = all_trips[0]['id'] if all_trips else 'sample_trip'
 
     raw_text = (data.get('text') or data.get('sms') or data.get('notification') or '').strip()
+    utr = re.sub(r'\s+', '', str(data.get('utr') or data.get('upi_ref') or '')).strip()
+    if not utr and raw_text:
+        utr = extract_utr_from_text(raw_text)
+
     try:
         amount = float(data.get('amount', 0) or 0)
     except (ValueError, TypeError):
@@ -576,13 +584,28 @@ def trip_auto_sync_payment():
             if not payment_mode or payment_mode == 'PhonePe UPI':
                 payment_mode = parsed.get('payment_mode', 'PhonePe UPI')
 
+    if amount <= 0:
+        return jsonify({'success': False, 'error': 'Could not detect a valid payment amount.'}), 400
+
+    # Strict trustworthiness check: reject unverified numbers without a real 12-digit UTR or real transaction SMS
+    utr_ok = bool(utr and is_valid_utr(utr))
+    sms_ok = bool(raw_text and has_upi_transaction_sms_proof(raw_text))
+    if utr and not utr_ok:
+        return jsonify({'success': False, 'error': 'Invalid UPI Reference / UTR. Please enter the 12-digit numeric UTR shown on your PhonePe / GPay receipt.'}), 400
+    if not utr_ok and not sms_ok:
+        return jsonify({
+            'success': False,
+            'error': 'Unverified payment rejected: complete the PhonePe / UPI payment and provide a valid 12-digit UPI UTR Ref or real bank confirmation SMS.'
+        }), 400
+    if utr_ok and is_duplicate_utr(trip_id, utr):
+        return jsonify({'success': False, 'error': f'Duplicate transaction blocked: UPI UTR #{utr} is already recorded on this trip.'}), 409
+
     if not title:
-        title = f"PhonePe Merchant Payment" if amount > 0 else "Travel Spend"
+        title = "Verified UPI Merchant Payment"
     if not category:
         category = 'misc'
 
-    if amount <= 0:
-        return jsonify({'success': False, 'error': 'Could not detect payment amount'}), 400
+    note_text = f'✓ Verified UPI Payment (UTR #{utr})' if utr_ok else '✓ Verified via PhonePe / Bank SMS Notification'
 
     new_exp = add_expense(
         trip_id,
@@ -591,13 +614,15 @@ def trip_auto_sync_payment():
         category=category,
         is_prebooked=False,
         payment_mode=payment_mode,
-        notes='⚡ Automatically captured via PhonePe Auto-Sync'
+        notes=note_text,
+        utr=utr if utr_ok else ''
     )
     updated = get_trip_details(trip_id)
 
     return jsonify({
         'success': True,
         'auto_captured': True,
+        'verified': True,
         'expense': new_exp,
         'prebooked_total': updated['prebooked_total'] if updated else 0.0,
         'on_trip_total': updated['on_trip_total'] if updated else 0.0,

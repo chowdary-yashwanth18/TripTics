@@ -453,7 +453,8 @@ def get_tourist_attractions(location, limit=20):
                 loc_l = location.strip().lower()
                 for idx_h, hit in enumerate(hits):
                     h_title = (hit.get("title") or "").strip()
-                    if not h_title or h_title.lower() == loc_l or "list of " in h_title.lower():
+                    low_t = h_title.lower()
+                    if not h_title or low_t == loc_l or any(bad in low_t for bad in ("list of ", "tourism in ", "history of ", "geography of ", "economy of ", "transport in ", "demographics of ", "culture of ")):
                         continue
                     photo, is_exact_p = _resolve_photo_meta(h_title, location, allow_net=(idx_h < 6))
                     att_entry = {

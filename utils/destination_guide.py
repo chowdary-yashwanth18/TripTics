@@ -472,20 +472,14 @@ DESTINATION_MASTER_REGISTRY = {
         ]
     },
 
-    # ── ARAKU VALLEY & VISAKHAPATNAM (Andhra Pradesh) ────────────────────────
+    # ── ARAKU VALLEY (Andhra Pradesh) ─────────────────────────────────────────
     'araku': {
-        'title': 'Araku Valley & Visakhapatnam, Andhra Pradesh',
-        'tagline': 'Misty Mountain Gorges, Ancient Caves, Coffee Plantations & Bay of Bengal Shores',
+        'title': 'Araku Valley, Andhra Pradesh',
+        'tagline': 'Misty Eastern Ghats Valleys, Ancient Caves, Waterfalls & Coffee Plantations',
         'map_query': 'Araku Valley, Andhra Pradesh',
 
         'tourist_spots': {
             'temples': [
-                {
-                    'name': 'Sri Varaha Lakshmi Narasimha Temple (Simhachalam)',
-                    'landmark': 'Simhachalam Hilltop, 16 km from Vizag Railway Station (en route to Araku)',
-                    'desc': '11th-century hill shrine where the deity remains covered in sacred sandalwood paste year-round, revealed only on Chandanotsavam.',
-                    'timing': '07:00 AM – 04:00 PM & 06:00 PM – 09:00 PM'
-                },
                 {
                     'name': 'Matsyagundam Shiva Temple',
                     'landmark': 'Near Paderu, 45 km from Araku town (Machkund River)',
@@ -497,6 +491,12 @@ DESTINATION_MASTER_REGISTRY = {
                     'landmark': 'Inside million-year-old Borra Caves, Ananthagiri Hills',
                     'desc': 'Naturally formed stalagmite Shiva Lingam nestled 80m deep inside limestone caverns with perennial natural mineral water drops.',
                     'timing': '09:00 AM – 05:00 PM'
+                },
+                {
+                    'name': 'Ananthagiri Padmanabha Swamy Temple',
+                    'landmark': 'Ananthagiri Hills, 28 km before Araku Valley',
+                    'desc': 'Peaceful hilltop shrine surrounded by misty valleys and shade-grown coffee plantations along the ghat road.',
+                    'timing': '06:00 AM – 07:00 PM'
                 }
             ],
             'hills_viewpoints': [
@@ -507,16 +507,16 @@ DESTINATION_MASTER_REGISTRY = {
                     'highlight': 'Uninterrupted sunrise/sunset views, roadside ginger tea'
                 },
                 {
+                    'name': 'Madagada Sunrise View Point',
+                    'landmark': 'Madagada Village, ~8 km from Araku Valley',
+                    'desc': 'Famous sunrise ridge overlooking a sea of floating white valley clouds above the Eastern Ghats.',
+                    'highlight': 'Cloud-bed sunrise, peaceful morning views'
+                },
+                {
                     'name': 'Lambasingi (Kashmir of Andhra Pradesh)',
                     'landmark': 'Chintapalli Mandal, 85 km from Araku',
                     'desc': 'High-altitude village famous for sub-zero winter temperatures, morning fog, pine groves, and seasonal yellow flower fields.',
                     'highlight': 'Susan garden flower fields, morning frost'
-                },
-                {
-                    'name': 'Kailasagiri Hilltop Park',
-                    'landmark': 'Perched atop 360 ft sea-facing cliff, Beach Road, Visakhapatnam',
-                    'desc': 'Spectacular hill park accessed via cable ropeway, offering sweeping views of the Bay of Bengal coastline curve.',
-                    'highlight': 'Ropeway ride, giant Shiva-Parvati statue, toy train'
                 }
             ],
             'waterfalls': [
@@ -555,12 +555,6 @@ DESTINATION_MASTER_REGISTRY = {
             ],
             'zoo_wildlife': [
                 {
-                    'name': 'Indira Gandhi Zoological Park',
-                    'landmark': 'Kambalakonda Forest Reserve, National Highway 16, Visakhapatnam',
-                    'desc': '625-acre natural forest zoological sanctuary housing tigers, white leopards, Asiatic lions, deer, and exotic aviary.',
-                    'highlight': 'Safari battery cars, coastal wetland bird sanctuary'
-                },
-                {
                     'name': 'Tyda Jungle Bells Eco-Reserve',
                     'landmark': 'Tyda Eco-Forest, 35 km before Araku Valley',
                     'desc': 'Deciduous nature reserve maintained by AP Forest Department; home to barking deer, giant flying squirrels, and 100+ bird species.',
@@ -569,30 +563,36 @@ DESTINATION_MASTER_REGISTRY = {
             ],
             'shopping_malls': [
                 {
-                    'name': 'CMR Central & Inorbit Mall Commercial Belt',
-                    'landmark': 'Maddilapalem & Gajuwaka Junction, Visakhapatnam',
-                    'desc': 'Multi-level premier shopping destination featuring multiplex screens, major apparel brands, and international dining.',
-                    'highlight': 'Shopping, cinema, kids entertainment zone'
-                },
-                {
                     'name': 'Araku Tribal Handicrafts & Spices Emporium',
                     'landmark': 'Main Road, Adjacent to Tribal Museum, Araku Valley',
                     'desc': 'Government-backed tribal outlet selling 100% authentic Araku Valley Arabica Coffee, pure forest wild honey, spices, and terracotta craft.',
                     'highlight': 'Fresh coffee powder, bamboo crafts, organic honey'
+                },
+                {
+                    'name': 'Araku Weekly Tribal Market (Santha)',
+                    'landmark': 'Araku Main Market Road, Araku Valley',
+                    'desc': 'Vibrant local market famous for forest produce, black pepper, turmeric, bamboo handicrafts, and organic tribal spices.',
+                    'highlight': 'Authentic local produce and handwoven items'
                 }
             ],
             'fun_zones_waterparks': [
                 {
-                    'name': 'Rushikonda Beach Water Sports Zone',
-                    'landmark': 'Rushikonda Beach, Marine Drive, Visakhapatnam',
-                    'desc': 'Premier water adventure hub with jet-skiing, speedboats, banana rides, sea kayaking, and surfing instructors.',
-                    'highlight': 'Jet ski rides, coastal ocean views'
+                    'name': 'Araku Tribal Museum',
+                    'landmark': 'Main Road, Araku Valley',
+                    'desc': 'Interactive tribal heritage museum featuring life-size tribal dioramas, traditional pottery, musical instruments, and Dhimsa dance displays.',
+                    'highlight': 'Tribal culture exhibits, pottery & handicraft gallery'
                 },
                 {
-                    'name': 'INS Kursura Submarine & TU-142 Aircraft Museum',
-                    'landmark': 'RK Beach Road Promenade (opposite Victory at Sea Memorial), Visakhapatnam',
-                    'desc': 'Real decommissioned Soviet-built submarine and maritime reconnaissance aircraft converted into walkthrough museums on the beach.',
-                    'highlight': 'Walk inside real torpedo rooms and cockpits'
+                    'name': 'Araku Coffee Museum',
+                    'landmark': 'Padmapuram Road, Araku Valley',
+                    'desc': 'Curated coffee heritage museum with bean roasting showcases, handmade chocolates, and fresh estate coffee tastings.',
+                    'highlight': 'Specialty Araku coffee tasting & artisanal chocolates'
+                },
+                {
+                    'name': 'Padmapuram Toy Train & Treehouse Gardens',
+                    'landmark': 'Padmapuram Junction, 2 km from Araku Bus Station',
+                    'desc': 'Scenic garden amusement zone with a miniature toy train loop, hanging wooden cottages, and rose gardens.',
+                    'highlight': 'Family toy train & valley garden walks'
                 }
             ]
         },
@@ -626,9 +626,9 @@ DESTINATION_MASTER_REGISTRY = {
             ],
             'famous_food_streets': [
                 {
-                    'name': 'RK Beach & YMCA Street Food Promenade',
-                    'landmark': 'Beach Road, from Novotel to Submarine Museum, Visakhapatnam',
-                    'specialties': 'Muri Mixture (Puffed rice beach chaat), piping hot Mirchi Bajji, grilled sweet corn, and tender coconuts.'
+                    'name': 'Chaparai & Main Bazaar Bamboo Chicken Stalls',
+                    'landmark': 'Chaparai Waterfalls Road & Main Bazaar, Araku Valley',
+                    'specialties': 'Charcoal-roasted Bamboo Chicken, Bongu Biryani, piping hot spiced corn, and fresh Araku Arabica coffee.'
                 }
             ]
         },
@@ -642,29 +642,15 @@ DESTINATION_MASTER_REGISTRY = {
                     'rituals': 'Sacred village forest deity worship and ceremonial Dhimsa community dances.'
                 },
                 {
-                    'name': 'Visakha Utsav (December)',
-                    'importance': 'Grand coastal festival organized along RK Beach celebrating Andhra culture, folk arts, music concerts, and flower shows.',
-                    'rituals': 'Beach carnivals, traditional Kuchipudi dances, and artisanal craft exhibitions.'
+                    'name': 'Araku Utsav (Winter Festival)',
+                    'importance': 'Annual valley festival celebrating Eastern Ghats tribal heritage, organic coffee culture, folk dances, and flower shows.',
+                    'rituals': 'Dhimsa folk performances, tribal craft stalls, and valley bonfire gatherings.'
                 }
             ],
             'art_crafts': 'Terracotta tribal figurines, wooden combs, bamboo masks, and naturally hand-carved coffee wood artifacts.'
         },
 
         'celebrations_venues': [
-            {
-                'name': 'Novotel Visakhapatnam Varun Beach',
-                'map_landmark': 'Beach Road, directly opposite RK Beach Submarine Museum Promenade, Visakhapatnam',
-                'vibe': 'Ultra-luxury sea-facing rooftop lounge & grand celebration banquet hall for glamorous birthdays and anniversaries.',
-                'features': 'Vue rooftop lounge, panoramic ocean sunset view, infinity poolside cabanas, and customized cake service.',
-                'phone': '+91 891 304 5678'
-            },
-            {
-                'name': 'The Park Visakhapatnam (Aqua & Vista Lawns)',
-                'map_landmark': 'Beach Road, Pandurangapuram, 1 km south of Waltair Uplands, Visakhapatnam',
-                'vibe': 'Chic private oceanfront lawns and poolside dining decks surrounded by tropical coconut groves.',
-                'features': 'Private ocean lawn, DJ setup, open-air seafood barbecue, and candlelit cabanas.',
-                'phone': '+91 891 304 5555'
-            },
             {
                 'name': 'Haritha Hill Resort & Mayuri Lawns',
                 'map_landmark': 'Hilltop Road, 1 km from Araku Main Bus Station overlooking the valley, Araku',

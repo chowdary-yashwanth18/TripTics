@@ -385,6 +385,7 @@ def recommend_destinations(df, budget, days, travelers, trip_type='all', budget_
             'Family_Friendly':  family_friendly,
             'Kids_Activities':  kids_activities,
             'Attractions':      attractions_val,
+            'Accommodation_Type': _safe_get(row, 'Accommodation_Type', 'Hotel & Resort'),
             'Shopping_Items':   _safe_get(row, 'Shopping_Items', 'Local souvenirs'),
             'Image_Query':      image_query,
             'Outbound_Options': outbound_options,

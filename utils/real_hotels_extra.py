@@ -514,5 +514,46 @@ EXTRA_REAL_HOTELS = {
         {"name": "Four Seasons Safari Lodge Serengeti", "address": "Serengeti National Park Central, Tanzania", "rating": 4.9, "badge": "👑 Infinity Pool Overlooking Elephant Waterhole", "is_prestigious": True},
         {"name": "Singita Sasakwa / Faru Faru Lodge", "address": "Grumeti Reserves, Western Serengeti, Tanzania", "rating": 4.9, "badge": "🦁 World-Renowned Conservation Luxury"},
         {"name": "Serengeti Serena Safari Lodge", "address": "Central Serengeti Ridge, Tanzania", "rating": 4.6, "badge": "🌿 Panoramic Savannah Rondavels"}
+    ],
+
+    # ── ADDITIONAL MAJOR INDIAN CITIES ──
+    'guntur': [
+        {"name": "Welcomhotel by ITC Hotels, Guntur", "address": "Vidyanagar, Ring Road, Guntur, Andhra Pradesh", "rating": 4.6, "badge": "👑 5-Star ITC Luxury Hotel", "is_prestigious": True},
+        {"name": "The Capital Hotel Guntur", "address": "Lakshmipuram Main Road, Guntur, Andhra Pradesh", "rating": 4.4, "badge": "🏨 Upscale Business & Family Stay"},
+        {"name": "Hotel Sindoori", "address": "Brodipet, Guntur, Andhra Pradesh", "rating": 4.2, "badge": "🏨 Central City Comfort"},
+        {"name": "V Royal Park", "address": "Guntur-Vijayawada Highway, Guntur, Andhra Pradesh", "rating": 4.1, "badge": "🏨 Modern Highway Stay"}
+    ],
+    'nellore': [
+        {"name": "Minerva Grand Nellore", "address": "Grand Trunk Road, Saraswathi Nagar, Nellore, Andhra Pradesh", "rating": 4.4, "badge": "👑 Premier City Business Hotel", "is_prestigious": True},
+        {"name": "Hotel Seasons Inn", "address": "Mini Bypass Road, Nellore, Andhra Pradesh", "rating": 4.2, "badge": "🏨 Modern Family Stay"},
+        {"name": "D.R. Utthama Nellore", "address": "Ramesh Reddy Nagar, Nellore, Andhra Pradesh", "rating": 4.1, "badge": "🏨 Central City Residency"}
+    ],
+    'coimbatore': [
+        {"name": "Welcomhotel by ITC Hotels, Coimbatore", "address": "1266/14 West Club Road, Race Course, Coimbatore, Tamil Nadu", "rating": 4.7, "badge": "👑 Heritage Avenue 5-Star Luxury", "is_prestigious": True},
+        {"name": "The Residency Towers Coimbatore", "address": "1076 Avinashi Road, Coimbatore, Tamil Nadu", "rating": 4.6, "badge": "🏨 Iconic City Tower Hotel"},
+        {"name": "Le Meridien Coimbatore", "address": "762 Avinashi Road, Neelambur, Coimbatore, Tamil Nadu", "rating": 4.6, "badge": "🌿 Resort-Style Business Luxury"}
+    ],
+    'lucknow': [
+        {"name": "Taj Mahal Lucknow", "address": "Vipin Khand, Gomti Nagar, Lucknow, Uttar Pradesh", "rating": 4.8, "badge": "👑 Iconic Royal Awadhi Luxury", "is_prestigious": True},
+        {"name": "Hyatt Regency Lucknow", "address": "Vibhuti Khand, Gomti Nagar, Lucknow, Uttar Pradesh", "rating": 4.6, "badge": "🏨 Contemporary Urban Retreat"},
+        {"name": "Renaissance Lucknow Hotel", "address": "Vipin Khand, Gomti Nagar, Lucknow, Uttar Pradesh", "rating": 4.6, "badge": "🌆 Rooftop Infinity Pool Skyline"}
+    ],
+    'indore': [
+        {"name": "Indore Marriott Hotel", "address": "H-2 Scheme No 54, Vijay Nagar, Indore, Madhya Pradesh", "rating": 4.7, "badge": "👑 Flagship 5-Star Luxury", "is_prestigious": True},
+        {"name": "Radisson Blu Hotel Indore", "address": "12 Ring Road, Vijay Nagar, Indore, Madhya Pradesh", "rating": 4.6, "badge": "🏨 Upscale City Landmark"},
+        {"name": "Sheraton Grand Palace Indore", "address": "Omaxe City 1, Bypass Road, Indore, Madhya Pradesh", "rating": 4.7, "badge": "🏛️ Palatial Resort Estate"}
+    ],
+    'bhopal': [
+        {"name": "Taj Lakefront Bhopal", "address": "Link Road No 3, Prempura, Bhopal, Madhya Pradesh", "rating": 4.8, "badge": "👑 Scenic Upper Lake Luxury", "is_prestigious": True},
+        {"name": "Jehan Numa Palace Hotel", "address": "157 Shamla Hills, Bhopal, Madhya Pradesh", "rating": 4.7, "badge": "🏛️ 19th-Century Royal Heritage Palace"},
+        {"name": "Courtyard by Marriott Bhopal", "address": "DB City, Arera Hills, Bhopal, Madhya Pradesh", "rating": 4.5, "badge": "🏨 Modern Central Comfort"}
+    ],
+    'surat': [
+        {"name": "Surat Marriott Hotel", "address": "Athwa Lines, Dumas Road, Surat, Gujarat", "rating": 4.7, "badge": "👑 Riverfront 5-Star Luxury", "is_prestigious": True},
+        {"name": "Courtyard by Marriott Surat", "address": "Earthspace, Hazira Road, Surat, Gujarat", "rating": 4.6, "badge": "🏨 Contemporary Business Stay"}
+    ],
+    'nagpur': [
+        {"name": "Radisson Blu Hotel Nagpur", "address": "7 Wardha Road, Chatrapati Square, Nagpur, Maharashtra", "rating": 4.6, "badge": "👑 Premier 5-Star City Hotel", "is_prestigious": True},
+        {"name": "Le Meridien Nagpur", "address": "Wardha Road, Opp MIHAN Flyover, Nagpur, Maharashtra", "rating": 4.5, "badge": "🌿 Spacious Resort Comfort"}
     ]
 }

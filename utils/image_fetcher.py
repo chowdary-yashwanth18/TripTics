@@ -658,8 +658,8 @@ THEME_FALLBACK_IMAGES = {
         "https://images.unsplash.com/photo-1593693397690-362cb9666fc2?auto=format&fit=crop&w=1200&q=80"
     ],
     "temple": [
-        "https://images.unsplash.com/photo-1582510003544-4d00b1f74d6d?auto=format&fit=crop&w=1200&q=80",
-        "https://images.unsplash.com/photo-1629851603513-fdfab5047b4d?auto=format&fit=crop&w=1200&q=80"
+        "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/31/Temple_tanjore.jpg/1920px-Temple_tanjore.jpg",
+        "https://images.unsplash.com/photo-1524492412937-b28074a5d7da?auto=format&fit=crop&w=1400&q=85"
     ],
     "heritage": [
         "https://images.unsplash.com/photo-1524492412937-b28074a5d7da?auto=format&fit=crop&w=1200&q=80",
@@ -682,21 +682,37 @@ THEME_FALLBACK_IMAGES = {
     ]
 }
 
+BAD_MEDIA_WORDS = (
+    'map', 'maps', 'logo', 'flag', 'diagram', 'icon', 'symbol', 'stamp',
+    'sign', 'chart', 'poster', 'seal', 'emblem', 'blank', 'graph',
+    'hospital', 'station', 'mandal', 'mandals', 'tehsil', 'taluk',
+    'erotic', 'zoophilia'
+)
+
 BAD_MEDIA_TERMS = [
-    'map', 'logo', 'flag', 'coat_of_arms', 'diagram', 'icon', 'symbol',
-    'stamp', 'sign', 'chart', 'poster', 'seal', 'emblem', 'location_map',
-    'locator', 'blank', 'silhouette', 'graph', 'portrait', 'unveiling',
-    'rocking_bench', 'air_hole', 'mmts_stn', 'station', 'austin', 'texas',
+    'coat_of_arms', 'location_map', 'locator', 'silhouette', 'portrait', 'unveiling',
+    'rocking_bench', 'air_hole', 'mmts_stn', 'austin', 'texas',
     'geograph.org.uk', 'tayrona', 'colombia', 'ream_beach', 'cambodia',
     'kingfisher', 'stork-billed', 'insect', 'beetle', 'butterfly', 'mushroom',
     'banner_of', 'inquisition', 'oregon', 'portland', 'journalist', 'speaking',
-    'conference', 'award', 'ceremony', 'minister', 'actor', 'actress', 'at_the_',
+    'conference', 'award', 'ceremony', 'minister', 'actor', 'actress',
     'speech', 'meeting', 'g-20', 'summit', 'cesar_ritz', 'c%c3%a9sar', 'oval_crop',
-    '1897', '1913', 'header.jpg', 'lay_out_plan', 'biodiverstiy', 'hospital',
+    '1897', '1913', 'header.jpg', 'lay_out_plan', 'biodiverstiy',
     'sidney_', 'floor_plan', 'plaque', '1885_', 'ad_harpers', 'la_d%c3%a9fense',
     'brics', 'bust_of_', 'vuda', 'passiflora', 'neophron', 'rakhi_flower',
-    'rahasyam', 'postcard', 'nby_', '18th-century', '17th-century', 'film_poster'
+    'rahasyam', 'postcard', 'nby_', '18th-century', '17th-century', 'film_poster',
+    'when_the_big_cat', '-i---i-', 'hanoi_rocks', 'epic_records', 'dimos_thiras',
+    'blue,_green', 'chil_sez', 'cardiology_mural', 'jijabai_and_shivaji',
+    'collagemontage', 'collage', 'montage', 'pre_2022', 'convocation', 'sapphire_ring'
 ]
+
+_BAD_MEDIA_WORD_RE = re.compile(r'(?<![a-z])(?:' + '|'.join(BAD_MEDIA_WORDS) + r')(?![a-z])')
+
+
+def _has_bad_media_term(text):
+    """Returns True if text contains noisy/non-photo terms without false-matching inside words like Ramappa or Mandalay."""
+    tl = (text or '').lower()
+    return any(b in tl for b in BAD_MEDIA_TERMS) or bool(_BAD_MEDIA_WORD_RE.search(tl))
 
 CITY_TOKENS = {
     'delhi', 'bengaluru', 'bangalore', 'chennai', 'mumbai', 'hyderabad',
@@ -717,7 +733,7 @@ def _is_valid_image_url(url):
     if not url or not isinstance(url, str):
         return False
     lower_url = url.lower()
-    if any(bad in lower_url for bad in ['.pdf', '.svg', '.tif', '.tiff', '.ogv', '.webm', '.doc', '.docx', 'coat_of_arms', 'map_of', 'logo_of', 'locator_map', 'flag_of']):
+    if any(bad in lower_url for bad in ['.pdf', '.svg', '.tif', '.tiff', '.ogv', '.webm', '.doc', '.docx', 'coat_of_arms', 'map_of', 'logo_of', 'locator_map', 'flag_of', 'mandals_', 'constituencies', 'distribution.png', 'inter-linking']):
         return False
     return lower_url.startswith('http://') or lower_url.startswith('https://') or lower_url.startswith('/')
 
@@ -733,20 +749,20 @@ def _clean_core_entity(query_str):
 
 def _score_media_match(subject, cand_title, is_hotel_query=False):
     """Scores Wikimedia/Wikipedia candidates strictly so unrelated cities or objects are rejected."""
-    raw_terms = BAD_MEDIA_TERMS
-    if not any(b in subject.lower() for b in ('butterfly', 'beetle', 'insect', 'station')):
-        pass
     t_low = (cand_title or '').lower()
-    if any(bad in t_low for bad in raw_terms):
+    if _has_bad_media_term(t_low):
         return -10
     if 'butterfly' in t_low and 'butterfly' not in subject.lower():
         return -10
 
     stop_words = STOP_SUBJECT_WORDS if is_hotel_query else {'the', 'and', 'by', 'at', 'in', 'of', 'a', 'an'}
-    distinctive = [
-        w.lower() for w in re.findall(r'[a-zA-Z0-9]+', subject)
-        if len(w) >= 3 and w.lower() not in stop_words
-    ]
+    distinctive = []
+    seen_tokens = set()
+    for w in re.findall(r'[a-zA-Z0-9]+', subject):
+        wl = w.lower()
+        if len(wl) >= 3 and wl not in stop_words and wl not in seen_tokens:
+            seen_tokens.add(wl)
+            distinctive.append(wl)
     if not distinctive:
         return -5
 
@@ -814,7 +830,7 @@ def _fetch_commons_ranked(search_q, subject_q, limit, is_hotel_query=False):
         commons_url = (
             f"https://commons.wikimedia.org/w/api.php?action=query&generator=search"
             f"&gsrsearch={urllib.parse.quote(search_q)}&gsrnamespace=6&gsrlimit=12"
-            f"&prop=imageinfo&iiprop=url|mime&iiurlwidth=960&format=json"
+            f"&prop=imageinfo&iiprop=url|mime|size&iiurlwidth=1920&format=json"
         )
         req = urllib.request.Request(commons_url, headers={'User-Agent': 'TripTics/1.0 (https://github.com/chowdary-yashwanth18/TripTics; travel@triptics.org)'})
         with urllib.request.urlopen(req, timeout=4) as response:
@@ -823,17 +839,21 @@ def _fetch_commons_ranked(search_q, subject_q, limit, is_hotel_query=False):
             for pinfo in pages.values():
                 ii = pinfo.get('imageinfo', [])
                 if ii and ii[0].get('mime') in ['image/jpeg', 'image/jpg', 'image/png', 'image/webp']:
+                    w_px = int(ii[0].get('width') or 0)
+                    h_px = int(ii[0].get('height') or 0)
+                    if 0 < w_px < 800 or 0 < h_px < 400:
+                        continue
                     file_url = re.sub(r'\?utm_source=.*$', '', ii[0].get('thumburl') or ii[0].get('url', ''))
                     title = pinfo.get('title', '')
                     if _is_valid_image_url(file_url):
                         sc = _score_media_match(subject_q, title, is_hotel_query=is_hotel_query)
                         if sc >= 3:
-                            candidates.append((sc, file_url))
+                            candidates.append((sc, w_px, file_url))
     except Exception:
         pass
-    candidates.sort(key=lambda x: x[0], reverse=True)
+    candidates.sort(key=lambda x: (x[0], x[1]), reverse=True)
     out = []
-    for _, u in candidates:
+    for _, _, u in candidates:
         if u not in out:
             out.append(u)
         if len(out) >= limit:
@@ -873,10 +893,23 @@ def _fetch_wikipedia_exact(search_q, subject_q, limit, is_hotel_query=False):
                     if is_hotel_query:
                         if not any(hk in extract_low for hk in ['hotel', 'resort', 'palace hotel', 'ryokan', 'hospitality', 'accommodation', 'luxury hotel', 'historic hotel', 'skyscraper']):
                             continue
-                    img = data2.get('thumbnail', {}).get('source') or data2.get('originalimage', {}).get('source')
-                    if img and _is_valid_image_url(img) and not any(bad in img.lower() for bad in BAD_MEDIA_TERMS):
+                    orig_info = data2.get('originalimage', {}) if isinstance(data2.get('originalimage'), dict) else {}
+                    orig_w = int(orig_info.get('width') or 0)
+                    if 0 < orig_w < 800:
+                        continue
+                    img = data2.get('thumbnail', {}).get('source') or orig_info.get('source')
+                    if img and _is_valid_image_url(img) and not _has_bad_media_term(img):
                         img = re.sub(r'\?.*$', '', img)
-                        if '/thumb/' in img:
+                        # Wikimedia CDN only permits stepped thumbnail widths (960, 1280, 1920)
+                        if '/thumb/' in img and orig_w >= 1920:
+                            img = re.sub(r'/\d+px-', '/1920px-', img)
+                        elif '/thumb/' in img and orig_w >= 1280:
+                            img = re.sub(r'/\d+px-', '/1280px-', img)
+                        elif '/thumb/' in img and orig_w >= 960:
+                            img = re.sub(r'/\d+px-', '/960px-', img)
+                        elif orig_info.get('source') and 800 <= orig_w < 2400:
+                            img = re.sub(r'\?.*$', '', orig_info['source'])
+                        elif '/thumb/' in img and orig_w == 0:
                             img = re.sub(r'/\d+px-', '/960px-', img)
                         if img not in out:
                             out.append(img)
@@ -919,19 +952,19 @@ def _fetch_wikidata_p18(search_q, subject_q, limit, is_hotel_query=False):
             p18 = ent_data.get('entities', {}).get(eid, {}).get('claims', {}).get('P18', [])
             for claim in p18[:2]:
                 val = claim.get('mainsnak', {}).get('datavalue', {}).get('value')
-                if isinstance(val, str) and not any(b in val.lower() for b in BAD_MEDIA_TERMS):
+                if isinstance(val, str) and not _has_bad_media_term(val):
                     filenames.append(f"File:{val}")
         if not filenames:
             return out
 
-        ci_url = f"https://commons.wikimedia.org/w/api.php?action=query&titles={urllib.parse.quote('|'.join(filenames[:limit]))}&prop=imageinfo&iiprop=url|mime&iiurlwidth=960&format=json"
+        ci_url = f"https://commons.wikimedia.org/w/api.php?action=query&titles={urllib.parse.quote('|'.join(filenames[:limit]))}&prop=imageinfo&iiprop=url|mime|size&iiurlwidth=1920&format=json"
         with urllib.request.urlopen(urllib.request.Request(ci_url, headers=hdr), timeout=4) as resp3:
             ci_data = json.loads(resp3.read().decode())
         for pinfo in ci_data.get('query', {}).get('pages', {}).values():
             ii = pinfo.get('imageinfo', [])
             if ii and ii[0].get('mime') in ['image/jpeg', 'image/jpg', 'image/png', 'image/webp']:
                 u = re.sub(r'\?utm_source=.*$', '', ii[0].get('thumburl') or ii[0].get('url', ''))
-                if _is_valid_image_url(u) and not any(b in u.lower() for b in BAD_MEDIA_TERMS) and u not in out:
+                if _is_valid_image_url(u) and not _has_bad_media_term(u) and u not in out:
                     out.append(u)
                     if len(out) >= limit:
                         return out
