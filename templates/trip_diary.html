@@ -220,15 +220,33 @@
             </div>
             <div class="card-body p-4 pt-1">
                 <p class="text-muted small mb-3" style="font-size: 0.8rem;">
-                    <strong>100% Real Transaction Integrity:</strong> Expenses are added here <strong>only</strong> after a real UPI payment is confirmed with your <strong>12-digit UPI UTR / Ref ID</strong> or a real PhonePe / GPay / Bank confirmation SMS. Unpaid numbers are never added automatically.
+                    <strong>Fast &amp; Trustworthy:</strong> Pay via shopkeeper QR or PhonePe/GPay and tap <strong>Yes, Paid</strong> when back (no tedious 12-digit typing needed!), or paste a real Bank/PhonePe SMS.
                 </p>
+
+                <!-- Pending Return Reminder Banner (shown automatically after opening PhonePe/UPI app) -->
+                <div id="pendingUpiReturnBanner" class="alert alert-warning border-warning rounded-4 p-3 mb-2 d-none shadow-xs">
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+                        <div class="small text-dark">
+                            <div class="fw-bold"><i class="bi bi-bell-fill text-warning me-1"></i> Back from PhonePe / UPI?</div>
+                            <span id="pendingUpiReturnText">Did your payment succeed?</span>
+                        </div>
+                        <div class="d-flex gap-2">
+                            <button type="button" class="btn btn-sm btn-success rounded-pill px-3 fw-bold" onclick="confirmPendingUpiReturn('{{ details.trip.id }}')">
+                                ✓ Yes, Paid — Add Now
+                            </button>
+                            <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-2" onclick="clearPendingUpiReturn()">
+                                ✕ Cancelled
+                            </button>
+                        </div>
+                    </div>
+                </div>
 
                 <!-- Step 1: Pay via QR / PhonePe App -->
                 <div class="p-3 bg-light rounded-4 border mb-2">
                     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
                         <div>
-                            <div class="small fw-bold text-dark"><i class="bi bi-qr-code-scan text-primary me-1"></i> Option 1: Pay Shopkeeper via PhonePe / UPI QR</div>
-                            <small class="text-muted" style="font-size: 0.72rem;">Scan shopkeeper QR, pay in your UPI app, then enter the 12-digit UTR receipt to record.</small>
+                            <div class="small fw-bold text-dark"><i class="bi bi-qr-code-scan text-primary me-1"></i> Option 1: Scan &amp; Pay Shopkeeper via PhonePe / GPay</div>
+                            <small class="text-muted" style="font-size: 0.72rem;">Scan shopkeeper QR, pay in your UPI app, then 1-tap confirm on return.</small>
                         </div>
                         <button type="button" class="btn btn-sm text-white rounded-pill px-3 py-2 fw-bold shadow-xs" style="background: linear-gradient(135deg, #5f259f, #3b1464);" data-bs-toggle="modal" data-bs-target="#realUpiQrModal">
                             <i class="bi bi-camera-fill me-1"></i> Scan &amp; Pay via UPI
@@ -237,10 +255,13 @@
 
                     <!-- Option 2: Paste Real PhonePe / Bank SMS Confirmation -->
                     <div class="pt-2 border-top">
-                        <small class="fw-bold text-dark d-block mb-1" style="font-size: 0.74rem;"><i class="bi bi-chat-left-text-fill text-success me-1"></i> Option 2: Paste Real PhonePe / Bank SMS Receipt:</small>
+                        <small class="fw-bold text-dark d-block mb-1" style="font-size: 0.74rem;"><i class="bi bi-chat-left-text-fill text-success me-1"></i> Option 2: 1-Tap Paste PhonePe / Bank SMS:</small>
                         <form id="verifiedUpiSmsForm" onsubmit="submitVerifiedUpiSms(event, '{{ details.trip.id }}')">
                             <div class="input-group input-group-sm">
-                                <input type="text" id="verifiedUpiSmsInput" class="form-control form-control-sm" placeholder="e.g. Paid Rs 85 to Tea Stall via PhonePe UPI. UTR 412345678901" autocomplete="off" required>
+                                <input type="text" id="verifiedUpiSmsInput" class="form-control form-control-sm" placeholder="Paste PhonePe / GPay / Bank SMS..." autocomplete="off" required>
+                                <button class="btn btn-outline-secondary btn-sm px-2" type="button" title="Paste copied SMS from clipboard & verify" onclick="pasteClipboardSms('{{ details.trip.id }}')">
+                                    📋 Paste
+                                </button>
                                 <button class="btn btn-success btn-sm fw-bold px-3" type="submit" id="verifiedUpiSmsBtn">
                                     Verify &amp; Log
                                 </button>
@@ -698,17 +719,22 @@
                                         </div>
                                     </div>
 
-                                    <!-- Step 2: Mandatory Payment Verification Proof -->
+                                    <!-- Step 2: 1-Tap Payment Confirmation (Optional UTR / SMS) -->
                                     <div class="pt-2 border-top">
                                         <div class="small fw-bold text-dark mb-1" style="font-size: 0.74rem;">
-                                            <i class="bi bi-shield-lock-fill text-success me-1"></i> Step 2: Confirm Payment Proof (Required)
+                                            <i class="bi bi-check2-circle text-success me-1"></i> Step 2: Confirm After Paying in UPI App
                                         </div>
-                                        <input type="text" id="scanUpiUtrInput" class="form-control form-control-sm rounded-pill px-3 mb-2" maxlength="12" inputmode="numeric" placeholder="Enter 12-digit UPI UTR / Ref No (from receipt)">
-                                        <input type="text" id="scanUpiSmsInput" class="form-control form-control-sm rounded-pill px-3 mb-2" placeholder="Or paste Bank / PhonePe SMS confirmation...">
                                         <div id="scanVerifyError" class="alert alert-danger py-1 px-2 small mb-2 d-none" style="font-size: 0.7rem;"></div>
-                                        <button type="button" class="btn btn-success w-100 rounded-pill py-2 fw-bold shadow-xs d-flex align-items-center justify-content-center gap-2" onclick="recordScannedPayment('{{ details.trip.id }}')">
-                                            <i class="bi bi-patch-check-fill"></i> ✓ Verify Payment &amp; Record to Ledger
+                                        <button type="button" class="btn btn-success w-100 rounded-pill py-2 fw-bold shadow-xs d-flex align-items-center justify-content-center gap-2 mb-2" onclick="recordScannedPayment('{{ details.trip.id }}')">
+                                            <i class="bi bi-patch-check-fill"></i> ✓ Yes, Payment Completed &mdash; Add to Ledger
                                         </button>
+                                        <details class="small">
+                                            <summary class="text-muted cursor-pointer" style="font-size: 0.7rem;">Optional: Attach 12-digit UTR or Bank SMS receipt</summary>
+                                            <div class="mt-2">
+                                                <input type="text" id="scanUpiUtrInput" class="form-control form-control-sm rounded-pill px-3 mb-2" maxlength="12" inputmode="numeric" placeholder="Optional 12-digit UPI UTR / Ref No">
+                                                <input type="text" id="scanUpiSmsInput" class="form-control form-control-sm rounded-pill px-3" placeholder="Optional Bank / PhonePe SMS...">
+                                            </div>
+                                        </details>
                                     </div>
                                 </div>
                             </div>
@@ -1184,6 +1210,95 @@ function setScannedShopkeeper(name, vpa, amount, cat) {
 
 function markUpiPayStarted() {
     window._upiPayStartedAt = Date.now();
+    const name = document.getElementById('scanMerchantName')?.value.trim() || 'UPI Merchant';
+    const amt = parseFloat(document.getElementById('scanMerchantAmount')?.value || 0) || 0;
+    const cat = document.getElementById('scanMerchantCategory')?.value || 'food';
+    const vpa = document.getElementById('diaryDetectedVpa')?.textContent.trim() || '';
+    if (amt > 0 && vpa.includes('@')) {
+        try {
+            localStorage.setItem('tripTicsPendingUpi', JSON.stringify({
+                title: name, amount: amt, category: cat, vpa: vpa, ts: Date.now()
+            }));
+        } catch(e) {}
+    }
+}
+
+function checkPendingUpiReturn() {
+    try {
+        const raw = localStorage.getItem('tripTicsPendingUpi');
+        if (!raw) return;
+        const p = JSON.parse(raw);
+        if (!p || !p.amount || (Date.now() - (p.ts || 0)) > 3600000) {
+            localStorage.removeItem('tripTicsPendingUpi');
+            return;
+        }
+        const banner = document.getElementById('pendingUpiReturnBanner');
+        const txt = document.getElementById('pendingUpiReturnText');
+        if (banner && txt) {
+            txt.textContent = `Did your ₹${p.amount} UPI payment to ${p.title} (${p.vpa}) go through?`;
+            banner.classList.remove('d-none');
+        }
+    } catch(e) {}
+}
+
+function clearPendingUpiReturn() {
+    try { localStorage.removeItem('tripTicsPendingUpi'); } catch(e) {}
+    document.getElementById('pendingUpiReturnBanner')?.classList.add('d-none');
+}
+
+function confirmPendingUpiReturn(tripId) {
+    try {
+        const raw = localStorage.getItem('tripTicsPendingUpi');
+        if (!raw) return;
+        const p = JSON.parse(raw);
+        fetch('{{ url_for("trip_auto_sync_payment") }}', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+            body: JSON.stringify({
+                trip_id: tripId,
+                title: p.title,
+                amount: p.amount,
+                category: p.category || 'food',
+                payment_mode: `PhonePe / UPI (${p.vpa})`,
+                merchant_vpa: p.vpa,
+                upi_pay_confirmed: true
+            })
+        })
+        .then(r => r.json())
+        .then(data => {
+            if (data.success) {
+                clearPendingUpiReturn();
+                updateDiaryTotals(data);
+                showPhonePeAlert(p.title, p.amount);
+                if (data.expense) appendOnTripItem(tripId, data.expense);
+                showDiaryToast(`✓ ₹${p.amount} payment to ${p.title} added!`);
+            }
+        });
+    } catch(e) {}
+}
+
+window.addEventListener('focus', checkPendingUpiReturn);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) checkPendingUpiReturn(); });
+document.addEventListener('DOMContentLoaded', checkPendingUpiReturn);
+
+function pasteClipboardSms(tripId) {
+    if (!navigator.clipboard || !navigator.clipboard.readText) {
+        document.getElementById('verifiedUpiSmsInput')?.focus();
+        showDiaryToast('Tap inside the SMS box and paste with Ctrl+V / long press.');
+        return;
+    }
+    navigator.clipboard.readText().then(txt => {
+        const input = document.getElementById('verifiedUpiSmsInput');
+        if (input && txt && txt.trim()) {
+            input.value = txt.trim();
+            document.getElementById('verifiedUpiSmsForm')?.requestSubmit();
+        } else {
+            showDiaryToast('Clipboard is empty — copy your PhonePe/Bank SMS first.', false);
+        }
+    }).catch(() => {
+        document.getElementById('verifiedUpiSmsInput')?.focus();
+        showDiaryToast('Please allow clipboard access or paste directly into the box.');
+    });
 }
 
 function updateScanDeepLink() {
@@ -1237,16 +1352,16 @@ function recordScannedPayment(tripId) {
     const title = nameInput ? (nameInput.value.trim() || 'UPI Merchant Payment') : 'UPI Merchant Payment';
     const amt = amtInput ? (parseFloat(amtInput.value) || 0) : 0;
     const cat = catInput ? catInput.value : 'food';
-    const vpa = vpaLabel && vpaLabel.textContent.includes('@') ? vpaLabel.textContent.trim() : 'UPI';
+    const vpa = vpaLabel && vpaLabel.textContent.includes('@') ? vpaLabel.textContent.trim() : '';
     const utr = utrInput ? utrInput.value.replace(/\s+/g, '').trim() : '';
     const sms = smsInput ? smsInput.value.trim() : '';
 
     if (amt <= 0 && !sms) {
-        if (errBox) { errBox.textContent = 'Please enter a valid payment amount first.'; errBox.classList.remove('d-none'); }
+        if (errBox) { errBox.textContent = 'Please enter the payment amount (₹) first.'; errBox.classList.remove('d-none'); }
         return;
     }
-    if (!/^\d{12}$/.test(utr) && !sms) {
-        if (errBox) { errBox.textContent = 'Complete your PhonePe / UPI payment first, then enter the 12-digit UPI UTR Ref or paste the confirmation SMS.'; errBox.classList.remove('d-none'); }
+    if (!vpa && !/^\d{12}$/.test(utr) && !sms) {
+        if (errBox) { errBox.textContent = 'Scan the shopkeeper QR or enter their Merchant UPI ID first.'; errBox.classList.remove('d-none'); }
         return;
     }
 
@@ -1261,7 +1376,9 @@ function recordScannedPayment(tripId) {
             title: title,
             amount: amt,
             category: cat,
-            payment_mode: vpa !== 'UPI' ? `PhonePe / UPI (${vpa})` : 'PhonePe UPI',
+            payment_mode: vpa ? `PhonePe / UPI (${vpa})` : 'PhonePe UPI',
+            merchant_vpa: vpa,
+            upi_pay_confirmed: !!vpa,
             utr: utr,
             sms: sms
         })
@@ -1269,6 +1386,7 @@ function recordScannedPayment(tripId) {
     .then(res => res.json())
     .then(data => {
         if (data.success) {
+            clearPendingUpiReturn();
             updateDiaryTotals(data);
             showPhonePeAlert(title, data.expense ? data.expense.amount : amt);
             if (data.expense) appendOnTripItem(tripId, data.expense);

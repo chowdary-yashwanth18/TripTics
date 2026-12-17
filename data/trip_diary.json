@@ -321,6 +321,36 @@
       "travelers": 2,
       "notes": "4-Day trip to Aurangabad",
       "created_at": "2026-12-13T11:16:37.970407"
+    },
+    {
+      "id": "annavaram-2026-12-17",
+      "destination": "Annavaram",
+      "origin": "Bengaluru",
+      "start_date": "2026-12-17",
+      "end_date": "2026-12-20",
+      "travelers": 2,
+      "notes": "3-Day trip to Annavaram",
+      "created_at": "2026-12-17T15:03:31.794839"
+    },
+    {
+      "id": "ahmedabad-2026-12-17",
+      "destination": "Ahmedabad",
+      "origin": "Bengaluru",
+      "start_date": "2026-12-17",
+      "end_date": "2026-12-21",
+      "travelers": 2,
+      "notes": "4-Day trip to Ahmedabad",
+      "created_at": "2026-12-17T15:15:20.269925"
+    },
+    {
+      "id": "amritsar-2026-12-17",
+      "destination": "Amritsar",
+      "origin": "Bengaluru",
+      "start_date": "2026-12-17",
+      "end_date": "2026-12-19",
+      "travelers": 2,
+      "notes": "2-Day trip to Amritsar",
+      "created_at": "2026-12-17T15:21:01.526448"
     }
   ],
   "expenses": [
@@ -1571,6 +1601,114 @@
       "date": "2026-12-13",
       "time": "11:37",
       "notes": "⚡ Automatically captured via PhonePe Auto-Sync"
+    },
+    {
+      "id": "1e001da6",
+      "trip_id": "annavaram-2026-12-17",
+      "title": "Outbound Flight: IndiGo Air Corridor (Via Hyderabad Airport) + Connecting Transfer",
+      "amount": 15200.0,
+      "category": "transport",
+      "is_prebooked": true,
+      "payment_mode": "Confirmed Online Booking",
+      "date": "2026-12-17",
+      "time": "08:00",
+      "notes": ""
+    },
+    {
+      "id": "09eef2fe",
+      "trip_id": "annavaram-2026-12-17",
+      "title": "Return Flight: Scenic Transfer + IndiGo Air Corridor (Via Hyderabad Airport)",
+      "amount": 15200.0,
+      "category": "transport",
+      "is_prebooked": true,
+      "payment_mode": "Confirmed Online Booking",
+      "date": "2026-12-20",
+      "time": "18:00",
+      "notes": ""
+    },
+    {
+      "id": "80c67458",
+      "trip_id": "annavaram-2026-12-17",
+      "title": "Hotel Accommodation (3 Nights)",
+      "amount": 2496.0,
+      "category": "stay_lounge",
+      "is_prebooked": true,
+      "payment_mode": "Confirmed Reservation",
+      "date": "2026-12-17",
+      "time": "12:00",
+      "notes": ""
+    },
+    {
+      "id": "0b1fde48",
+      "trip_id": "ahmedabad-2026-12-17",
+      "title": "Outbound Flight: IndiGo Air Corridor (Via Hyderabad Airport) + Connecting Transfer",
+      "amount": 22500.0,
+      "category": "transport",
+      "is_prebooked": true,
+      "payment_mode": "Confirmed Online Booking",
+      "date": "2026-12-17",
+      "time": "08:00",
+      "notes": ""
+    },
+    {
+      "id": "26e63cc1",
+      "trip_id": "ahmedabad-2026-12-17",
+      "title": "Return Flight: Scenic Transfer + IndiGo Air Corridor (Via Hyderabad Airport)",
+      "amount": 22500.0,
+      "category": "transport",
+      "is_prebooked": true,
+      "payment_mode": "Confirmed Online Booking",
+      "date": "2026-12-21",
+      "time": "18:00",
+      "notes": ""
+    },
+    {
+      "id": "d7a59488",
+      "trip_id": "ahmedabad-2026-12-17",
+      "title": "Hotel Accommodation (4 Nights)",
+      "amount": 2130.0,
+      "category": "stay_lounge",
+      "is_prebooked": true,
+      "payment_mode": "Confirmed Reservation",
+      "date": "2026-12-17",
+      "time": "12:00",
+      "notes": ""
+    },
+    {
+      "id": "c5e5fb77",
+      "trip_id": "amritsar-2026-12-17",
+      "title": "Outbound Flight: IndiGo Air Corridor (Via Hyderabad Airport) + Connecting Transfer",
+      "amount": 65600.0,
+      "category": "transport",
+      "is_prebooked": true,
+      "payment_mode": "Confirmed Online Booking",
+      "date": "2026-12-17",
+      "time": "08:00",
+      "notes": ""
+    },
+    {
+      "id": "214b51a7",
+      "trip_id": "amritsar-2026-12-17",
+      "title": "Return Flight: Scenic Transfer + IndiGo Air Corridor (Via Hyderabad Airport)",
+      "amount": 65600.0,
+      "category": "transport",
+      "is_prebooked": true,
+      "payment_mode": "Confirmed Online Booking",
+      "date": "2026-12-19",
+      "time": "18:00",
+      "notes": ""
+    },
+    {
+      "id": "4d34d42a",
+      "trip_id": "amritsar-2026-12-17",
+      "title": "Hotel Accommodation (2 Nights)",
+      "amount": 793.0,
+      "category": "stay_lounge",
+      "is_prebooked": true,
+      "payment_mode": "Confirmed Reservation",
+      "date": "2026-12-17",
+      "time": "12:00",
+      "notes": ""
     }
   ]
 }

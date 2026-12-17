@@ -587,15 +587,18 @@ def trip_auto_sync_payment():
     if amount <= 0:
         return jsonify({'success': False, 'error': 'Could not detect a valid payment amount.'}), 400
 
-    # Strict trustworthiness check: reject unverified numbers without a real 12-digit UTR or real transaction SMS
+    # Accept 12-digit UTR, genuine transaction SMS, OR 1-tap confirmation from an initiated UPI merchant QR/app payment
     utr_ok = bool(utr and is_valid_utr(utr))
     sms_ok = bool(raw_text and has_upi_transaction_sms_proof(raw_text))
+    merchant_vpa = (data.get('merchant_vpa') or '').strip()
+    in_app_confirmed = bool(data.get('upi_pay_confirmed')) and ('@' in merchant_vpa) and len(merchant_vpa) >= 5
+
     if utr and not utr_ok:
-        return jsonify({'success': False, 'error': 'Invalid UPI Reference / UTR. Please enter the 12-digit numeric UTR shown on your PhonePe / GPay receipt.'}), 400
-    if not utr_ok and not sms_ok:
+        return jsonify({'success': False, 'error': 'Invalid UPI Reference / UTR. Enter 12 digits or leave UTR blank if confirming after QR/app pay.'}), 400
+    if not utr_ok and not sms_ok and not in_app_confirmed:
         return jsonify({
             'success': False,
-            'error': 'Unverified payment rejected: complete the PhonePe / UPI payment and provide a valid 12-digit UPI UTR Ref or real bank confirmation SMS.'
+            'error': 'Unverified payment rejected: scan/enter a shopkeeper UPI ID and confirm completed payment, or paste a PhonePe / Bank SMS.'
         }), 400
     if utr_ok and is_duplicate_utr(trip_id, utr):
         return jsonify({'success': False, 'error': f'Duplicate transaction blocked: UPI UTR #{utr} is already recorded on this trip.'}), 409
@@ -605,7 +608,12 @@ def trip_auto_sync_payment():
     if not category:
         category = 'misc'
 
-    note_text = f'✓ Verified UPI Payment (UTR #{utr})' if utr_ok else '✓ Verified via PhonePe / Bank SMS Notification'
+    if utr_ok:
+        note_text = f'✓ Verified UPI Payment (UTR #{utr})'
+    elif sms_ok:
+        note_text = '✓ Verified via PhonePe / Bank SMS Notification'
+    else:
+        note_text = f'✓ Confirmed UPI App / QR Payment ({merchant_vpa})'
 
     new_exp = add_expense(
         trip_id,

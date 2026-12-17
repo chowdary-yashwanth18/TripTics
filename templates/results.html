@@ -797,145 +797,198 @@
 </div>
 
 
-{# ── AI Trip Concierge & Day Planner (Visible only after vacation details entered) ── #}
+{# ── AI Trip Concierge & Split Recommendation Workspace ── #}
 {% set chat_dest = target_location if target_location else (recommendations[0].Destination if recommendations else (alternatives[0].Destination if alternatives else 'India')) %}
+{% set display_list = (recommendations + alternatives) if state_info else recommendations %}
+{% set sidebar_recs = display_list if display_list else alternatives %}
 <div class="row mb-5" id="ai-concierge-section">
     <div class="col-12">
-        <div class="glass-card p-4 rounded-4 shadow-sm border border-primary border-opacity-25" style="background: linear-gradient(135deg, rgba(255,255,255,0.95), rgba(243,244,255,0.92));">
-            <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 pb-3 border-bottom">
-                <div class="d-flex align-items-center gap-3">
-                    <div class="rounded-circle d-flex align-items-center justify-content-center shadow-sm" style="width: 52px; height: 52px; background: linear-gradient(135deg, #4F46E5, #8B5CF6); color: white; font-size: 1.6rem;">
-                        🤖
-                    </div>
-                    <div>
-                        <h4 class="fw-bold text-dark mb-0 d-flex align-items-center gap-2">
-                            <span>TripTics AI Concierge & Day Planner</span>
-                            <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill font-semibold" style="font-size: 0.7rem;"><i class="bi bi-circle-fill me-1" style="font-size: 0.5rem;"></i> Active</span>
-                        </h4>
-                        <small class="text-muted" style="font-size: 0.82rem;">
-                            Personalized routing, order of sights (where to go first), chill spots & birthday party recommendations for <strong class="text-primary">{{ chat_dest.title() }}</strong>
-                        </small>
-                    </div>
+        <div class="nx-workspace-wrap">
+            {# Greeting Headline #}
+            <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3">
+                <div>
+                    <div class="small text-muted fw-semibold mb-1">Welcome to TripTics!</div>
+                    <h2 class="fw-extrabold mb-0" style="font-size: clamp(1.45rem, 2.5vw, 2.05rem); letter-spacing: -0.025em;">
+                        <span class="nx-title-accent">Meet TripTics AI</span><span class="text-dark">, Your Travel Companion!</span>
+                    </h2>
                 </div>
-                <div class="d-flex align-items-center gap-2 mt-2 mt-md-0">
-                    <span class="badge bg-white text-dark border px-3 py-2 shadow-xs"><i class="bi bi-geo-alt-fill text-danger me-1"></i> {{ chat_dest.title() }}</span>
-                    <span class="badge bg-white text-dark border px-3 py-2 shadow-xs"><i class="bi bi-calendar3 text-primary me-1"></i> {{ days }} Day{% if days > 1 %}s{% endif %}</span>
-                    <span class="badge bg-white text-dark border px-3 py-2 shadow-xs"><i class="bi bi-people-fill text-info me-1"></i> {{ travelers }} Traveler{% if travelers > 1 %}s{% endif %}</span>
-                    <span class="badge bg-white text-success border px-3 py-2 shadow-xs"><i class="bi bi-wallet2 text-success me-1"></i> ₹{{ budget }}</span>
-                    <a href="{{ url_for('trip_diary') }}" class="btn btn-sm btn-primary rounded-pill px-3 py-2 shadow-xs d-flex align-items-center gap-1 text-white text-decoration-none">
+                <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-3 py-1" style="font-size: 0.72rem;">
+                    <i class="bi bi-circle-fill me-1" style="font-size: 0.48rem;"></i> Active for {{ chat_dest.title() }}
+                </span>
+            </div>
+
+            {# Horizontal White Summary Bar #}
+            <div class="nx-summary-bar mb-3">
+                <div class="nx-summary-cell">
+                    <div class="nx-summary-label">Location</div>
+                    <div class="nx-summary-val text-truncate"><i class="bi bi-geo-alt text-danger"></i> <span class="text-truncate">{{ chat_dest.title() }}</span></div>
+                </div>
+                <div class="nx-summary-cell">
+                    <div class="nx-summary-label">Number of Days</div>
+                    <div class="nx-summary-val"><i class="bi bi-calendar3 text-primary"></i> <span>{{ days }} Day{% if days > 1 %}s{% endif %}</span></div>
+                </div>
+                <div class="nx-summary-cell">
+                    <div class="nx-summary-label">Total Travelers</div>
+                    <div class="nx-summary-val"><i class="bi bi-people text-info"></i> <span>{{ travelers }} Traveler{% if travelers > 1 %}s{% endif %}</span></div>
+                </div>
+                <div class="nx-summary-cell">
+                    <div class="nx-summary-label">Budget</div>
+                    <div class="nx-summary-val text-success"><i class="bi bi-wallet2"></i> <span>{{ display_price(budget, currency_info) }}</span></div>
+                </div>
+                <div class="nx-summary-cell d-flex justify-content-md-end">
+                    <a href="{{ url_for('trip_diary') }}" class="btn btn-sm btn-primary rounded-pill px-3 py-2 fw-bold shadow-xs d-inline-flex align-items-center gap-1 text-white text-decoration-none">
                         <i class="bi bi-journal-bookmark-fill text-warning"></i> Trip Diary
                     </a>
                 </div>
             </div>
 
-            {# Quick Travel Vibe & Prompt Chips #}
-            <div class="mb-3">
-                <small class="text-muted fw-bold d-block mb-2" style="font-size: 0.75rem;"><i class="bi bi-stars text-warning me-1"></i> Choose Your Travel Vibe or Prompt for {{ chat_dest.title() }}:</small>
-                <div class="d-flex flex-wrap gap-2">
-                    <button class="btn btn-sm btn-outline-success rounded-pill py-1 px-3 shadow-xs d-flex align-items-center gap-1" type="button" onclick="sendPrompt('I am a Nature Lover: suggest places rolling through green fields, organic farms, valleys and scenic nature spots in {{ chat_dest.title() }}')">
-                        <span>🌿 Nature & Countryside Farms</span>
-                    </button>
-                    <button class="btn btn-sm btn-outline-warning rounded-pill py-1 px-3 shadow-xs d-flex align-items-center gap-1 text-dark" type="button" onclick="sendPrompt('I am a Temple and Devotional person: plan an efficient spiritual trip covering famous temples, sacred shrines and darshan in {{ chat_dest.title() }}')">
-                        <span>🛕 Temples & Devotional Shrines</span>
-                    </button>
-                    <button class="btn btn-sm btn-outline-primary rounded-pill py-1 px-3 shadow-xs d-flex align-items-center gap-1" type="button" onclick="sendPrompt('Trip with Friends and Family: suggest waterparks, fun zones, chill spots, resort celebration lawns and group food in {{ chat_dest.title() }}')">
-                        <span>👨‍👩‍👧‍👦 Friends & Family Fun / Waterparks</span>
-                    </button>
-                    <button class="btn btn-sm btn-outline-danger rounded-pill py-1 px-3 shadow-xs d-flex align-items-center gap-1" type="button" onclick="sendPrompt('Adventure and Trekking: suggest top trekking trails, waterfalls, wildlife safari and outdoor activities in {{ chat_dest.title() }}')">
-                        <span>🥾 Adventure, Waterfalls & Treks</span>
-                    </button>
-                    <button class="btn btn-sm btn-outline-dark rounded-pill py-1 px-3 shadow-xs d-flex align-items-center gap-1" type="button" onclick="sendPrompt('Plan an efficient {{ days }}-day itinerary for {{ chat_dest.title() }} covering all famous temples, scenic viewpoints, waterfalls, treks, zoo and fun zones')">
-                        <span>🗺️ Plan {{ days }}-Day Trip (Cover All Places)</span>
-                    </button>
-                    <button class="btn btn-sm btn-outline-secondary rounded-pill py-1 px-3 shadow-xs d-flex align-items-center gap-1" type="button" onclick="sendPrompt('What are the best traditional dishes to try and famous food streets in {{ chat_dest.title() }}?')">
-                        <span>🍲 Dishes to Try & Dining</span>
-                    </button>
-                    <button class="btn btn-sm btn-outline-secondary rounded-pill py-1 px-3 shadow-xs d-flex align-items-center gap-1" type="button" onclick="sendPrompt('Tell me about the culture, traditions, festivals and rituals in {{ chat_dest.title() }}')">
-                        <span>🎭 Culture & Festivals</span>
-                    </button>
-                    <button class="btn btn-sm btn-outline-secondary rounded-pill py-1 px-3 shadow-xs d-flex align-items-center gap-1" type="button" onclick="sendPrompt('What are the best shopping malls and traditional bazaars in {{ chat_dest.title() }}?')">
-                        <span>🛍️ Shopping Malls & Bazaars</span>
-                    </button>
-                    <button class="btn btn-sm btn-outline-danger rounded-pill py-1 px-3 shadow-xs d-flex align-items-center gap-1" type="button" onclick="sendPrompt('Where can we celebrate a birthday party or anniversary in {{ chat_dest.title() }} with exact landmark map locations?')">
-                        <span>🎂 Birthday Spots (Landmark Locations)</span>
-                    </button>
-                    <button class="btn btn-sm btn-outline-info rounded-pill py-1 px-3 shadow-xs d-flex align-items-center gap-1" type="button" onclick="sendPrompt('Where are the nearest ATMs near the railway station, bus stop, and airport in {{ chat_dest.title() }}?')">
-                        <span>🏧 Nearest Transit ATMs</span>
-                    </button>
-                </div>
-            </div>
+            {# Main 2-Column Split: Dark Cosmic AI Chat (Left) + Recommendations Sidebar (Right) #}
+            <div class="row g-3 align-items-stretch">
+                <div class="col-lg-8">
+                    <div class="nx-chat-stage">
+                        {# Top Floating Pill Badge #}
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <span class="nx-chat-pill">
+                                <span class="fw-bold">N</span>
+                                <span>Chat with TripTics AI</span>
+                            </span>
+                            <small class="text-white-50" style="font-size: 0.72rem;">Routes • Order of sights • Chill spots</small>
+                        </div>
 
-            {# Chat Messages Container #}
-            <div id="ai-chat-messages" class="p-3 bg-white rounded-3 border mb-3 overflow-auto shadow-inner" style="max-height: 480px; min-height: 250px;">
-                <!-- Initial Greeting & Interactive Persona Prompt -->
-                <div class="d-flex gap-2 mb-3">
-                    <div class="fs-4">🤖</div>
-                    <div class="p-3 rounded-4 bg-light border shadow-xs" style="max-width: 90%;">
-                        <div class="fw-bold small text-primary mb-1">TripTics AI Concierge</div>
-                        <div class="small text-dark lh-base">
-                            Hello! 👋 Welcome to your AI Travel Concierge for <strong>{{ chat_dest.title() }}</strong> ({{ days }} day{% if days > 1 %}s{% endif %}, {{ travelers }} traveler{% if travelers > 1 %}s{% endif %}, budget ₹{{ budget }}).<br><br>
-                            To tailor your trip efficiently and cover every famous spot, <strong>what kind of traveler are you?</strong>
-                            
-                            <div class="row g-2 mt-2 mb-2">
-                                <div class="col-12 col-md-6">
-                                    <div class="p-2 rounded-3 bg-white border shadow-2xs h-100 hover-shadow cursor-pointer" onclick="sendPrompt('I am a Nature Lover: suggest places rolling through green fields, organic farms, valleys and scenic nature spots in {{ chat_dest.title() }}')">
-                                        <div class="fw-bold text-success small mb-1"><span class="me-1">🌿</span> Nature & Farm Lover</div>
-                                        <div class="text-muted" style="font-size: 0.72rem;">Rolling green fields, organic farms, tea/coffee estates & tranquil countryside.</div>
+                        {# Chat Messages Container #}
+                        <div id="ai-chat-messages" class="nx-chat-messages mb-2">
+                            <!-- Initial Greeting & Interactive Persona Prompt -->
+                            <div class="d-flex justify-content-start mb-3">
+                                <div class="nx-bubble-bot">
+                                    <div class="d-flex justify-content-between align-items-center gap-2 mb-1">
+                                        <div><strong class="text-white">TripTics AI</strong> <span class="text-white-50 small ms-1">AI travel assistant</span></div>
+                                    </div>
+                                    <div class="lh-base">
+                                        Hello! Where do you dream of exploring in <strong>{{ chat_dest.title() }}</strong>? I'm here to build your {{ days }}-day plan for {{ travelers }} traveler{% if travelers > 1 %}s{% endif %} ({{ display_price(budget, currency_info) }} budget).<br>
+                                        <span class="text-white-50 small">Tap a travel style below or type any question:</span>
+
+                                        <div class="row g-2 mt-2 mb-1">
+                                            <div class="col-12 col-sm-6">
+                                                <div class="nx-vibe-mini" onclick="sendPrompt('I am a Nature Lover: suggest places rolling through green fields, organic farms, valleys and scenic nature spots in {{ chat_dest.title() }}')">
+                                                    <div class="fw-bold small mb-1" style="color: #6EE7B7;"><span class="me-1">🌿</span> Nature &amp; Farm Lover</div>
+                                                    <div class="text-white-50" style="font-size: 0.7rem;">Green fields, valleys, farms &amp; tranquil escapes.</div>
+                                                </div>
+                                            </div>
+                                            <div class="col-12 col-sm-6">
+                                                <div class="nx-vibe-mini" onclick="sendPrompt('I am a Temple and Devotional person: plan an efficient spiritual trip covering famous temples, sacred shrines and darshan in {{ chat_dest.title() }}')">
+                                                    <div class="fw-bold small mb-1" style="color: #FCD34D;"><span class="me-1">🛕</span> Temple &amp; Devotional</div>
+                                                    <div class="text-white-50" style="font-size: 0.7rem;">Sacred shrines, darshan &amp; heritage routes.</div>
+                                                </div>
+                                            </div>
+                                            <div class="col-12 col-sm-6">
+                                                <div class="nx-vibe-mini" onclick="sendPrompt('Trip with Friends and Family: suggest waterparks, fun zones, chill spots, resort celebration lawns and group food in {{ chat_dest.title() }}')">
+                                                    <div class="fw-bold small mb-1" style="color: #93C5FD;"><span class="me-1">👨‍👩‍👧‍👦</span> Friends &amp; Family Fun</div>
+                                                    <div class="text-white-50" style="font-size: 0.7rem;">Waterparks, fun zones, chill cafes &amp; party lawns.</div>
+                                                </div>
+                                            </div>
+                                            <div class="col-12 col-sm-6">
+                                                <div class="nx-vibe-mini" onclick="sendPrompt('Adventure and Trekking: suggest top trekking trails, waterfalls, wildlife safari and outdoor activities in {{ chat_dest.title() }}')">
+                                                    <div class="fw-bold small mb-1" style="color: #FDA4AF;"><span class="me-1">🥾</span> Adventure &amp; Treks</div>
+                                                    <div class="text-white-50" style="font-size: 0.7rem;">Waterfalls, ridge hikes, safaris &amp; outdoors.</div>
+                                                </div>
+                                            </div>
+                                        </div>
                                     </div>
                                 </div>
-                                <div class="col-12 col-md-6">
-                                    <div class="p-2 rounded-3 bg-white border shadow-2xs h-100 hover-shadow cursor-pointer" onclick="sendPrompt('I am a Temple and Devotional person: plan an efficient spiritual trip covering famous temples, sacred shrines and darshan in {{ chat_dest.title() }}')">
-                                        <div class="fw-bold text-warning small mb-1"><span class="me-1">🛕</span> Temple & Devotional Person</div>
-                                        <div class="text-muted" style="font-size: 0.72rem;">Sacred jyotirlingas, ancient shrines, morning aarti & spiritual heritage.</div>
-                                    </div>
-                                </div>
-                                <div class="col-12 col-md-6">
-                                    <div class="p-2 rounded-3 bg-white border shadow-2xs h-100 hover-shadow cursor-pointer" onclick="sendPrompt('Trip with Friends and Family: suggest waterparks, fun zones, chill spots, resort celebration lawns and group food in {{ chat_dest.title() }}')">
-                                        <div class="fw-bold text-primary small mb-1"><span class="me-1">👨‍👩‍👧‍👦</span> Trip with Friends / Family</div>
-                                        <div class="text-muted" style="font-size: 0.72rem;">Waterparks, fun zones, chill cafes, resort party lawns & group feasts.</div>
-                                    </div>
-                                </div>
-                                <div class="col-12 col-md-6">
-                                    <div class="p-2 rounded-3 bg-white border shadow-2xs h-100 hover-shadow cursor-pointer" onclick="sendPrompt('Adventure and Trekking: suggest top trekking trails, waterfalls, wildlife safari and outdoor activities in {{ chat_dest.title() }}')">
-                                        <div class="fw-bold text-danger small mb-1"><span class="me-1">🥾</span> Adventure & Trekker</div>
-                                        <div class="text-muted" style="font-size: 0.72rem;">Gushing waterfalls, mountain ridge hikes, national park safaris & adventure.</div>
-                                    </div>
-                                </div>
-                            </div>
-                            
-                            <div class="d-flex flex-wrap gap-2 pt-1 border-top">
-                                <span class="badge bg-light text-dark border cursor-pointer" onclick="sendPrompt('Plan an efficient {{ days }}-day itinerary for {{ chat_dest.title() }} covering all famous temples, scenic viewpoints, waterfalls, treks, zoo and fun zones')">
-                                    🗺️ Plan {{ days }}-Day Trip (Cover All Places)
-                                </span>
-                                <span class="badge bg-light text-dark border cursor-pointer" onclick="sendPrompt('Where should I go first in {{ chat_dest.title() }} and what to do?')">
-                                    📍 Where should I go first?
-                                </span>
-                                <span class="badge bg-light text-dark border cursor-pointer" onclick="sendPrompt('Where are the nearest ATMs near the railway station, bus stop, and airport in {{ chat_dest.title() }}?')">
-                                    🏧 Transit Hub ATMs (Station / Bus / Airport)
-                                </span>
                             </div>
                         </div>
+
+                        {# Bottom Scrollable Prompt Chips Rail #}
+                        <div class="nx-prompt-rail">
+                            <button class="nx-prompt-chip" type="button" onclick="sendPrompt('Plan an efficient {{ days }}-day itinerary for {{ chat_dest.title() }} covering all famous temples, scenic viewpoints, waterfalls, treks, zoo and fun zones')">
+                                🗺️ Plan {{ days }}-Day Trip
+                            </button>
+                            <button class="nx-prompt-chip" type="button" onclick="sendPrompt('Where should I go first in {{ chat_dest.title() }} and what to do?')">
+                                📍 Where to go first?
+                            </button>
+                            <button class="nx-prompt-chip" type="button" onclick="sendPrompt('What are the best traditional dishes to try and famous food streets in {{ chat_dest.title() }}?')">
+                                🍲 Dishes &amp; Dining
+                            </button>
+                            <button class="nx-prompt-chip" type="button" onclick="sendPrompt('Tell me about the culture, traditions, festivals and rituals in {{ chat_dest.title() }}')">
+                                🎭 Culture &amp; Festivals
+                            </button>
+                            <button class="nx-prompt-chip" type="button" onclick="sendPrompt('What are the best shopping malls and traditional bazaars in {{ chat_dest.title() }}?')">
+                                🛍️ Shopping &amp; Bazaars
+                            </button>
+                            <button class="nx-prompt-chip" type="button" onclick="sendPrompt('Where can we celebrate a birthday party or anniversary in {{ chat_dest.title() }} with exact landmark map locations?')">
+                                🎂 Birthday Spots
+                            </button>
+                            <button class="nx-prompt-chip" type="button" onclick="sendPrompt('Where are the nearest ATMs near the railway station, bus stop, and airport in {{ chat_dest.title() }}?')">
+                                🏧 Transit ATMs
+                            </button>
+                        </div>
+
+                        {# Chat Input Bar #}
+                        <form id="ai-chat-form" onsubmit="handleChatSubmit(event)" class="nx-chat-input-bar">
+                            <input type="text" id="ai-chat-input" class="form-control" placeholder="Ask me anything travel related in {{ chat_dest.title() }}..." autocomplete="off" required>
+                            <button type="submit" id="ai-chat-send-btn" class="nx-generate-btn">
+                                <i class="bi bi-stars text-warning"></i>
+                                <span>Generate travel</span>
+                            </button>
+                        </form>
+                    </div>
+                </div>
+
+                {# Right Column: Clean White Recommendation Panel #}
+                <div class="col-lg-4">
+                    <div class="nx-rec-panel">
+                        <div class="d-flex justify-content-between align-items-center mb-2 pb-2 border-bottom">
+                            <h5 class="fw-bold text-dark mb-0" style="font-size: 1.05rem;">Recommendation</h5>
+                            <span class="text-muted small fw-medium" style="font-size: 0.74rem;"><i class="bi bi-funnel me-1"></i>{{ sidebar_recs|length }} option{{ 's' if sidebar_recs|length != 1 else '' }}</span>
+                        </div>
+
+                        <div class="flex-grow-1 d-flex flex-column justify-content-start">
+                            {% if sidebar_recs %}
+                                {% for rec in sidebar_recs[:4] %}
+                                {% set rec_thumb = (rec.master_guide.stays[0].outer_image_url if (rec.master_guide and rec.master_guide.stays and rec.master_guide.stays[0].outer_image_url) else (state_info.image_url if (state_info and state_info.image_url) else 'https://images.unsplash.com/photo-1524492412937-b28074a5d7da?auto=format&fit=crop&w=400&q=80')) %}
+                                {% set target_card_id = ('rec-card-' ~ loop.index) if display_list else ('alt-card-' ~ loop.index) %}
+                                <div class="nx-rec-row">
+                                    <div class="nx-rec-thumb-wrap">
+                                        <img src="{{ rec_thumb }}" alt="{{ rec.Destination }}" onerror="this.onerror=null; this.src='https://images.unsplash.com/photo-1524492412937-b28074a5d7da?auto=format&fit=crop&w=400&q=80';">
+                                        <span class="nx-rec-thumb-badge">
+                                            {% if loop.index == 1 and display_list %}Top Match{% elif rec.Total_Cost <= budget %}In Budget{% else %}Explore{% endif %}
+                                        </span>
+                                    </div>
+                                    <div class="flex-grow-1 min-w-0">
+                                        <div class="fw-bold text-dark text-truncate" style="font-size: 0.86rem;">{{ rec.Destination }}</div>
+                                        <div class="text-muted" style="font-size: 0.71rem;"><i class="bi bi-calendar3 me-1"></i>{{ days }} day{% if days > 1 %}s{% endif %} &bull; {{ display_price(rec.Total_Cost, currency_info) }}</div>
+                                        <div class="text-muted text-truncate" style="font-size: 0.7rem;"><i class="bi bi-geo-alt me-1"></i>{{ rec.State }}</div>
+                                        <div class="text-secondary text-truncate" style="font-size: 0.67rem;">{{ rec.Type | capitalize }}{% if rec.Crowd_Level %} &bull; Crowd: {{ rec.Crowd_Level }}{% endif %}</div>
+                                    </div>
+                                    <button type="button" class="nx-details-btn flex-shrink-0" onclick="document.getElementById('{{ target_card_id }}')?.scrollIntoView({behavior:'smooth', block:'start'});">
+                                        Details
+                                    </button>
+                                </div>
+                                {% endfor %}
+                            {% else %}
+                                <div class="text-center text-muted small py-5 my-auto">
+                                    <i class="bi bi-compass fs-3 d-block mb-2 text-primary opacity-50"></i>
+                                    Ask TripTics AI on the left for custom suggestions!
+                                </div>
+                            {% endif %}
+                        </div>
+
+                        {% if sidebar_recs %}
+                        <div class="text-end pt-2 mt-auto border-top">
+                            <a href="#destination-cards-section" class="small text-muted text-decoration-none fw-semibold" style="font-size: 0.75rem;">
+                                See all {{ sidebar_recs|length }} &darr;
+                            </a>
+                        </div>
+                        {% endif %}
                     </div>
                 </div>
             </div>
-
-            {# Chat Input Form #}
-            <form id="ai-chat-form" onsubmit="handleChatSubmit(event)" class="d-flex gap-2">
-                <input type="text" id="ai-chat-input" class="form-control rounded-pill px-3 shadow-xs" placeholder="Ask anything (e.g. Where should I go first in {{ chat_dest.title() }}? Where can we chill?)..." autocomplete="off" required>
-                <button type="submit" id="ai-chat-send-btn" class="btn btn-primary rounded-pill px-4 shadow-sm d-flex align-items-center gap-2">
-                    <span>Ask AI</span>
-                    <i class="bi bi-send-fill"></i>
-                </button>
-            </form>
         </div>
     </div>
 </div>
 
-{# If a state is selected, show ALL destinations in that state (both matches and alternatives). Otherwise, only show matches. #}
-{% set display_list = (recommendations + alternatives) if state_info else recommendations %}
-
 {% if display_list %}
-    <div class="row mb-3 mt-4">
+    <div class="row mb-3 mt-4" id="destination-cards-section">
         <div class="col-12">
             <h3 class="fw-bold text-dark border-bottom pb-2">
                 <i class="bi bi-geo-alt-fill text-primary me-2"></i>Destination Details &amp; Recommendations
@@ -944,14 +997,14 @@
     </div>
     <div class="row g-4 mb-5">
         {% for rec in display_list %}
-        <div class="col-md-4">
+        <div class="col-md-4" id="rec-card-{{ loop.index }}">
             {{ destination_card(rec, budget, days, travelers, currency_info, is_top=(loop.index == 1)) }}
         </div>
         {% endfor %}
     </div>
 {% elif alternatives %}
     {# ── This section only runs if state_info is False (India-wide search) AND there are zero matches ── #}
-    <div class="row justify-content-center mb-4">
+    <div class="row justify-content-center mb-4" id="destination-cards-section">
         <div class="col-md-8 text-center">
             <div class="alert alert-warning p-4 shadow-sm border-0 rounded-4">
                 <h3 class="alert-heading fw-bold">No exact matches found under {{ display_price(budget, currency_info) }} 😢</h3>
@@ -977,7 +1030,7 @@
 
     <div class="row g-4 mb-5">
         {% for rec in alternatives %}
-        <div class="col-md-4">
+        <div class="col-md-4" id="alt-card-{{ loop.index }}">
             {{ destination_card(rec, budget, days, travelers, currency_info, is_alt=True) }}
         </div>
         {% endfor %}
@@ -1691,24 +1744,45 @@ function appendChatMessage(containerId, sender, text, isUser) {
     const container = document.getElementById(containerId);
     if (!container) return;
 
+    const isDarkStage = (containerId === 'ai-chat-messages');
+    const nowTime = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
     const row = document.createElement('div');
-    row.className = isUser ? 'd-flex justify-content-end mb-3' : 'd-flex gap-2 mb-3';
+    row.className = isUser ? 'd-flex justify-content-end mb-3' : (isDarkStage ? 'd-flex justify-content-start mb-3' : 'd-flex gap-2 mb-3');
 
     if (isUser) {
-        row.innerHTML = `
-            <div class="p-3 rounded-4 bg-primary text-white shadow-xs" style="max-width: 82%; font-size: 0.85rem;">
-                <div class="fw-bold small opacity-75 mb-1 text-end">You</div>
-                <div>${text.replace(/</g, "&lt;").replace(/>/g, "&gt;")}</div>
-            </div>
-        `;
+        if (isDarkStage) {
+            row.innerHTML = `
+                <div class="nx-bubble-user">
+                    <div>${text.replace(/</g, "&lt;").replace(/>/g, "&gt;")}</div>
+                    <div class="text-white-50 text-end mt-1" style="font-size: 0.66rem;">${nowTime}</div>
+                </div>
+            `;
+        } else {
+            row.innerHTML = `
+                <div class="p-3 rounded-4 bg-primary text-white shadow-xs" style="max-width: 82%; font-size: 0.85rem;">
+                    <div class="fw-bold small opacity-75 mb-1 text-end">You</div>
+                    <div>${text.replace(/</g, "&lt;").replace(/>/g, "&gt;")}</div>
+                </div>
+            `;
+        }
     } else {
-        row.innerHTML = `
-            <div class="fs-4">🤖</div>
-            <div class="p-3 rounded-4 bg-light border shadow-xs" style="max-width: 88%; font-size: 0.85rem;">
-                <div class="fw-bold small text-primary mb-1">${sender}</div>
-                <div class="text-dark lh-base">${formatAiMarkdown(text)}</div>
-            </div>
-        `;
+        if (isDarkStage) {
+            row.innerHTML = `
+                <div class="nx-bubble-bot">
+                    <div class="mb-1"><strong class="text-white">TripTics AI</strong> <span class="text-white-50 small ms-1">AI travel assistant</span></div>
+                    <div class="lh-base">${formatAiMarkdown(text)}</div>
+                    <div class="text-white-50 text-end mt-1" style="font-size: 0.66rem;">${nowTime}</div>
+                </div>
+            `;
+        } else {
+            row.innerHTML = `
+                <div class="fs-4">🤖</div>
+                <div class="p-3 rounded-4 bg-light border shadow-xs" style="max-width: 88%; font-size: 0.85rem;">
+                    <div class="fw-bold small text-primary mb-1">${sender}</div>
+                    <div class="text-dark lh-base">${formatAiMarkdown(text)}</div>
+                </div>
+            `;
+        }
     }
 
     container.appendChild(row);
@@ -1719,16 +1793,24 @@ function showTypingIndicator(containerId) {
     const container = document.getElementById(containerId);
     if (!container) return null;
 
+    const isDarkStage = (containerId === 'ai-chat-messages');
     const ind = document.createElement('div');
     ind.id = `${containerId}-typing`;
-    ind.className = 'd-flex gap-2 mb-3';
-    ind.innerHTML = `
+    ind.className = isDarkStage ? 'd-flex justify-content-start mb-3' : 'd-flex gap-2 mb-3';
+    ind.innerHTML = isDarkStage
+        ? `
+        <div class="nx-bubble-bot d-flex align-items-center gap-2" style="font-size: 0.82rem;">
+            <div class="spinner-grow spinner-grow-sm text-light" role="status"></div>
+            <span class="text-white-50 fst-italic">TripTics AI is planning your route...</span>
+        </div>
+        `
+        : `
         <div class="fs-4">🤖</div>
         <div class="p-3 rounded-4 bg-light border shadow-xs d-flex align-items-center gap-2" style="font-size: 0.82rem;">
             <div class="spinner-grow spinner-grow-sm text-primary" role="status"></div>
             <span class="text-muted fst-italic">AI Concierge is planning your trip...</span>
         </div>
-    `;
+        `;
     container.appendChild(ind);
     container.scrollTop = container.scrollHeight;
     return ind;

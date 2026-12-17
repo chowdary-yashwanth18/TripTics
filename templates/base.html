@@ -11,11 +11,12 @@
     <!-- Custom CSS -->
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 </head>
+{% set is_front_hero = (request.endpoint == 'planner' and recommendations is not defined) %}
 <body class="{% block body_class %}{% endblock %}">
-    <nav class="navbar navbar-expand-lg sticky-top {% if request.endpoint == 'planner' %}navbar-editorial{% endif %}">
+    <nav class="navbar navbar-expand-lg sticky-top {% if is_front_hero %}navbar-editorial{% endif %}">
         <div class="container">
             <a class="navbar-brand" href="{{ url_for('planner') }}">
-                {% if request.endpoint == 'planner' %}
+                {% if is_front_hero %}
                 <span>TRIPTICS</span>
                 {% else %}
                 <span>🌍 TripTics</span>
@@ -44,7 +45,7 @@
                             <i class="bi bi-journal-bookmark-fill text-warning me-1"></i>Trip Diary &amp; Expenses
                         </a>
                     </li>
-                    {% if request.endpoint == 'planner' %}
+                    {% if is_front_hero %}
                     <li class="nav-item ms-lg-2 mt-2 mt-lg-0">
                         <a class="btn editorial-nav-cta" href="#planner-form-card" onclick="document.getElementById('starting_city')?.focus();">Plan My Trip</a>
                     </li>
