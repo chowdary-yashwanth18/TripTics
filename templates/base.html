@@ -11,15 +11,21 @@
     <!-- Custom CSS -->
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 </head>
-<body>
-    <nav class="navbar navbar-expand-lg sticky-top">
+<body class="{% block body_class %}{% endblock %}">
+    <nav class="navbar navbar-expand-lg sticky-top {% if request.endpoint == 'planner' %}navbar-editorial{% endif %}">
         <div class="container">
-            <a class="navbar-brand" href="{{ url_for('planner') }}">🌍 TripTics</a>
+            <a class="navbar-brand" href="{{ url_for('planner') }}">
+                {% if request.endpoint == 'planner' %}
+                <span>TRIPTICS</span>
+                {% else %}
+                <span>🌍 TripTics</span>
+                {% endif %}
+            </a>
             <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
                 <span class="navbar-toggler-icon"></span>
             </button>
             <div class="collapse navbar-collapse" id="navbarNav">
-                <ul class="navbar-nav ms-auto gap-1">
+                <ul class="navbar-nav ms-auto gap-1 align-items-lg-center">
                     <li class="nav-item">
                         <a class="nav-link {% if request.endpoint == 'planner' %}active-page{% endif %}"
                            href="{{ url_for('planner') }}">Plan Trip &amp; Explore</a>
@@ -38,12 +44,19 @@
                             <i class="bi bi-journal-bookmark-fill text-warning me-1"></i>Trip Diary &amp; Expenses
                         </a>
                     </li>
+                    {% if request.endpoint == 'planner' %}
+                    <li class="nav-item ms-lg-2 mt-2 mt-lg-0">
+                        <a class="btn editorial-nav-cta" href="#planner-form-card" onclick="document.getElementById('starting_city')?.focus();">Plan My Trip</a>
+                    </li>
+                    {% endif %}
                 </ul>
             </div>
         </div>
     </nav>
 
-    <div class="container mt-4">
+    {% block fullpage_hero %}{% endblock %}
+
+    <div class="container {% block main_container_class %}mt-4{% endblock %}">
         {% with messages = get_flashed_messages(with_categories=true) %}
             {% if messages %}
                 {% for category, message in messages %}

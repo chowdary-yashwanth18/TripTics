@@ -1,79 +1,177 @@
 {% extends "base.html" %}
 
-{% block content %}
-<div class="row justify-content-center my-4">
-    <div class="col-lg-9 col-xl-8">
-        <div class="glass-card p-4 p-md-5 border-0 shadow-lg position-relative overflow-hidden">
-            <div class="text-center mb-4">
-                <span class="dashboard-badge mb-2"><i class="bi bi-compass-fill text-primary me-1"></i> Interactive Planner</span>
-                <h2 class="display-5 gradient-text fw-extrabold mb-2">Plan Your Dream Trip</h2>
-                <p class="text-muted">Enter your trip parameters and we'll instantly rank perfect destinations within your budget.</p>
-            </div>
+{% block body_class %}editorial-front-page{% endblock %}
+{% block main_container_class %}editorial-empty-container{% endblock %}
 
-            {# Server-side validation error message #}
-            {% if error %}
-            <div class="alert alert-danger alert-dismissible fade show rounded-4 shadow-sm" role="alert">
-                <i class="bi bi-exclamation-triangle-fill me-2"></i> {{ error }}
-                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-            </div>
-            {% endif %}
-
-            <form action="{{ url_for('planner') }}" method="POST">
-
-                <div class="row g-3 mb-4 align-items-end">
-                    <div class="col-md-6">
-                        <label for="starting_city" class="form-label fw-bold text-dark"><i class="bi bi-geo-alt-fill text-danger me-1"></i> Starting City</label>
-                        <input type="text" class="form-control" id="starting_city" name="starting_city" required placeholder="e.g. Visakhapatnam, Hyderabad">
-                    </div>
-                    <div class="col-md-6">
-                        <label for="target_state" class="form-label fw-bold text-dark"><i class="bi bi-search text-info me-1"></i> Destination</label>
-                        <input type="text" class="form-control" id="target_state" name="target_state" list="districtsList" required placeholder="e.g. Bengaluru, Goa, Araku Valley">
-                        <datalist id="districtsList">
-                            {% for loc in locations %}
-                            <option value="{{ loc }}"></option>
-                            {% endfor %}
-                        </datalist>
-                    </div>
+{% block fullpage_hero %}
+<section class="editorial-hero-stage">
+    <div class="container position-relative" style="z-index: 2;">
+        <div class="row align-items-center g-4 g-lg-5">
+            {# ── Left Editorial Hero Column ── #}
+            <div class="col-lg-6">
+                <div class="editorial-kicker">
+                    <span class="editorial-kicker-dot"><i class="bi bi-compass-fill"></i></span>
+                    <span>Private Travel &amp; Budget Concierge</span>
                 </div>
 
-                <div class="row g-3 mb-4 align-items-end">
-                    <div class="col-md-6">
-                        <label for="budget" class="form-label fw-bold text-dark"><i class="bi bi-wallet2 text-success me-1"></i> Total Budget</label>
-                        <div class="input-group">
-                            <select class="form-select" id="budget_currency" name="budget_currency" style="max-width: 100px; padding-left: 0.75rem; padding-right: 1.75rem;">
-                                <option value="INR">INR (₹)</option>
-                                <option value="USD">USD ($)</option>
-                                <option value="EUR">EUR (€)</option>
-                                <option value="GBP">GBP (£)</option>
-                                <option value="AED">AED (د.إ)</option>
-                                <option value="SGD">SGD (S$)</option>
-                                <option value="AUD">AUD (A$)</option>
-                                <option value="CAD">CAD (C$)</option>
-                            </select>
-                            <input type="number" class="form-control" id="budget" name="budget" required min="10" step="10" placeholder="15000" style="min-width: 120px;">
+                <h1 class="editorial-display">
+                    Travel, designed<br>
+                    around your<br>
+                    rhythm.
+                </h1>
+
+                <div class="editorial-gold-rule"></div>
+
+                <p class="editorial-lead">
+                    Discover verified stays, seamless itineraries, and transparent route budgets &mdash; shaped by smart planning across every destination.
+                </p>
+
+                <div class="d-flex flex-wrap gap-3">
+                    <button type="button" class="btn editorial-btn-dark" onclick="focusPlannerForm()">
+                        Start Planning &nbsp;&rarr;
+                    </button>
+                    <a href="{{ url_for('hotels') }}" class="btn editorial-btn-cream text-decoration-none">
+                        Browse Stays &nbsp;&rarr;
+                    </a>
+                </div>
+
+                <div class="editorial-pillars">
+                    <div class="editorial-pillar-item">
+                        <div class="editorial-pillar-icon"><i class="bi bi-key-fill"></i></div>
+                        <div>
+                            <div class="editorial-pillar-title">Verified Stays</div>
+                            <div class="editorial-pillar-sub">Handpicked</div>
                         </div>
                     </div>
-                    <div class="col-6 col-md-3">
-                        <label for="days" class="form-label fw-bold text-dark"><i class="bi bi-calendar-week-fill text-warning me-1"></i> Duration (Days)</label>
-                        <input type="number" class="form-control" id="days" name="days" required min="1" max="30" value="2">
+                    <div class="editorial-pillar-item">
+                        <div class="editorial-pillar-icon"><i class="bi bi-stars"></i></div>
+                        <div>
+                            <div class="editorial-pillar-title">Smart Itineraries</div>
+                            <div class="editorial-pillar-sub">AI-Assisted</div>
+                        </div>
                     </div>
-                    <div class="col-6 col-md-3">
-                        <label for="travelers" class="form-label fw-bold text-dark"><i class="bi bi-people-fill text-accent me-1"></i> Travelers</label>
-                        <input type="number" class="form-control" id="travelers" name="travelers" required min="1" max="100" value="2">
+                    <div class="editorial-pillar-item">
+                        <div class="editorial-pillar-icon"><i class="bi bi-journal-check"></i></div>
+                        <div>
+                            <div class="editorial-pillar-title">Expense Diary</div>
+                            <div class="editorial-pillar-sub">UPI Verified</div>
+                        </div>
                     </div>
                 </div>
+            </div>
 
-                <input type="hidden" id="outbound_transport" name="outbound_transport" value="any">
-                <input type="hidden" id="return_transport" name="return_transport" value="any">
+            {# ── Right Floating 3-Tier Editorial Card Stack ── #}
+            <div class="col-lg-6 col-xl-5 offset-xl-1">
+                <div class="editorial-stack">
+                    {# Card 1: Warm Cream Live Planner Card #}
+                    <div class="editorial-cream-card" id="planner-form-card">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <div class="d-flex align-items-center gap-3 min-w-0">
+                                <img id="heroPreviewThumb"
+                                     src="https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6f/Evening_view%2C_City_Palace%2C_Udaipur.jpg/1920px-Evening_view%2C_City_Palace%2C_Udaipur.jpg"
+                                     alt="Destination preview"
+                                     class="rounded-circle border flex-shrink-0"
+                                     style="width: 46px; height: 46px; object-fit: cover; border-color: rgba(196,154,82,0.45) !important;">
+                                <div class="min-w-0">
+                                    <div class="editorial-card-title text-truncate" id="heroCardTitle">Plan Your Dream Trip</div>
+                                    <div class="small text-muted text-truncate" id="heroDestSub">Tailored itinerary &amp; live budget estimate</div>
+                                </div>
+                            </div>
+                            <span class="text-muted fs-5 lh-1">&hellip;</span>
+                        </div>
 
-                <div class="d-grid mt-4">
-                    <button type="submit" class="btn btn-primary btn-lg rounded-pill shadow-lg py-3 fw-bold">
-                        Find Best Destinations <i class="bi bi-rocket-takeoff-fill ms-2"></i>
-                    </button>
+                        {% if error %}
+                        <div class="alert alert-danger alert-dismissible fade show rounded-3 py-2 px-3 small mb-2" role="alert">
+                            <i class="bi bi-exclamation-triangle-fill me-1"></i> {{ error }}
+                            <button type="button" class="btn-close btn-close-sm" data-bs-dismiss="alert"></button>
+                        </div>
+                        {% endif %}
+
+                        <form action="{{ url_for('planner') }}" method="POST">
+                            <div class="editorial-field-row">
+                                <div class="row g-2">
+                                    <div class="col-sm-6">
+                                        <label for="starting_city" class="editorial-field-label"><i class="bi bi-geo-alt-fill text-danger me-1"></i> Starting City</label>
+                                        <input type="text" class="form-control" id="starting_city" name="starting_city" required placeholder="e.g. Visakhapatnam" oninput="syncJourneyPreview()">
+                                    </div>
+                                    <div class="col-sm-6">
+                                        <label for="target_state" class="editorial-field-label"><i class="bi bi-compass text-primary me-1"></i> Destination</label>
+                                        <input type="text" class="form-control" id="target_state" name="target_state" list="districtsList" required placeholder="e.g. Araku, Goa" oninput="syncJourneyPreview()">
+                                        <datalist id="districtsList">
+                                            {% for loc in locations %}
+                                            <option value="{{ loc }}"></option>
+                                            {% endfor %}
+                                        </datalist>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="editorial-field-row">
+                                <label for="budget" class="editorial-field-label"><i class="bi bi-wallet2 text-success me-1"></i> Total Budget</label>
+                                <div class="input-group">
+                                    <select class="form-select" id="budget_currency" name="budget_currency" style="max-width: 102px; padding-left: 0.7rem; padding-right: 1.65rem;">
+                                        <option value="INR">INR (₹)</option>
+                                        <option value="USD">USD ($)</option>
+                                        <option value="EUR">EUR (€)</option>
+                                        <option value="GBP">GBP (£)</option>
+                                        <option value="AED">AED (د.إ)</option>
+                                        <option value="SGD">SGD (S$)</option>
+                                        <option value="AUD">AUD (A$)</option>
+                                        <option value="CAD">CAD (C$)</option>
+                                    </select>
+                                    <input type="number" class="form-control" id="budget" name="budget" required min="10" step="10" placeholder="15000" style="min-width: 130px;">
+                                </div>
+                            </div>
+
+                            <div class="editorial-field-row pb-1">
+                                <div class="row g-2">
+                                    <div class="col-6">
+                                        <label for="days" class="editorial-field-label"><i class="bi bi-calendar-week text-warning me-1"></i> Duration (Days)</label>
+                                        <input type="number" class="form-control" id="days" name="days" required min="1" max="30" value="2" oninput="syncJourneyPreview()">
+                                    </div>
+                                    <div class="col-6">
+                                        <label for="travelers" class="editorial-field-label"><i class="bi bi-people text-primary me-1"></i> Travelers</label>
+                                        <input type="number" class="form-control" id="travelers" name="travelers" required min="1" max="100" value="2" oninput="syncJourneyPreview()">
+                                    </div>
+                                </div>
+                            </div>
+
+                            <input type="hidden" id="outbound_transport" name="outbound_transport" value="any">
+                            <input type="hidden" id="return_transport" name="return_transport" value="any">
+
+                            <button type="submit" class="editorial-submit-link">
+                                <span>Find Best Destinations</span>
+                                <span class="editorial-arrow">&rarr;</span>
+                            </button>
+                        </form>
+                    </div>
                 </div>
-            </form>
+            </div>
         </div>
     </div>
-</div>
+</section>
 
+<script>
+function focusPlannerForm() {
+    const startInput = document.getElementById('starting_city');
+    if (startInput) {
+        startInput.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        setTimeout(() => startInput.focus(), 180);
+    }
+}
+
+function syncJourneyPreview() {
+    const origin = (document.getElementById('starting_city')?.value || '').trim();
+    const dest = (document.getElementById('target_state')?.value || '').trim();
+    const days = parseInt(document.getElementById('days')?.value || '2', 10) || 2;
+
+    const titleEl = document.getElementById('heroCardTitle');
+    const subEl = document.getElementById('heroDestSub');
+
+    if (titleEl) titleEl.textContent = dest ? `${days}-Day ${dest} Plan` : 'Plan Your Dream Trip';
+    if (subEl) subEl.textContent = (origin || dest) ? `${origin || 'Your City'} → ${dest || 'Destination'}` : 'Tailored itinerary & live budget estimate';
+}
+</script>
 {% endblock %}
+
+{% block content %}{% endblock %}
