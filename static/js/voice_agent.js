@@ -1,0 +1,1014 @@
+/* ==========================================================================
+   TripTics Luxury Voice Concierge Controller
+   - Seamless Web Speech API STT/TTS (en-IN / te-IN / hi-IN)
+   - Sentence-chunked natural TTS + instant barge-in interruption
+   - Hands-free page navigation (`navigate_planner` POST & `navigate_url`)
+   - Cross-page panel continuity & interactive concierge cards
+   ========================================================================== */
+(function () {
+    "use strict";
+
+    var LANG_CONFIG = {
+        "en-IN": {
+            label: "English",
+            placeholder: "Tap mic or ask: Plan a 3-day trip to any destination...",
+            welcome: "Good day. Tell me your starting city, any destination you have in mind, duration, and companions—I will plan the trip and take you straight to your itinerary.",
+            prompts: [
+                "Hyderabad to Goa for 3 days with 2 friends",
+                "Plan a 4-day trip to Manali under ₹20,000",
+                "Suggest best destinations within ₹15,000",
+                "Select the best feasible stay",
+                "Best dining options"
+            ]
+        },
+        "te-IN": {
+            label: "తెలుగు",
+            placeholder: "మైక్ నొక్కి ఏ ప్రదేశానికైనా ట్రిప్ చెప్పండి...",
+            welcome: "నమస్కారం. మీ ప్రారంభ స్థలం, మీరు వెళ్లాలనుకునే ఏ గమ్యస్థానమైనా, రోజులు మరియు ప్రయాణికుల సంఖ్య చెప్పండి—నేను పూర్తి ప్రణాళికను సిద్ధం చేస్తాను.",
+            prompts: [
+                "హైదరాబాద్ నుండి గోవా 3 రోజులు",
+                "అరకు 3 రోజులు 15000 బడ్జెట్ ట్రిప్",
+                "మంచి హోటల్స్ చూపించు",
+                "లోకల్ క్యాబ్ బుక్ చేయి"
+            ]
+        },
+        "hi-IN": {
+            label: "हिन्दी",
+            placeholder: "माइक दबाएं और किसी भी जगह की ट्रिप बोलें...",
+            welcome: "नमस्ते। अपना शुरुआती शहर, कोई भी गंतव्य, दिन और यात्रियों की संख्या बताएं—मैं पूरी यात्रा तैयार कर दूंगा।",
+            prompts: [
+                "दिल्ली से मनाली 4 दिन 2 लोग",
+                "जयपुर 3 दिन 18000 बजट ट्रिप",
+                "सबसे अच्छा होटल बताएं",
+                "स्थानीय कैब बुक करें"
+            ]
+        }
+    };
+
+    function getSessionId() {
+        var key = "vt2_voice_session_id";
+        var existing = null;
+        try { existing = window.localStorage.getItem(key); } catch (e) {}
+        if (existing) return existing;
+        var created = "vt2_" + Math.random().toString(36).slice(2, 10);
+        try { window.localStorage.setItem(key, created); } catch (e) {}
+        return created;
+    }
+
+    function escapeHtml(str) {
+        return String(str || "")
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;");
+    }
+
+    function formatRichText(text) {
+        var safe = escapeHtml(text || "");
+        safe = safe.replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
+        return safe
+            .split(/\n+/)
+            .map(function (line) {
+                var trimmed = line.trim();
+                return trimmed ? "<p>" + trimmed + "</p>" : "";
+            })
+            .join("");
+    }
+
+    function submitPlannerForm(params) {
+        if (!params) return;
+        try { window.sessionStorage.setItem("vt2_panel_open", "1"); } catch (e) {}
+        var form = document.createElement("form");
+        form.method = "POST";
+        form.action = "/planner";
+        form.style.display = "none";
+        var fields = {
+            starting_city: params.starting_city || "Hyderabad",
+            target_state: params.target_state || "Araku",
+            budget_currency: params.budget_currency || "INR",
+            budget: String(params.budget || 20000),
+            days: String(params.days || 3),
+            travelers: String(params.travelers || 2),
+            outbound_transport: "any",
+            return_transport: "any"
+        };
+        Object.keys(fields).forEach(function (k) {
+            var inp = document.createElement("input");
+            inp.type = "hidden";
+            inp.name = k;
+            inp.value = fields[k];
+            form.appendChild(inp);
+        });
+        document.body.appendChild(form);
+        form.submit();
+    }
+
+    function extractPageContext() {
+        var path = window.location.pathname || "/";
+        var onResults = Boolean(
+            document.getElementById("floating-ai-widget") ||
+            document.getElementById("ai-concierge-section")
+        );
+        var ctx = { path: path, on_results: onResults };
+        var destInput = document.querySelector("input[name='destination'], input[name='target_state'], #target_state, #destinationInput, #destination");
+        var startInput = document.querySelector("input[name='starting_city'], #starting_city, #startingCityInput");
+        var budgetInput = document.querySelector("input[name='budget'], #budget, #budgetInput");
+        var daysInput = document.querySelector("input[name='days'], #days, #daysInput");
+        var travInput = document.querySelector("input[name='travelers'], #travelers, #travelersInput");
+
+        if (destInput && destInput.value) ctx.destination = destInput.value.trim();
+        if (startInput && startInput.value) ctx.starting_city = startInput.value.trim();
+        if (budgetInput && budgetInput.value) ctx.budget = Number(budgetInput.value) || undefined;
+        if (daysInput && daysInput.value) ctx.days = Number(daysInput.value) || undefined;
+        if (travInput && travInput.value) ctx.travelers = Number(travInput.value) || undefined;
+        return ctx;
+    }
+
+    document.addEventListener("DOMContentLoaded", function () {
+        var triggerBtn = document.getElementById("vt2-trigger-btn");
+        var panel = document.getElementById("vt2-panel");
+        if (!triggerBtn || !panel) return;
+
+        var closeBtn = document.getElementById("vt2-close-btn");
+        var resetBtn = document.getElementById("vt2-reset-btn");
+        var autoSpeakBtn = document.getElementById("vt2-autospeak-btn");
+        var stopSpeechBtn = document.getElementById("vt2-stop-speech-btn");
+        var resumeBtn = document.getElementById("vt2-resume-btn");
+        var planBar = document.getElementById("vt2-plan-bar");
+        var planMeta = document.getElementById("vt2-plan-meta");
+        var messagesBox = document.getElementById("vt2-messages");
+        var statusDot = document.getElementById("vt2-status-dot");
+        var statusText = document.getElementById("vt2-status-text");
+        var voiceStage = document.getElementById("vt2-voice-stage");
+        var waveCanvas = document.getElementById("vt2-waveform");
+        var promptsBox = document.getElementById("vt2-prompts");
+        var form = document.getElementById("vt2-composer");
+        var micBtn = document.getElementById("vt2-mic-btn");
+        var micIcon = document.getElementById("vt2-mic-icon");
+        var textInput = document.getElementById("vt2-text-input");
+        var sendBtn = document.getElementById("vt2-send-btn");
+        var langPills = document.querySelectorAll(".vt2-lang-pill");
+        var modeBtns = document.querySelectorAll("[data-mode]");
+
+        var sessionId = getSessionId();
+        var currentLang = "en-IN";
+        var currentMode = "voice";
+        var autoSpeak = true;
+        var isListening = false;
+        var isBusy = false;
+        var isSpeaking = false;
+        var recognition = null;
+        var wavePhase = 0;
+        var speechBoost = 0;
+        var activeTranscript = "";
+        var sentForCurrentMic = false;
+        var micSessionError = null;
+        var silenceSendTimer = null;
+        var speechQueueToken = 0;
+        var pendingNavTimer = null;
+
+        if (document.getElementById("floating-ai-widget")) {
+            triggerBtn.classList.add("vt2-stacked");
+            panel.classList.add("vt2-stacked");
+        }
+
+        function setStatus(mode, text) {
+            statusDot.className = "vt2-status-dot";
+            if (mode) statusDot.classList.add("is-" + mode);
+            statusText.textContent = text;
+        }
+
+        function renderModeUI() {
+            voiceStage.classList.toggle("is-text-mode", currentMode === "text");
+            modeBtns.forEach(function (b) {
+                b.classList.toggle("is-selected", b.getAttribute("data-mode") === currentMode);
+            });
+            autoSpeak = currentMode === "voice" && autoSpeakBtn.classList.contains("is-active");
+        }
+
+        var activePlanCache = null;
+
+        function renderLanguageUI() {
+            var cfg = LANG_CONFIG[currentLang] || LANG_CONFIG["en-IN"];
+            textInput.placeholder = cfg.placeholder;
+            langPills.forEach(function (pill) {
+                pill.classList.toggle("is-selected", pill.getAttribute("data-lang") === currentLang);
+            });
+            promptsBox.innerHTML = "";
+            var promptList = cfg.prompts;
+            if (currentLang === "en-IN" && activePlanCache && activePlanCache.destination && activePlanCache.destination.toLowerCase() !== "all") {
+                var d = activePlanCache.destination;
+                promptList = [
+                    "Select the best feasible stay in " + d,
+                    "Best dining options in " + d,
+                    "Book a cab in " + d,
+                    "Extend trip by 1 day",
+                    "Reduce budget by ₹5,000"
+                ];
+            }
+            promptList.forEach(function (promptText) {
+                var btn = document.createElement("button");
+                btn.type = "button";
+                btn.className = "vt2-prompt-chip";
+                btn.textContent = promptText;
+                btn.addEventListener("click", function () {
+                    submitTurn(promptText);
+                });
+                promptsBox.appendChild(btn);
+            });
+            if (!isListening && !isBusy && !isSpeaking) {
+                setStatus("", "Ready · " + cfg.label);
+            }
+        }
+
+        function renderActivePlan(plan) {
+            activePlanCache = plan || null;
+            if (!plan || (!plan.destination && !plan.budget)) {
+                planBar.classList.add("d-none");
+                planMeta.innerHTML = "";
+                renderLanguageUI();
+                return;
+            }
+            var parts = [];
+            if (plan.starting_city) {
+                parts.push("<span class='vt2-plan-tag'>" + escapeHtml(plan.starting_city) + " → " + escapeHtml(plan.destination || "Trip") + "</span>");
+            } else if (plan.destination && plan.destination !== "all") {
+                parts.push("<span class='vt2-plan-tag'>" + escapeHtml(plan.destination) + "</span>");
+            }
+            if (plan.days) {
+                parts.push("<span class='vt2-plan-tag'>" + escapeHtml(plan.days) + " Days</span>");
+            }
+            if (plan.travelers) {
+                parts.push("<span class='vt2-plan-tag'>" + escapeHtml(plan.travelers) + " Travelers</span>");
+            }
+            if (plan.budget) {
+                parts.push("<span class='vt2-plan-tag'>₹" + Number(plan.budget).toLocaleString("en-IN") + "</span>");
+            }
+            planMeta.innerHTML = parts.join("");
+            planBar.classList.remove("d-none");
+            renderLanguageUI();
+        }
+
+        function buildCardsElement(cards) {
+            if (!cards || !cards.length) return null;
+            var wrap = document.createElement("div");
+            wrap.className = "vt2-cards-wrap";
+
+            cards.forEach(function (card) {
+                var el = document.createElement("div");
+                el.className = "vt2-card";
+
+                var head = document.createElement("div");
+                head.className = "vt2-card-head";
+                var title = document.createElement("div");
+                title.className = "vt2-card-title";
+                title.textContent = card.title || "";
+                head.appendChild(title);
+                el.appendChild(head);
+
+                if (card.subtitle) {
+                    var sub = document.createElement("div");
+                    sub.className = "vt2-card-sub";
+                    sub.textContent = card.subtitle;
+                    el.appendChild(sub);
+                }
+
+                if (card.type === "itinerary" && card.days) {
+                    card.days.forEach(function (d) {
+                        var row = document.createElement("div");
+                        row.className = "vt2-card-row";
+                        row.innerHTML = "<div><strong>Day " + escapeHtml(d.day_number) + ":</strong> " +
+                            escapeHtml((d.highlights || []).join(" · ")) + "</div>";
+                        el.appendChild(row);
+                    });
+                    if (card.apply_params) {
+                        var applyBtn = document.createElement("button");
+                        applyBtn.type = "button";
+                        applyBtn.className = "vt2-card-btn mt-2";
+                        applyBtn.innerHTML = "<i class='bi bi-arrow-repeat'></i> Update Page to " + escapeHtml(card.apply_params.days) + " Days";
+                        applyBtn.addEventListener("click", function () {
+                            submitPlannerForm(card.apply_params);
+                        });
+                        el.appendChild(applyBtn);
+                    }
+                } else if (card.type === "stays" && card.items) {
+                    card.items.forEach(function (st) {
+                        var row = document.createElement("div");
+                        row.className = "vt2-card-row";
+                        var info = document.createElement("div");
+                        info.innerHTML = "<strong>" + escapeHtml(st.name) + "</strong><div class='text-muted' style='font-size:0.71rem'>₹" +
+                            Number(st.price || 0).toLocaleString("en-IN") + "/night · ★ " + escapeHtml(st.rating) + "</div>";
+                        var link = document.createElement("a");
+                        link.className = "vt2-card-btn";
+                        link.href = st.book_url || "#";
+                        link.textContent = "Select";
+                        row.appendChild(info);
+                        row.appendChild(link);
+                        el.appendChild(row);
+                    });
+                    if (card.more_url) {
+                        var moreLink = document.createElement("a");
+                        moreLink.className = "vt2-card-btn is-outline mt-2";
+                        moreLink.href = card.more_url;
+                        moreLink.textContent = "Browse All Stays";
+                        el.appendChild(moreLink);
+                    }
+                } else if (card.type === "dining" && card.items) {
+                    card.items.forEach(function (dn) {
+                        var row = document.createElement("div");
+                        row.className = "vt2-card-row";
+                        row.innerHTML = "<div><strong>" + escapeHtml(dn.name) + "</strong><div class='text-muted' style='font-size:0.71rem'>" +
+                            escapeHtml(dn.meta || "") + "</div></div>";
+                        el.appendChild(row);
+                    });
+                } else if (card.type === "rides" && card.items) {
+                    card.items.forEach(function (rd) {
+                        var row = document.createElement("div");
+                        row.className = "vt2-card-row" + (rd.is_lowest ? " is-lowest" : "");
+                        var info = document.createElement("div");
+                        var badgeHtml = rd.is_lowest
+                            ? " <span class='vt2-lowest-badge'>" + escapeHtml(rd.badge || "Lowest Feasible") + "</span>"
+                            : "";
+                        info.innerHTML = "<strong>" + escapeHtml(rd.provider) + " " + escapeHtml(rd.vehicle) + "</strong>" + badgeHtml +
+                            "<div class='text-muted' style='font-size:0.71rem'>" +
+                            escapeHtml(rd.price) + " · " + escapeHtml(rd.eta) + "</div>";
+                        var link = document.createElement("a");
+                        link.className = "vt2-card-btn";
+                        link.href = rd.book_url || card.maps_url || "#";
+                        link.target = "_blank";
+                        link.rel = "noopener noreferrer";
+                        link.textContent = rd.is_lowest ? "Book Lowest" : "Book / Open";
+                        row.appendChild(info);
+                        row.appendChild(link);
+                        el.appendChild(row);
+                    });
+                    var actionsWrap = document.createElement("div");
+                    actionsWrap.className = "vt2-card-actions mt-2";
+                    if (card.compare_urls && card.compare_urls.length > 1) {
+                        var openAllBtn = document.createElement("button");
+                        openAllBtn.type = "button";
+                        openAllBtn.className = "vt2-card-btn";
+                        openAllBtn.innerHTML = "<i class='bi bi-box-arrow-up-right'></i> Open All Cabs";
+                        openAllBtn.addEventListener("click", function () {
+                            card.compare_urls.forEach(function (u) {
+                                if (u) window.open(u, "_blank", "noopener,noreferrer");
+                            });
+                        });
+                        actionsWrap.appendChild(openAllBtn);
+                    }
+                    if (card.maps_url) {
+                        var mapLink = document.createElement("a");
+                        mapLink.className = "vt2-card-btn is-outline";
+                        mapLink.href = card.maps_url;
+                        mapLink.target = "_blank";
+                        mapLink.rel = "noopener noreferrer";
+                        mapLink.innerHTML = "<i class='bi bi-map'></i> Route on Maps";
+                        actionsWrap.appendChild(mapLink);
+                    }
+                    if (actionsWrap.childNodes.length) {
+                        el.appendChild(actionsWrap);
+                    }
+                } else if (card.type === "weather") {
+                    var wRow = document.createElement("div");
+                    wRow.className = "vt2-card-row";
+                    wRow.innerHTML = "<div><strong>" + escapeHtml(card.condition) + "</strong> (" + escapeHtml(card.temp) + ")" +
+                        (card.backups && card.backups.length ? "<div class='text-muted' style='font-size:0.71rem'>Indoor backups: " + escapeHtml(card.backups.join(", ")) + "</div>" : "") +
+                        "</div>";
+                    el.appendChild(wRow);
+                } else if (card.type === "analytics" && card.metrics) {
+                    card.metrics.forEach(function (m) {
+                        var mRow = document.createElement("div");
+                        mRow.className = "vt2-card-row";
+                        mRow.innerHTML = "<span>" + escapeHtml(m.label) + "</span><strong>" + escapeHtml(m.value) + "</strong>";
+                        el.appendChild(mRow);
+                    });
+                    if (card.action_url) {
+                        var dLink = document.createElement("a");
+                        dLink.className = "vt2-card-btn is-outline mt-2";
+                        dLink.href = card.action_url;
+                        dLink.textContent = card.action_label || "Open";
+                        el.appendChild(dLink);
+                    }
+                } else if (card.type === "confirmation") {
+                    var cSub = document.createElement("div");
+                    cSub.className = "vt2-card-sub";
+                    cSub.textContent = card.detail || "";
+                    el.appendChild(cSub);
+                    var actRow = document.createElement("div");
+                    actRow.className = "d-flex gap-2 mt-1";
+                    var yesBtn = document.createElement("button");
+                    yesBtn.type = "button";
+                    yesBtn.className = "vt2-card-btn";
+                    yesBtn.textContent = card.confirm_text || "Confirm";
+                    yesBtn.addEventListener("click", function () { submitTurn("Yes, confirm save"); });
+                    var noBtn = document.createElement("button");
+                    noBtn.type = "button";
+                    noBtn.className = "vt2-card-btn is-outline";
+                    noBtn.textContent = card.cancel_text || "Cancel";
+                    noBtn.addEventListener("click", function () { submitTurn("Cancel"); });
+                    actRow.appendChild(yesBtn);
+                    actRow.appendChild(noBtn);
+                    el.appendChild(actRow);
+                } else if (card.type === "links" && card.links) {
+                    card.links.forEach(function (lk) {
+                        var lkEl = document.createElement("a");
+                        lkEl.className = "vt2-card-btn mt-1";
+                        lkEl.href = lk.url;
+                        lkEl.textContent = lk.label;
+                        el.appendChild(lkEl);
+                    });
+                }
+
+                wrap.appendChild(el);
+            });
+            return wrap;
+        }
+
+        var AGENT_LABELS = {
+            "TravelPlanningAgent": "Route & Itinerary Planner",
+            "BudgetGuardianAgent": "Budget Guardian",
+            "DestinationDiscoveryAgent": "Destination Finder",
+            "AccommodationResearchAgent": "Stay Optimizer",
+            "EmergencyReplanningAgent": "Weather & Safety Agent",
+            "GroupCoordinationAgent": "Group Split Coordinator",
+            "AnalyticsCurrencyAgent": "Analytics & FX Agent",
+            "DiningConcierge": "Dining Concierge",
+            "RideConcierge": "Cab & Ride Finder",
+            "Concierge": "Travel Concierge",
+            "TripDiaryVerifier": "Trip Diary Verifier",
+            "NavigationConcierge": "Page Navigator",
+            "TravelMemory": "Travel Memory"
+        };
+
+        function appendMessage(role, text, meta) {
+            var bubble = document.createElement("div");
+            bubble.className = "vt2-msg " + (role === "user" ? "vt2-msg-user" : "vt2-msg-assistant");
+            if (role === "user") {
+                bubble.textContent = text;
+            } else {
+                bubble.innerHTML = formatRichText(text);
+                var cardsEl = buildCardsElement(meta && meta.cards);
+                if (cardsEl) {
+                    bubble.appendChild(cardsEl);
+                }
+
+                var tasksList = (meta && meta.tasks) ? meta.tasks : [];
+                var hasSpeech = Boolean(meta && meta.speech_text);
+                if (hasSpeech || tasksList.length) {
+                    var footer = document.createElement("div");
+                    footer.className = "vt2-msg-footer";
+
+                    var actionsLeft = document.createElement("div");
+                    actionsLeft.className = "vt2-footer-actions";
+
+                    var tracePanel = null;
+                    if (tasksList.length) {
+                        var traceBtn = document.createElement("button");
+                        traceBtn.type = "button";
+                        traceBtn.className = "vt2-trace-toggle";
+                        traceBtn.innerHTML = "<i class='bi bi-diagram-3'></i> How AI solved this (" + tasksList.length + " step" + (tasksList.length > 1 ? "s" : "") + ")";
+
+                        tracePanel = document.createElement("div");
+                        tracePanel.className = "vt2-trace-panel d-none";
+                        tasksList.forEach(function (t) {
+                            var row = document.createElement("div");
+                            row.className = "vt2-trace-step";
+                            var friendlyAgent = AGENT_LABELS[t.agent] || t.agent || "AI Step";
+                            var stepText = t.step || "Completed task";
+                            row.innerHTML = "<span class='vt2-trace-check'><i class='bi bi-check-circle-fill'></i></span>" +
+                                "<div><span class='vt2-trace-agent'>" + escapeHtml(friendlyAgent) + ":</span> " + escapeHtml(stepText) + "</div>";
+                            tracePanel.appendChild(row);
+                        });
+
+                        traceBtn.addEventListener("click", function () {
+                            tracePanel.classList.toggle("d-none");
+                        });
+                        actionsLeft.appendChild(traceBtn);
+                    } else {
+                        var hint = document.createElement("span");
+                        hint.textContent = "TripTics Concierge";
+                        actionsLeft.appendChild(hint);
+                    }
+                    footer.appendChild(actionsLeft);
+
+                    if (hasSpeech) {
+                        var replayBtn = document.createElement("button");
+                        replayBtn.type = "button";
+                        replayBtn.className = "vt2-speak-mini";
+                        replayBtn.innerHTML = "<i class='bi bi-volume-up'></i> Listen";
+                        replayBtn.addEventListener("click", function () {
+                            speakText(meta.speech_text, meta.lang || currentLang);
+                        });
+                        footer.appendChild(replayBtn);
+                    }
+                    bubble.appendChild(footer);
+                    if (tracePanel) {
+                        bubble.appendChild(tracePanel);
+                    }
+                }
+            }
+            messagesBox.appendChild(bubble);
+            messagesBox.scrollTop = messagesBox.scrollHeight;
+        }
+
+        function stopSpeaking() {
+            speechQueueToken += 1;
+            if (window.speechSynthesis) {
+                window.speechSynthesis.cancel();
+            }
+            isSpeaking = false;
+            triggerBtn.classList.remove("is-speaking");
+            stopSpeechBtn.classList.add("d-none");
+            if (!isListening && !isBusy) {
+                setStatus("", "Ready · " + (LANG_CONFIG[currentLang] || LANG_CONFIG["en-IN"]).label);
+            }
+        }
+
+        function pickBestVoice(langCode) {
+            var voices = (window.speechSynthesis && window.speechSynthesis.getVoices()) || [];
+            var exact = voices.filter(function (v) {
+                return v.lang && v.lang.toLowerCase() === langCode.toLowerCase();
+            });
+            var preferred = exact.find(function (v) {
+                return /natural|neural|google|ravi|heera|shruti|mohan|swara/i.test(v.name || "");
+            });
+            if (preferred) return preferred;
+            if (exact.length) return exact[0];
+            var shortPrefix = langCode.split("-")[0].toLowerCase();
+            return voices.find(function (v) {
+                return v.lang && v.lang.toLowerCase().startsWith(shortPrefix);
+            }) || null;
+        }
+
+        function speakText(text, lang) {
+            if (!text || !window.speechSynthesis) return;
+            stopSpeaking();
+            var myToken = speechQueueToken;
+            var targetLang = lang || currentLang;
+            var chosenVoice = pickBestVoice(targetLang);
+
+            // Split into crisp sentences so TTS sounds natural & yields quickly on barge-in
+            var chunks = String(text)
+                .split(/(?<=[.!?।])\s+/)
+                .map(function (c) { return c.trim(); })
+                .filter(Boolean);
+            if (!chunks.length) chunks = [text];
+
+            var idx = 0;
+            function nextChunk() {
+                if (myToken !== speechQueueToken || idx >= chunks.length) {
+                    if (myToken === speechQueueToken) {
+                        isSpeaking = false;
+                        triggerBtn.classList.remove("is-speaking");
+                        stopSpeechBtn.classList.add("d-none");
+                        if (!isListening && !isBusy) {
+                            setStatus("ready", "Ready · " + (LANG_CONFIG[currentLang] || LANG_CONFIG["en-IN"]).label);
+                        }
+                    }
+                    return;
+                }
+                var utter = new SpeechSynthesisUtterance(chunks[idx++]);
+                utter.lang = targetLang;
+                utter.rate = 0.98;
+                utter.pitch = 1.0;
+                if (chosenVoice) utter.voice = chosenVoice;
+
+                utter.onstart = function () {
+                    if (myToken !== speechQueueToken) return;
+                    isSpeaking = true;
+                    triggerBtn.classList.add("is-speaking");
+                    stopSpeechBtn.classList.remove("d-none");
+                    setStatus("speaking", "Speaking response (tap mic to interrupt)...");
+                };
+                utter.onend = function () {
+                    nextChunk();
+                };
+                utter.onerror = function () {
+                    if (myToken === speechQueueToken) stopSpeaking();
+                };
+                window.speechSynthesis.speak(utter);
+            }
+            nextChunk();
+        }
+
+        function drawWaveform() {
+            var ctx = waveCanvas.getContext("2d");
+            var w = waveCanvas.width;
+            var h = waveCanvas.height;
+            ctx.clearRect(0, 0, w, h);
+
+            var barCount = 32;
+            var gap = w / barCount;
+            speechBoost = Math.max(0, speechBoost * 0.92);
+            wavePhase += isListening ? (0.16 + speechBoost * 0.14) : (isBusy || isSpeaking ? 0.12 : 0.035);
+
+            for (var i = 0; i < barCount; i++) {
+                var norm = 0.10;
+                if (isListening) {
+                    var amp = 0.34 + speechBoost * 0.48;
+                    norm = 0.16 + amp * Math.abs(Math.sin(wavePhase + i * 0.46));
+                } else if (isBusy || isSpeaking) {
+                    norm = 0.22 + 0.50 * Math.abs(Math.sin(wavePhase + i * 0.40));
+                } else {
+                    norm = 0.10 + 0.05 * Math.sin(wavePhase + i * 0.35);
+                }
+
+                var barH = Math.max(3, Math.min(h - 6, norm * (h - 6)));
+                var x = i * gap + gap * 0.25;
+                var y = (h - barH) / 2;
+
+                if (isListening) {
+                    ctx.fillStyle = "#15803D";
+                } else if (isBusy) {
+                    ctx.fillStyle = "#131B2E";
+                } else if (isSpeaking) {
+                    ctx.fillStyle = "#C49A52";
+                } else {
+                    ctx.fillStyle = "#D6CFC2";
+                }
+
+                ctx.beginPath();
+                if (ctx.roundRect) {
+                    ctx.roundRect(x, y, Math.max(3, gap * 0.48), barH, 3);
+                } else {
+                    ctx.rect(x, y, Math.max(3, gap * 0.48), barH);
+                }
+                ctx.fill();
+            }
+            window.requestAnimationFrame(drawWaveform);
+        }
+
+        function resetMicUi() {
+            if (silenceSendTimer) {
+                clearTimeout(silenceSendTimer);
+                silenceSendTimer = null;
+            }
+            isListening = false;
+            speechBoost = 0;
+            micBtn.classList.remove("is-listening");
+            triggerBtn.classList.remove("is-listening");
+            micIcon.className = "bi bi-mic-fill";
+        }
+
+        function finishListening(shouldSend) {
+            var textToSend = (textInput.value || activeTranscript || "").trim();
+            var recRef = recognition;
+            recognition = null;
+            resetMicUi();
+
+            if (shouldSend && textToSend && !sentForCurrentMic) {
+                sentForCurrentMic = true;
+                if (recRef) { try { recRef.stop(); } catch (e) {} }
+                submitTurn(textToSend);
+                return;
+            }
+            if (recRef) { try { recRef.stop(); } catch (e) {} }
+            if (!isBusy && !isSpeaking) {
+                setStatus("", shouldSend && !textToSend
+                    ? "Did not catch speech — tap Mic or type below"
+                    : "Ready · " + (LANG_CONFIG[currentLang] || LANG_CONFIG["en-IN"]).label);
+            }
+        }
+
+        function startListening() {
+            if (pendingNavTimer) {
+                clearTimeout(pendingNavTimer);
+                pendingNavTimer = null;
+            }
+            if (isListening) {
+                finishListening(true);
+                return;
+            }
+            // Barge-in: immediately interrupt active concierge speech when user taps mic
+            stopSpeaking();
+
+            if (currentMode === "text") {
+                currentMode = "voice";
+                renderModeUI();
+            }
+
+            var SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+            if (!SpeechRec) {
+                setStatus("", "Voice mic requires Chrome or Edge — type below");
+                textInput.focus();
+                return;
+            }
+
+            activeTranscript = "";
+            sentForCurrentMic = false;
+            micSessionError = null;
+
+            recognition = new SpeechRec();
+            recognition.lang = currentLang;
+            recognition.continuous = true;
+            recognition.interimResults = true;
+            recognition.maxAlternatives = 1;
+
+            isListening = true;
+            micBtn.classList.add("is-listening");
+            triggerBtn.classList.add("is-listening");
+            micIcon.className = "bi bi-stop-fill";
+            setStatus("listening", "Listening (" + (LANG_CONFIG[currentLang] || LANG_CONFIG["en-IN"]).label + ") — speak now");
+
+            recognition.onsoundstart = function () { speechBoost = 0.85; };
+            recognition.onspeechstart = function () { speechBoost = 1.0; };
+
+            recognition.onresult = function (event) {
+                var parts = [];
+                for (var i = 0; i < event.results.length; i++) {
+                    var seg = event.results[i][0] && event.results[i][0].transcript;
+                    if (seg) parts.push(seg.trim());
+                }
+                activeTranscript = parts.join(" ").trim();
+                textInput.value = activeTranscript;
+                speechBoost = 1.0;
+
+                if (silenceSendTimer) clearTimeout(silenceSendTimer);
+                if (activeTranscript) {
+                    setStatus("listening", "Heard: \"" + activeTranscript.slice(0, 32) + (activeTranscript.length > 32 ? "..." : "") + "\" · tap Stop to send");
+                    silenceSendTimer = setTimeout(function () {
+                        if (isListening && activeTranscript) {
+                            finishListening(true);
+                        }
+                    }, 3200);
+                }
+            };
+
+            recognition.onerror = function (event) {
+                var errCode = (event && event.error) ? event.error : "unknown";
+                if (errCode === "aborted" && sentForCurrentMic) return;
+                micSessionError = errCode;
+                var recRef = recognition;
+                recognition = null;
+                resetMicUi();
+                if (recRef) { try { recRef.abort(); } catch (e) {} }
+
+                var msgMap = {
+                    "not-allowed": "Mic permission blocked — allow microphone in browser address bar",
+                    "service-not-allowed": "Speech service blocked — allow mic or switch to Text mode",
+                    "audio-capture": "No working mic detected — check Windows sound input",
+                    "network": "Browser speech service unreachable — type your request below",
+                    "no-speech": "No speech heard — tap Mic and speak clearly"
+                };
+                setStatus("", msgMap[errCode] || ("Voice error (" + errCode + ") — please type below"));
+            };
+
+            recognition.onend = function () {
+                if (sentForCurrentMic || micSessionError) {
+                    recognition = null;
+                    resetMicUi();
+                    return;
+                }
+                finishListening(true);
+            };
+
+            try {
+                recognition.start();
+            } catch (e) {
+                recognition = null;
+                resetMicUi();
+                setStatus("", "Could not start microphone — please type below");
+            }
+        }
+
+        function handleClientAction(action) {
+            if (!action || !action.type) return;
+            var delay = Math.max(400, Number(action.delay_ms || 1200));
+            if (action.type === "navigate_planner" && action.params) {
+                pendingNavTimer = setTimeout(function () {
+                    submitPlannerForm(action.params);
+                }, delay);
+            } else if (action.type === "navigate_url" && action.url) {
+                try { window.sessionStorage.setItem("vt2_panel_open", "1"); } catch (e) {}
+                pendingNavTimer = setTimeout(function () {
+                    window.location.href = action.url;
+                }, delay);
+            } else if (action.type === "open_ride") {
+                var urls = (action.urls && action.urls.length) ? action.urls : (action.best_url ? [action.best_url] : []);
+                if (!urls.length) return;
+                pendingNavTimer = setTimeout(function () {
+                    var opened = 0;
+                    urls.forEach(function (u) {
+                        if (!u) return;
+                        try {
+                            var w = window.open(u, "_blank", "noopener,noreferrer");
+                            if (w) opened += 1;
+                        } catch (e) {}
+                    });
+                    if (!opened) {
+                        setStatus("", "Popup blocked — tap 'Open All Cabs' or 'Book Lowest' above");
+                    } else {
+                        setStatus("", "Opened lowest cab & ride comparison in new tab");
+                    }
+                }, delay);
+            }
+        }
+
+        function submitTurn(messageText) {
+            var clean = (messageText || "").trim();
+            if (!clean || isBusy) return;
+
+            stopSpeaking();
+            textInput.value = "";
+            appendMessage("user", clean);
+
+            isBusy = true;
+            sendBtn.disabled = true;
+            setStatus("thinking", "Consulting TripTics concierge...");
+
+            fetch("/api/voice-agent/turn", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    message: clean,
+                    language: currentLang,
+                    session_id: sessionId,
+                    page_context: extractPageContext()
+                })
+            })
+            .then(function (res) { return res.json(); })
+            .then(function (data) {
+                isBusy = false;
+                sendBtn.disabled = false;
+
+                if (!data || !data.success) {
+                    appendMessage("assistant", (data && data.error) || "I could not process that request. Please try again.", {});
+                    setStatus("", "Ready");
+                    return;
+                }
+
+                if (data.language && LANG_CONFIG[data.language] && data.language !== currentLang) {
+                    currentLang = data.language;
+                }
+
+                renderActivePlan(data.active_plan || null);
+                renderLanguageUI();
+                if (data.saved_plans && data.saved_plans.length) {
+                    resumeBtn.classList.remove("d-none");
+                }
+
+                appendMessage("assistant", data.reply, {
+                    cards: data.cards || [],
+                    tasks: data.tasks || [],
+                    speech_text: data.speech_text || "",
+                    lang: data.language || currentLang
+                });
+
+                if (autoSpeak && currentMode === "voice" && data.speech_text) {
+                    speakText(data.speech_text, data.language || currentLang);
+                } else {
+                    setStatus("", "Ready · " + (LANG_CONFIG[currentLang] || LANG_CONFIG["en-IN"]).label);
+                }
+
+                if (data.client_action) {
+                    handleClientAction(data.client_action);
+                }
+            })
+            .catch(function () {
+                isBusy = false;
+                sendBtn.disabled = false;
+                appendMessage("assistant", "I encountered a connection issue reaching TripTics. Please try again.", {});
+                setStatus("", "Ready");
+            });
+        }
+
+        function hydrateMemory() {
+            fetch("/api/voice-agent/memory?session_id=" + encodeURIComponent(sessionId))
+                .then(function (res) { return res.json(); })
+                .then(function (mem) {
+                    if (!mem || !mem.success) return;
+                    if (mem.preferences && mem.preferences.preferred_language && LANG_CONFIG[mem.preferences.preferred_language]) {
+                        currentLang = mem.preferences.preferred_language;
+                    }
+                    renderLanguageUI();
+                    renderActivePlan(mem.active_plan || null);
+
+                    if (mem.saved_plans && mem.saved_plans.length) {
+                        resumeBtn.classList.remove("d-none");
+                    }
+
+                    messagesBox.innerHTML = "";
+                    if (mem.history && mem.history.length) {
+                        mem.history.forEach(function (item) {
+                            appendMessage(item.role, item.text, {
+                                cards: item.cards || [],
+                                tasks: item.tasks || [],
+                                speech_text: (item.text || "").replace(/\*\*/g, ""),
+                                lang: item.lang || currentLang
+                            });
+                        });
+                    } else {
+                        appendMessage("assistant", (LANG_CONFIG[currentLang] || LANG_CONFIG["en-IN"]).welcome, {});
+                    }
+                })
+                .catch(function () {
+                    renderLanguageUI();
+                    appendMessage("assistant", LANG_CONFIG["en-IN"].welcome, {});
+                });
+        }
+
+        function togglePanel(open) {
+            var next = typeof open === "boolean" ? open : !panel.classList.contains("is-open");
+            panel.classList.toggle("is-open", next);
+            triggerBtn.setAttribute("aria-expanded", String(next));
+            panel.setAttribute("aria-hidden", String(!next));
+            try { window.sessionStorage.setItem("vt2_panel_open", next ? "1" : "0"); } catch (e) {}
+        }
+
+        triggerBtn.addEventListener("click", function () { togglePanel(); });
+        closeBtn.addEventListener("click", function () { togglePanel(false); });
+        stopSpeechBtn.addEventListener("click", stopSpeaking);
+
+        autoSpeakBtn.addEventListener("click", function () {
+            var next = !autoSpeakBtn.classList.contains("is-active");
+            autoSpeakBtn.classList.toggle("is-active", next);
+            autoSpeakBtn.innerHTML = next ? "<i class='bi bi-volume-up-fill'></i>" : "<i class='bi bi-volume-mute-fill'></i>";
+            autoSpeak = next && currentMode === "voice";
+            if (!autoSpeak) stopSpeaking();
+        });
+
+        modeBtns.forEach(function (btn) {
+            btn.addEventListener("click", function () {
+                currentMode = btn.getAttribute("data-mode") || "voice";
+                if (currentMode === "text") {
+                    if (isListening) finishListening(false);
+                    stopSpeaking();
+                    textInput.focus();
+                }
+                renderModeUI();
+            });
+        });
+
+        langPills.forEach(function (pill) {
+            pill.addEventListener("click", function () {
+                if (isListening) finishListening(false);
+                currentLang = pill.getAttribute("data-lang") || "en-IN";
+                renderLanguageUI();
+            });
+        });
+
+        resumeBtn.addEventListener("click", function () {
+            fetch("/api/voice-agent/continue", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ session_id: sessionId })
+            })
+            .then(function (r) { return r.json(); })
+            .then(function (d) {
+                if (d && d.success && d.active_plan) {
+                    renderActivePlan(d.active_plan);
+                    var p = d.active_plan;
+                    var summary = "Resumed your **" + (p.destination || "Trip") +
+                        "** plan (" + (p.days || 3) + " days, " + (p.travelers || 2) + " travelers, ₹" + Number(p.budget || 0).toLocaleString("en-IN") + "). How would you like to refine it?";
+                    appendMessage("assistant", summary, { speech_text: summary.replace(/\*\*/g, "") });
+                }
+            });
+        });
+
+        resetBtn.addEventListener("click", function () {
+            if (isListening) finishListening(false);
+            stopSpeaking();
+            fetch("/api/voice-agent/reset", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ session_id: sessionId, keep_preferences: true })
+            })
+            .then(function () {
+                renderActivePlan(null);
+                messagesBox.innerHTML = "";
+                appendMessage("assistant", (LANG_CONFIG[currentLang] || LANG_CONFIG["en-IN"]).welcome, {});
+            });
+        });
+
+        micBtn.addEventListener("click", startListening);
+        textInput.addEventListener("input", function () {
+            if (isSpeaking) stopSpeaking();
+        });
+        form.addEventListener("submit", function (e) {
+            e.preventDefault();
+            if (isListening) {
+                finishListening(true);
+                return;
+            }
+            var val = (textInput.value || "").trim();
+            if (!val) {
+                setStatus("", "Type or speak a travel request first");
+                textInput.focus();
+                return;
+            }
+            submitTurn(val);
+        });
+
+        // Re-open automatically across voice-initiated page navigation
+        try {
+            if (window.sessionStorage.getItem("vt2_panel_open") === "1") {
+                togglePanel(true);
+            }
+        } catch (e) {}
+
+        renderModeUI();
+        renderLanguageUI();
+        hydrateMemory();
+        window.requestAnimationFrame(drawWaveform);
+    });
+})();

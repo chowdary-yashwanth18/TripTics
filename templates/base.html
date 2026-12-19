@@ -83,5 +83,10 @@
     <script src="{{ url_for('static', filename='js/qrcode.min.js') }}"></script>
     <!-- HTML5 QR Code Scanner Library for Live Camera & Merchant QR Scanning -->
     <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
+
+    <!-- TripTics 2.0 Autonomous AI Voice Companion (Additive Overlay) -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/voice_agent.css', v='3.8') }}">
+    {% include 'components/voice_companion.html' %}
+    <script src="{{ url_for('static', filename='js/voice_agent.js', v='3.8') }}"></script>
 </body>
 </html>

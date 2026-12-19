@@ -550,6 +550,7 @@ REAL_HOTELS = {
             "name": "The Leela Palace Bengaluru",
             "address": "Old Airport Road, Bengaluru, Karnataka",
             "rating": 4.9,
+            "price": 18500,
             "outer_img": "https://images.unsplash.com/photo-1564501049412-61c2a3083791?auto=format&fit=crop&w=1400&q=85",
             "inner_img": "https://images.unsplash.com/photo-1618773928121-c32242e63f39?auto=format&fit=crop&w=1400&q=85"
         },
@@ -557,6 +558,7 @@ REAL_HOTELS = {
             "name": "The Oberoi Bengaluru",
             "address": "MG Road, Bengaluru, Karnataka",
             "rating": 4.8,
+            "price": 15500,
             "outer_img": "https://images.unsplash.com/photo-1571003123894-1f0594d2b5d9?auto=format&fit=crop&w=1400&q=85",
             "inner_img": "https://images.unsplash.com/photo-1590490360182-c33d57733427?auto=format&fit=crop&w=1400&q=85"
         },
@@ -564,6 +566,31 @@ REAL_HOTELS = {
             "name": "Radisson Blu Atria",
             "address": "Palace Road, Bengaluru, Karnataka",
             "rating": 4.5,
+            "price": 6400,
+            "outer_img": "https://images.unsplash.com/photo-1568495248636-6432b97bd949?auto=format&fit=crop&w=1400&q=85",
+            "inner_img": "https://images.unsplash.com/photo-1631049307264-da0ec9d70304?auto=format&fit=crop&w=1400&q=85"
+        },
+        {
+            "name": "ibis Bengaluru City Centre",
+            "address": "Rajaram Mohan Roy Road, Sampangi Rama Nagar, Bengaluru",
+            "rating": 4.3,
+            "price": 3400,
+            "outer_img": "https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=1400&q=85",
+            "inner_img": "https://images.unsplash.com/photo-1611892440504-42a792e24d32?auto=format&fit=crop&w=1400&q=85"
+        },
+        {
+            "name": "Ginger Bengaluru Outer Ring Road",
+            "address": "Bellandur, Bengaluru, Karnataka",
+            "rating": 4.2,
+            "price": 2650,
+            "outer_img": "https://images.unsplash.com/photo-1549294413-26f195200c16?auto=format&fit=crop&w=1400&q=85",
+            "inner_img": "https://images.unsplash.com/photo-1590490360182-c33d57733427?auto=format&fit=crop&w=1400&q=85"
+        },
+        {
+            "name": "Treebo Trend Sanctum Suites Indiranagar",
+            "address": "100 Feet Road, Indiranagar, Bengaluru",
+            "rating": 4.1,
+            "price": 2150,
             "outer_img": "https://images.unsplash.com/photo-1568495248636-6432b97bd949?auto=format&fit=crop&w=1400&q=85",
             "inner_img": "https://images.unsplash.com/photo-1631049307264-da0ec9d70304?auto=format&fit=crop&w=1400&q=85"
         }

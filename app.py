@@ -12,6 +12,16 @@ from utils.currency import get_currency_info
 
 app = Flask(__name__)
 app.secret_key = 'triptics_secret_key_123'
+app.config['TEMPLATES_AUTO_RELOAD'] = True
+
+
+@app.after_request
+def add_no_cache_headers(response):
+    if response.mimetype == 'text/html':
+        response.headers['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
+        response.headers['Pragma'] = 'no-cache'
+        response.headers['Expires'] = '0'
+    return response
 
 # Register generate_hotels for use inside Jinja templates
 app.jinja_env.globals.update(generate_hotels=generate_hotels)
@@ -392,6 +402,79 @@ def api_chatbot():
         history=history
     )
     return response
+
+
+# ==============================================================================
+# TRIP TICS 2.0 - AUTONOMOUS AI VOICE TRAVEL COMPANION ROUTES
+# ==============================================================================
+
+@app.route('/api/voice-agent/turn', methods=['POST'])
+def voice_agent_turn():
+    data = request.get_json(silent=True) or {}
+    user_message = (data.get('message') or data.get('user_message') or '').strip()
+    language = data.get('language') or 'en-IN'
+    session_id = data.get('session_id') or 'default'
+    page_context = data.get('page_context') if isinstance(data.get('page_context'), dict) else {}
+
+    if not user_message:
+        return {
+            'success': False,
+            'error': 'Please speak or type a travel request.',
+            'reply': 'Please speak or type a travel request!'
+        }, 400
+
+    from utils.agents.orchestrator import orchestrate_voice_turn
+    return orchestrate_voice_turn(
+        user_message=user_message,
+        language=language,
+        session_id=session_id,
+        page_context=page_context
+    )
+
+
+@app.route('/api/voice-agent/memory', methods=['GET'])
+def voice_agent_memory():
+    session_id = (request.args.get('session_id') or 'default').strip() or 'default'
+    from utils.travel_memory import load_memory
+    mem = load_memory(session_id=session_id)
+    return {
+        'success': True,
+        'session_id': session_id,
+        **mem
+    }
+
+
+@app.route('/api/voice-agent/continue', methods=['POST'])
+def voice_agent_continue():
+    data = request.get_json(silent=True) or {}
+    session_id = data.get('session_id') or 'default'
+    plan_id = data.get('plan_id') or None
+    from utils.travel_memory import resume_saved_plan, list_saved_plans
+    restored = resume_saved_plan(plan_id=plan_id, session_id=session_id)
+    if not restored:
+        return {
+            'success': False,
+            'error': 'No unfinished trip plan found to resume.'
+        }, 404
+    return {
+        'success': True,
+        'active_plan': restored,
+        'saved_plans': list_saved_plans(session_id=session_id)
+    }
+
+
+@app.route('/api/voice-agent/reset', methods=['POST'])
+def voice_agent_reset():
+    data = request.get_json(silent=True) or {}
+    session_id = data.get('session_id') or 'default'
+    keep_preferences = data.get('keep_preferences', True)
+    from utils.travel_memory import reset_session
+    fresh = reset_session(session_id=session_id, keep_preferences=bool(keep_preferences))
+    return {
+        'success': True,
+        'session_id': session_id,
+        **fresh
+    }
 
 
 # ==============================================================================

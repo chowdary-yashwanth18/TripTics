@@ -1,0 +1,141 @@
+<!-- TripTics Private Voice Travel Concierge -->
+<div class="vt2-root" id="vt2-voice-widget">
+    <button
+        type="button"
+        id="vt2-trigger-btn"
+        class="vt2-trigger-btn"
+        aria-label="Open TripTics Voice Concierge"
+        aria-expanded="false"
+    >
+        <span class="vt2-trigger-orb">
+            <i class="bi bi-mic-fill"></i>
+        </span>
+        <span>Voice Concierge</span>
+    </button>
+
+    <section
+        id="vt2-panel"
+        class="vt2-panel"
+        role="dialog"
+        aria-label="TripTics Voice Travel Concierge"
+        aria-hidden="true"
+    >
+        <!-- Editorial Concierge Header -->
+        <header class="vt2-header">
+            <div class="vt2-brand-wrap">
+                <div class="vt2-brand-mark">
+                    <i class="bi bi-compass"></i>
+                </div>
+                <div style="min-width: 0;">
+                    <h2 class="vt2-brand-title">TripTics Concierge</h2>
+                    <div class="vt2-state-line">
+                        <span id="vt2-status-dot" class="vt2-status-dot"></span>
+                        <span id="vt2-status-text">Ready to plan</span>
+                    </div>
+                </div>
+            </div>
+            <div class="vt2-header-actions">
+                <button
+                    type="button"
+                    id="vt2-autospeak-btn"
+                    class="vt2-icon-btn is-active"
+                    title="Toggle voice replies"
+                >
+                    <i class="bi bi-volume-up-fill"></i>
+                </button>
+                <button
+                    type="button"
+                    id="vt2-reset-btn"
+                    class="vt2-icon-btn"
+                    title="New planning session"
+                >
+                    <i class="bi bi-arrow-counterclockwise"></i>
+                </button>
+                <button
+                    type="button"
+                    id="vt2-close-btn"
+                    class="vt2-icon-btn"
+                    title="Minimize concierge"
+                >
+                    <i class="bi bi-x-lg"></i>
+                </button>
+            </div>
+        </header>
+
+        <!-- Mode Switcher (Voice / Text) + Language + Saved Trip -->
+        <div class="vt2-toolbar">
+            <div class="d-flex align-items-center gap-2 flex-wrap">
+                <div class="vt2-seg-group" role="group" aria-label="Interaction Mode">
+                    <button type="button" class="vt2-seg-btn is-selected" data-mode="voice">Voice</button>
+                    <button type="button" class="vt2-seg-btn" data-mode="text">Text</button>
+                </div>
+                <div class="vt2-seg-group" role="group" aria-label="Voice and Reply Language" title="Select language — AI listens and replies in this language">
+                    <span class="vt2-lang-icon"><i class="bi bi-translate"></i></span>
+                    <button type="button" class="vt2-seg-btn vt2-lang-pill is-selected" data-lang="en-IN">EN</button>
+                    <button type="button" class="vt2-seg-btn vt2-lang-pill" data-lang="te-IN">తెలుగు</button>
+                    <button type="button" class="vt2-seg-btn vt2-lang-pill" data-lang="hi-IN">हिन्दी</button>
+                </div>
+            </div>
+            <button
+                type="button"
+                id="vt2-resume-btn"
+                class="vt2-resume-btn d-none"
+                title="Continue your saved trip"
+            >
+                <i class="bi bi-clock-history"></i>
+                <span>Resume</span>
+            </button>
+        </div>
+
+        <!-- Active Trip Summary -->
+        <div id="vt2-plan-bar" class="vt2-plan-bar d-none">
+            <div class="vt2-plan-meta" id="vt2-plan-meta"></div>
+        </div>
+
+        <!-- Conversation & Interactive Cards -->
+        <div id="vt2-messages" class="vt2-messages" aria-live="polite"></div>
+
+        <!-- Waveform + Quick Guidance Prompts -->
+        <div id="vt2-voice-stage" class="vt2-voice-stage">
+            <div class="vt2-wave-wrap">
+                <canvas id="vt2-waveform" class="vt2-waveform-canvas" width="320" height="32"></canvas>
+                <button
+                    type="button"
+                    id="vt2-stop-speech-btn"
+                    class="vt2-speak-mini d-none"
+                    title="Interrupt concierge speech"
+                >
+                    <i class="bi bi-stop-circle-fill"></i> Interrupt
+                </button>
+            </div>
+            <div class="vt2-prompts" id="vt2-prompts"></div>
+        </div>
+
+        <!-- Mic & Message Composer -->
+        <form id="vt2-composer" class="vt2-composer" autocomplete="off">
+            <button
+                type="button"
+                id="vt2-mic-btn"
+                class="vt2-mic-btn"
+                title="Tap to speak (or tap while speaking to interrupt)"
+                aria-label="Speak or stop recording"
+            >
+                <i class="bi bi-mic-fill" id="vt2-mic-icon"></i>
+            </button>
+            <input
+                type="text"
+                id="vt2-text-input"
+                class="vt2-input"
+                placeholder="Tap mic or ask: Plan a 3-day trip from Hyderabad to Goa..."
+            />
+            <button
+                type="submit"
+                id="vt2-send-btn"
+                class="vt2-send-btn"
+                aria-label="Send request"
+            >
+                <i class="bi bi-arrow-up"></i>
+            </button>
+        </form>
+    </section>
+</div>

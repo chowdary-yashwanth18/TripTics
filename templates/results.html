@@ -664,31 +664,6 @@
             </div>
             {% endif %}
 
-            {# ── Score bar ── #}
-            <div class="my-3">
-                <div class="d-flex justify-content-between align-items-center mb-1">
-                    <small class="text-muted fw-semibold">Match Score</small>
-                    <small class="fw-bold
-                        {% if rec.Score >= 75 %}text-success
-                        {% elif rec.Score >= 50 %}text-warning
-                        {% else %}text-danger{% endif %}">
-                        {{ rec.Score }}/100
-                    </small>
-                </div>
-                <div class="progress" style="height: 6px; border-radius: 4px;">
-                    <div class="progress-bar
-                        {% if rec.Score >= 75 %}bg-success
-                        {% elif rec.Score >= 50 %}bg-warning
-                        {% else %}bg-danger{% endif %}"
-                        role="progressbar"
-                        style="width: {{ rec.Score }}%"
-                        aria-valuenow="{{ rec.Score }}" aria-valuemin="0" aria-valuemax="100">
-                    </div>
-                </div>
-            </div>
-
-            <p class="text-muted small">{{ rec.Reason }}</p>
-
             <h5 class="{% if rec.Total_Cost > budget %}text-danger{% else %}text-success{% endif %} mt-3 fw-bold">Total Cost: {{ display_price(rec.Total_Cost, currency_info) }} <span class="text-muted fs-6 fw-normal">(for {{ travelers }} traveler{{ 's' if travelers > 1 else '' }})</span></h5>
             {% if rec.Budget_Report %}
             <div class="mb-3 p-2 rounded-3 bg-light border" style="font-size: 0.75rem;">

@@ -1803,6 +1803,17 @@ Please provide an actionable, highly helpful, and well-structured response addre
             'suggestions': suggestions
         }
 
+    # Override days if user explicitly asks for N days (digit or word) in this chat turn
+    _chat_word_days = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7}
+    _m_days_d = re.search(r'\b(\d{1,2})\s*[-\u2013 ]?days?\b', query_lower)
+    if _m_days_d:
+        days = max(1, min(14, int(_m_days_d.group(1))))
+    else:
+        for _dw, _dv in _chat_word_days.items():
+            if re.search(rf'\b{_dw}\s*[-\u2013 ]?days?\b', query_lower):
+                days = _dv
+                break
+
     # ── Expert Local Knowledge Engine ─────────────────────────────────────────
     reply_parts = []
     guide = get_destination_master_guide(dest_clean, days=days)
@@ -1873,7 +1884,7 @@ Please provide an actionable, highly helpful, and well-structured response addre
     # Explicit multi-day plan button or prompt
     is_button_cover_all = bool(re.search(r'plan an efficient \d+[\-– ]?day itinerary for .* covering all (famous )?temples', query_lower)) or 'cover all places' in query_lower
     is_explicit_multiday_plan = is_button_cover_all or (
-        bool(re.search(r'\b(plan (an efficient )?\d+[\-– ]?day|\d+[\-– ]?day (master )?plan|\d+[\-– ]?day itinerary)\b', query_lower))
+        bool(re.search(r'\b(plan\s+(?:an\s+efficient\s+|a\s+|for\s+)?(?:\d+|one|two|three|four|five|six|seven)[\-– ]?days?|(?:\d+|one|two|three|four|five|six|seven)[\-– ]?day\s+(?:master\s+)?(?:plan|itinerary|trip))\b', query_lower))
         and not (is_waterfalls or is_trekking or is_devotional or is_nature_lover or is_family_friends or is_atm or is_malls or is_dining or is_party or is_culture)
     )
 

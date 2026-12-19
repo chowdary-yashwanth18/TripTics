@@ -8,6 +8,7 @@ with realistic fares computed from actual pickup and drop-off tourist locations 
 
 import hashlib
 import random
+import re
 import urllib.parse
 from utils.currency import get_currency_info
 
@@ -705,59 +706,65 @@ COUNTRY_RIDE_SERVICES = {
 }
 
 
+def _has_ride_kw(loc, keywords):
+    return any(re.search(rf"\b{re.escape(k)}\b", loc) for k in keywords)
+
+
 # ── 2. Helper to Match Location to Country Profile ───────────────────────────
 def detect_ride_country_key(location_str):
     if not location_str:
         return 'india'
-        
+
     loc = location_str.strip().lower()
 
-    # Vietnam check
-    vietnam_keywords = ['vietnam', 'hanoi', 'ha long', 'da nang', 'ho chi minh', 'phu quoc', 'hoi an', 'nha trang', 'saigon']
-    if any(k in loc for k in vietnam_keywords):
-        return 'vietnam'
-
-    # Japan check
-    japan_keywords = ['japan', 'tokyo', 'kyoto', 'osaka', 'sapporo', 'hiroshima', 'nara', 'yokohama', 'fukuoka', 'kobe', 'shinjuku']
-    if any(k in loc for k in japan_keywords):
-        return 'japan'
-
-    # Thailand check
-    thai_keywords = ['thailand', 'bangkok', 'phuket', 'chiang mai', 'pattaya', 'krabi', 'koh samui']
-    if any(k in loc for k in thai_keywords):
-        return 'thailand'
-
-    # Indonesia check
-    indo_keywords = ['indonesia', 'bali', 'ubud', 'jakarta', 'lombok', 'surabaya', 'kuta', 'seminyak']
-    if any(k in loc for k in indo_keywords):
-        return 'indonesia'
-
-    # USA & Canada check
-    us_keywords = ['usa', 'united states', 'america', 'new york', 'los angeles', 'las vegas', 'chicago', 'san francisco', 'miami', 'hawaii', 'canada', 'toronto', 'vancouver']
-    if any(k in loc for k in us_keywords):
-        return 'usa_canada'
-
-    # Europe & UK check
-    eu_keywords = ['europe', 'uk', 'united kingdom', 'london', 'england', 'scotland', 'france', 'paris', 'nice', 'italy', 'rome', 'venice', 'germany', 'berlin', 'spain', 'barcelona', 'switzerland', 'swiss', 'zurich', 'greece', 'santorini', 'athens']
-    if any(k in loc for k in eu_keywords):
-        return 'europe_uk'
-
-    # UAE & Middle East check
-    me_keywords = ['uae', 'united arab emirates', 'dubai', 'abu dhabi', 'sharjah', 'saudi', 'riyadh', 'doha', 'qatar', 'egypt', 'cairo']
-    if any(k in loc for k in me_keywords):
-        return 'middle_east'
-
-    # Check for Indian locations
+    # Check explicit Indian locations first so Indian towns/landmarks never misroute
     india_keywords = [
         'india', 'andhra', 'telangana', 'tamil', 'karnataka', 'kerala', 'maharashtra', 'goa', 'rajasthan', 'delhi',
         'araku', 'visakhapatnam', 'vizag', 'hyderabad', 'mumbai', 'bangalore', 'bengaluru', 'chennai', 'jaipur',
         'varanasi', 'kolkata', 'pune', 'srikakulam', 'kakinada', 'tirupati', 'vijayawada', 'munnar', 'wayanad',
-        'coorg', 'mysore', 'gokarna', 'manali', 'shimla', 'rishikesh', 'agra', 'amritsar', 'shirdi', 'lonavala'
+        'coorg', 'mysore', 'mysuru', 'gokarna', 'manali', 'shimla', 'rishikesh', 'agra', 'amritsar', 'shirdi',
+        'lonavala', 'udaipur', 'jodhpur', 'kochi', 'ooty', 'kodaikanal', 'rajahmundry', 'amalapuram', 'lambasingi',
+        'iskcon', 'annavaram', 'palace', 'fort', 'temple',
     ]
-    if any(k in loc for k in india_keywords):
+    if _has_ride_kw(loc, india_keywords):
         return 'india'
 
-    return 'india' if 'india' in loc else 'usa_canada'
+    # Vietnam check
+    vietnam_keywords = ['vietnam', 'hanoi', 'ha long', 'da nang', 'ho chi minh', 'phu quoc', 'hoi an', 'nha trang', 'saigon']
+    if _has_ride_kw(loc, vietnam_keywords):
+        return 'vietnam'
+
+    # Japan check
+    japan_keywords = ['japan', 'tokyo', 'kyoto', 'osaka', 'sapporo', 'hiroshima', 'nara', 'yokohama', 'fukuoka', 'kobe', 'shinjuku']
+    if _has_ride_kw(loc, japan_keywords):
+        return 'japan'
+
+    # Thailand check
+    thai_keywords = ['thailand', 'bangkok', 'phuket', 'chiang mai', 'pattaya', 'krabi', 'koh samui']
+    if _has_ride_kw(loc, thai_keywords):
+        return 'thailand'
+
+    # Indonesia check
+    indo_keywords = ['indonesia', 'bali', 'ubud', 'jakarta', 'lombok', 'surabaya', 'kuta', 'seminyak']
+    if _has_ride_kw(loc, indo_keywords):
+        return 'indonesia'
+
+    # USA & Canada check
+    us_keywords = ['usa', 'united states', 'america', 'new york', 'los angeles', 'las vegas', 'chicago', 'san francisco', 'miami', 'hawaii', 'canada', 'toronto', 'vancouver']
+    if _has_ride_kw(loc, us_keywords):
+        return 'usa_canada'
+
+    # Europe & UK check
+    eu_keywords = ['europe', 'uk', 'united kingdom', 'london', 'england', 'scotland', 'france', 'paris', 'nice', 'italy', 'rome', 'venice', 'germany', 'berlin', 'spain', 'barcelona', 'switzerland', 'swiss', 'zurich', 'greece', 'santorini', 'athens']
+    if _has_ride_kw(loc, eu_keywords):
+        return 'europe_uk'
+
+    # UAE & Middle East check
+    me_keywords = ['uae', 'united arab emirates', 'dubai', 'abu dhabi', 'sharjah', 'saudi', 'riyadh', 'doha', 'qatar', 'egypt', 'cairo']
+    if _has_ride_kw(loc, me_keywords):
+        return 'middle_east'
+
+    return 'india'
 
 
 # ── 3. Dynamic Ride Generation Based on Pickup, Dropoff & Distance ────────────
@@ -828,7 +835,10 @@ def generate_ride_options(location, pickup="Current Location / Hotel", dropoff=N
         # Dynamic App Deep Link / Official Booking Redirection
         prov = s.get('provider', '').lower()
         if 'uber' in prov:
-            ride_book_url = f"https://m.uber.com/ul/?action=setPickup&client_id=triptics&pickup=my_location&dropoff[formatted_address]={encoded_dropoff}"
+            if clean_pickup.lower().startswith("current location"):
+                ride_book_url = f"https://m.uber.com/ul/?action=setPickup&client_id=triptics&pickup=my_location&dropoff[formatted_address]={encoded_dropoff}"
+            else:
+                ride_book_url = f"https://m.uber.com/ul/?action=setPickup&client_id=triptics&pickup[formatted_address]={encoded_pickup}&dropoff[formatted_address]={encoded_dropoff}"
         elif 'rapido' in prov:
             ride_book_url = "https://rapido.bike/"
         elif 'ola' in prov:

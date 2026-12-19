@@ -1,0 +1,1563 @@
+# ============================================================
+# utils/agents/orchestrator.py  -  Concierge Agent Orchestrator
+# ============================================================
+"""
+Zero-API-key Conversational Travel Concierge & Agentic Orchestrator for TripTics.
+- Understands natural, conversational, multi-slot requests in English, Telugu, and Hindi
+- Maintains full session context & asks only for genuinely missing essential details
+- Executes genuine TripTics backends (planner, budget, stays, dining, rides, weather,
+  currency, analytics, and Trip Diary) and verifies post-conditions
+- Supports hands-free navigation (`client_action`) for non-technical users
+- Enforces confirmation gates for persistent Trip Diary writes & anti-fabrication rules
+"""
+
+import math
+import re
+from urllib.parse import quote_plus
+
+from utils.agents.accommodation_agent import AccommodationResearchAgent
+from utils.agents.analytics_currency_agent import AnalyticsCurrencyAgent
+from utils.agents.base import canonical_place_name, normalize_lang, strip_markdown_for_speech
+from utils.agents.budget_guardian import BudgetGuardianAgent
+from utils.agents.discovery_agent import DestinationDiscoveryAgent
+from utils.agents.emergency_agent import EmergencyReplanningAgent
+from utils.agents.group_agent import GroupCoordinationAgent
+from utils.agents.planner_agent import TravelPlanningAgent
+from utils.agents.trip_mutator import (
+    add_activities_to_itinerary,
+    reorganize_itinerary_for_weather,
+    replace_expensive_hotel,
+    save_plan_to_diary_verified,
+)
+from utils.bus_service import get_verified_bus_options
+from utils.data_loader import load_destinations
+from utils.destination_guide import get_destination_master_guide
+from utils.geography import get_distance
+from utils.hotel_generator import generate_hotels, normalize_location
+from utils.places_api import get_tourist_attractions
+from utils.rides import generate_ride_options
+from utils.state_info import STATE_INFO
+from utils.train_service import get_train_options
+from utils.travel_memory import (
+    append_turn,
+    list_saved_plans,
+    load_memory,
+    reset_session,
+    resume_saved_plan,
+    save_active_plan,
+    set_session_fields,
+    update_preferences,
+)
+
+_WORD_NUMS = {
+    "one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7,
+    "eight": 8, "nine": 9, "ten": 10, "eleven": 11, "twelve": 12, "thirteen": 13,
+    "fourteen": 14, "fifteen": 15, "sixteen": 16, "eighteen": 18, "twenty": 20,
+    "ek": 1, "do": 2, "teen": 3, "char": 4, "paanch": 5, "panch": 5,
+    "एक": 1, "दो": 2, "तीन": 3, "चार": 4, "पांच": 5, "पाँच": 5,
+    "ఒక": 1, "రెండు": 2, "మూడు": 3, "నాలుగు": 4, "ఐదు": 5,
+}
+
+_KNOWN_LOCATIONS_CACHE = None
+
+
+def _known_locations():
+    global _KNOWN_LOCATIONS_CACHE
+    if _KNOWN_LOCATIONS_CACHE is None:
+        df = load_destinations()
+        locs = (
+            set(df["Destination"].dropna().astype(str).tolist())
+            | set(df["State"].dropna().astype(str).tolist())
+            | set(STATE_INFO.keys())
+        )
+        locs |= {
+            "araku", "araku valley", "vizag", "visakhapatnam", "kakinada", "rajahmundry",
+            "vijayawada", "tirupati", "goa", "munnar", "ooty", "coorg", "jaipur",
+            "udaipur", "hyderabad", "bengaluru", "bangalore", "chennai", "mumbai",
+            "delhi", "kerala", "manali", "shimla", "rishikesh", "varanasi",
+            "dubai", "paris", "bali",
+        }
+        _KNOWN_LOCATIONS_CACHE = sorted(locs, key=len, reverse=True)
+    return _KNOWN_LOCATIONS_CACHE
+
+
+def _parse_num_token(tok):
+    t = str(tok or "").strip().lower()
+    if t.isdigit():
+        return int(t)
+    return _WORD_NUMS.get(t)
+
+
+_BUDGET_TENS = {
+    "twenty": 20, "thirty": 30, "forty": 40, "fifty": 50,
+    "sixty": 60, "seventy": 70, "eighty": 80, "ninety": 90,
+}
+_BUDGET_UNITS = {
+    "one": 1, "two": 2, "three": 3, "four": 4, "five": 5,
+    "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10,
+    "eleven": 11, "twelve": 12, "thirteen": 13, "fourteen": 14,
+    "fifteen": 15, "sixteen": 16, "seventeen": 17, "eighteen": 18, "nineteen": 19,
+}
+
+
+def _extract_budget_inr(text):
+    low = re.sub(r"\s+", " ", str(text or "").lower()).strip()
+    # Normalize STT space-separated thousands like "50 000" -> "50000" or "1 50 000" -> "150000"
+    low = re.sub(r"\b(\d{1,2})\s+(\d{2})\s+(000)\b", r"\1\2\3", low)
+    low = re.sub(r"\b(\d{1,3})\s+(000)\b", r"\1\2", low)
+
+    # Range like "20k to 25k", "50 to 60 thousand", or "between 20000 and 25000" -> pick upper limit
+    m_rk = re.search(r"(\d+(?:\.\d+)?)\s*(?:k|thousand)?\s*(?:to|and|-)\s*(\d+(?:\.\d+)?)\s*(?:k|thousand)\b", low)
+    if m_rk:
+        return int(float(m_rk.group(2)) * 1000)
+    m_range = re.search(r"(?:between|from)?\s*([\d,]{4,7})\s*(?:and|to|-)\s*([\d,]{4,7})\b", low)
+    if m_range:
+        v1 = int(m_range.group(1).replace(",", ""))
+        v2 = int(m_range.group(2).replace(",", ""))
+        if 500 <= v1 <= v2:
+            return v2
+
+    # Lakhs: "1.5 lakh", "2 lakhs", "one lakh", "half a lakh"
+    if "half a lakh" in low or "half lakh" in low:
+        return 50000
+    m_lakh = re.search(r"(\d+(?:\.\d+)?)\s*(?:lakhs?|lacs?)\b", low)
+    if m_lakh:
+        return int(float(m_lakh.group(1)) * 100000)
+    for lw, lv in (("one", 100000), ("two", 200000), ("three", 300000), ("four", 400000), ("five", 500000)):
+        if re.search(rf"\b{lw}\s+(?:lakhs?|lacs?)\b", low):
+            return lv
+
+    # Spoken English word thousands: "fifty thousand", "twenty five thousand", "seventy-five thousand"
+    m_wt = re.search(
+        r"\b(twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety)(?:[-\s]+(one|two|three|four|five|six|seven|eight|nine))?\s+thousands?\b",
+        low,
+    )
+    if m_wt:
+        val = _BUDGET_TENS[m_wt.group(1)] + (_BUDGET_UNITS.get(m_wt.group(2), 0) if m_wt.group(2) else 0)
+        return val * 1000
+    m_wu = re.search(
+        r"\b(one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen)\s+thousands?\b",
+        low,
+    )
+    if m_wu:
+        return _BUDGET_UNITS[m_wu.group(1)] * 1000
+
+    # Numeric "50k" or "50 thousand"
+    m_k = re.search(r"(?:₹|rs\.?|inr)?\s*(\d+(?:\.\d+)?)\s*(?:k|thousands?)\b", low)
+    if m_k:
+        return int(float(m_k.group(1)) * 1000)
+    m_curr = re.search(
+        r"(?:₹|rs\.?|inr|budget(?:\s+(?:to|of|is|under|within|around))?|under|within|below)\s*([\d,]{3,8})",
+        low,
+    )
+    if m_curr:
+        val = int(m_curr.group(1).replace(",", ""))
+        return _normalize_stt_budget(val, low)
+    m_big = re.search(r"\b(\d[\d,]{3,7})\b", text)
+    if m_big:
+        val = int(m_big.group(1).replace(",", ""))
+        if val >= 500:
+            return _normalize_stt_budget(val, low)
+    return None
+
+
+def _normalize_stt_budget(val, low):
+    """Fixes Web Speech STT joining two range numbers (e.g. '20-25000' -> '2025000')."""
+    if 1000000 <= val <= 9999999 and not any(w in low for w in ("lakh", "lac", "crore", "million")):
+        s = str(val)
+        m = re.match(r"^(\d{2})(\d{2}000)$", s)
+        if m and 10 <= int(m.group(1)) < int(m.group(2)[:2]):
+            return int(m.group(2))
+    return val
+
+
+def _extract_relative_days(text):
+    """Detects relative duration adjustments such as 'extend by 2 days' or 'reduce by 1 day'."""
+    low = str(text or "").lower()
+    num_pat = r"(\d{1,2}|one|two|three|four|five|six|seven)"
+    m_inc = re.search(rf"\b(?:extend|add|increase)\s+(?:it\s+|the\s+trip\s+)?by\s+{num_pat}\s+(?:more\s+)?(?:day|days|night|nights)\b|\badd\s+{num_pat}\s+more\s+(?:day|days|night|nights)\b", low)
+    if m_inc:
+        tok = m_inc.group(1) or m_inc.group(2)
+        n = _parse_num_token(tok)
+        if n:
+            return n
+    m_dec = re.search(rf"\b(?:reduce|shorten|cut|trim|decrease)\s+(?:it\s+|the\s+trip\s+)?by\s+{num_pat}\s+(?:day|days|night|nights)\b", low)
+    if m_dec:
+        n = _parse_num_token(m_dec.group(1))
+        if n:
+            return -n
+    return 0
+
+
+def _extract_days(text):
+    # Strip negated durations and relative deltas before matching absolute days
+    low = re.sub(
+        r"\bnot\s+(?:like\s+|a\s+)?(?:\d{1,2}|one|two|three|four|five|six|seven)\s*[-\s]*(?:day|days|night|nights)\b",
+        " ",
+        str(text or "").lower(),
+    )
+    if _extract_relative_days(low) != 0:
+        return None, None
+
+    # Handle ranges like "three or four days" or "3 or 4 days"
+    m_range = re.search(
+        r"\b(\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten)\s+(?:or|to|-)\s+(\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten)\s*[-\s]*(?:day|days)\b",
+        low,
+    )
+    if m_range:
+        d1 = _parse_num_token(m_range.group(1))
+        d2 = _parse_num_token(m_range.group(2))
+        if d1 and d2:
+            return max(1, min(30, d1)), max(1, min(30, d2))
+
+    # Prefer explicit "N day(s)" over "N night(s)" (e.g. "2 nights and 3 days" -> 3)
+    m_day_num = re.search(r"\b(\d{1,2})\s*[-\s]*(?:day|days|రోజు|రోజులు|రోజుల|दिन|दिनों)\b", low)
+    if m_day_num:
+        return max(1, min(30, int(m_day_num.group(1)))), None
+
+    # Handle common STT slip "tree days" -> 3 days when immediately followed by day/days
+    if re.search(r"\btree\s*[-\s]*days?\b", low):
+        return 3, None
+
+    for word, val in _WORD_NUMS.items():
+        if re.search(rf"\b{re.escape(word)}\s*[-\s]*(?:day|days|రోజు|రోజులు|రోజుల|दिन)\b", low):
+            return val, None
+        if word in text and any(w in text for w in ("రోజు", "दिन")):
+            return val, None
+
+    m_dur = re.search(r"\bduration\s+(?:of|is|:)?\s*(\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten)\b", low)
+    if m_dur:
+        dv = _parse_num_token(m_dur.group(1))
+        if dv:
+            return max(1, min(30, dv)), None
+
+    # Fallback to "N night(s)" or natural expressions ("a couple of days", "weekend", "a week")
+    m_night = re.search(r"\b(\d{1,2})\s*[-\s]*(?:night|nights)\b", low)
+    if m_night:
+        return max(1, min(30, int(m_night.group(1)))), None
+    for word, val in _WORD_NUMS.items():
+        if re.search(rf"\b{re.escape(word)}\s*[-\s]*(?:night|nights)\b", low):
+            return val, None
+    if re.search(r"\b(?:a\s+)?couple\s+of\s+(?:days|nights)\b|\bweekend\b", low):
+        return 2, None
+    m_wk = re.search(r"\b(a|1|2|two|three|3)\s+weeks?\b", low)
+    if m_wk:
+        wk_n = 1 if m_wk.group(1) in ("a", "1") else (_parse_num_token(m_wk.group(1)) or 1)
+        return max(1, min(30, wk_n * 7)), None
+    return None, None
+
+
+def _extract_travelers(text):
+    low = str(text or "").lower()
+    if any(w in low for w in ("solo", "alone", "just me", "only me")):
+        return 1
+
+    num_pat = r"(\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)"
+
+    # "2 adults and 2 kids/children"
+    m_split = re.search(rf"\b{num_pat}\s*adults?\s*(?:and|with|\+|plus)\s*{num_pat}\s*(?:kids?|children|child)\b", low)
+    if m_split:
+        a = _parse_num_token(m_split.group(1)) or 0
+        k = _parse_num_token(m_split.group(2)) or 0
+        if a + k > 0:
+            return max(1, min(100, a + k))
+
+    # "with three friends", "with my 3 friends", "with three friends of mine", "me and my 2 cousins"
+    m_comp = re.search(
+        rf"(?:with|along with|me and|plus)\s+(?:my\s+|our\s+)?{num_pat}(?:\s+of\s+(?:my|our)|\s+more|\s+other)?\s*(?:friends?|family(?:\s+members?)?|relatives?|colleagues?|cousins?|buddies|teammates?|guys|companions?|people|persons|kids?|children)",
+        low,
+    )
+    if m_comp:
+        n = _parse_num_token(m_comp.group(1))
+        if n:
+            return max(1, min(100, n + 1))
+
+    # Explicit "change/update/set travelers to 5", "travelers to 5", "total travelers 5"
+    m_set_pax = re.search(
+        rf"\b(?:travelers|travellers|traveler|traveller|people|persons|guests|members|pax)\s+(?:to|is|are|=|:)?\s*{num_pat}\b",
+        low,
+    )
+    if m_set_pax:
+        n = _parse_num_token(m_set_pax.group(1))
+        if n:
+            return max(1, min(100, n))
+
+    # Singular companion: "with my wife/husband/partner/friend"
+    if re.search(r"\b(?:with|along with|me and)\s+(?:my\s+)?(?:wife|husband|partner|spouse|girlfriend|boyfriend|friend|brother|sister|mom|dad)\b", low):
+        return 2
+
+    # Explicit "family of 5", "group of 4", "4 of us"
+    m_group = re.search(rf"\b(?:family|group)\s+of\s+{num_pat}\b|\b(?:for\s+|all\s+)?{num_pat}\s+of\s+us\b", low)
+    if m_group:
+        tok = m_group.group(1) or m_group.group(2)
+        n = _parse_num_token(tok)
+        if n:
+            return max(1, min(100, n))
+
+    # Explicit count: "4 friends", "3 travelers", "3 traveles", "5 people"
+    m = re.search(
+        rf"\b{num_pat}\s*(?:travelers|travellers|traveler|traveller|traveles|travels|people|persons|pax|adults|members|friends|మంది|लोग)\b",
+        low,
+    )
+    if m:
+        n = _parse_num_token(m.group(1))
+        if n:
+            return max(1, min(100, n))
+
+    if re.search(r"\b(?:for\s+a\s+couple|as\s+a\s+couple|couple\s+trip|honeymoon\s+couple|couple\s+of\s+us)\b", low):
+        return 2
+    return None
+
+
+_MULTILINGUAL_LOCATIONS = {
+    "విశాఖపట్నం": "Visakhapatnam", "విశాఖ": "Visakhapatnam", "కాకినాడ": "Kakinada",
+    "అరకు": "Araku", "హైదరాబాద్": "Hyderabad", "తిరుపతి": "Tirupati", "గోవా": "Goa",
+    "విజయవాడ": "Vijayawada", "మనాలి": "Manali", "జైపూర్": "Jaipur",
+    "विशाखापत्तनम": "Visakhapatnam", "काकीनाडा": "Kakinada", "अराकु": "Araku",
+    "हैदराबाद": "Hyderabad", "तिरुपति": "Tirupati", "गोवा": "Goa",
+    "जयपुर": "Jaipur", "मनाली": "Manali", "उदयपुर": "Udaipur",
+    "दिल्ली": "Delhi", "मुंबई": "Mumbai", "बेंगलुरु": "Bengaluru", "चेन्नई": "Chennai",
+}
+
+_NON_DEST_TOKENS = {
+    "my", "the", "a", "an", "this", "that", "trip", "plan", "itinerary", "vacation",
+    "tour", "budget", "stay", "stays", "hotel", "hotels", "resort", "resorts", "room",
+    "rooms", "dining", "food", "restaurant", "restaurants", "eat", "ride", "cab", "taxi",
+    "auto", "uber", "ola", "rapido", "diary", "trip diary", "analytics", "dashboard",
+    "weather", "rain", "storm", "atm", "atms", "adventure", "activities", "activity",
+    "options", "option", "best", "feasible", "good", "cheap", "cheaper", "expensive",
+    "next page", "page", "home", "english", "telugu", "hindi", "inr", "usd", "eur",
+    "friends", "family", "people", "persons", "travelers", "travellers", "days", "day",
+    "nights", "night", "weeks", "week", "hours", "hour", "or", "and", "more", "extra",
+    "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten",
+    "twelve", "fifteen", "twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety", "hundred",
+    "thousand", "thousands", "lakh", "lakhs", "lac", "lacs", "crore", "bucks", "couple", "solo", "rupees", "dollars",
+    "anywhere", "anywhere in the world", "india", "world", "save", "confirm", "cancel",
+    "go", "visit", "explore", "book", "locate", "me", "us", "want", "going", "travel",
+    "head", "fly", "drive", "start", "starting", "duration", "someone", "something",
+    "see", "reach", "find", "check", "staying", "visiting", "exploring",
+    "hi", "hello", "hey", "ok", "okay", "i", "we", "you", "they", "to", "from", "all",
+    "approx", "approximately", "about", "like", "almost", "total", "show", "space", "places",
+    "those", "these", "everything", "nothing", "something", "somewhere", "anywhere", "there",
+    "here", "so", "that", "which", "what", "when", "where", "how", "should", "could", "would",
+    "suggest", "tell", "give", "planning", "planned", "of", "by", "with", "within", "around",
+}
+
+_STOP_LOOKAHEAD = (
+    r"(?=\s+(?:for|of|from|to|with|within|under|below|above|around|approx|approximately|"
+    r"budget|total|duration|during|days|day|nights|night|travelers|travellers|traveles|"
+    r"people|friends|family|and|or|so|that|suggest|show|tell|find|book|check|stay|stays|"
+    r"hotel|hotels|dining|cab|ride|on|by|\d)|[,.!?]|$)"
+)
+
+
+def _clean_place_candidate(raw_cand):
+    tokens = [t for t in re.split(r"\s+", str(raw_cand or "").strip()) if t]
+    while tokens and tokens[0].lower() in {
+        "the", "a", "an", "my", "our", "some", "best", "good", "nearby",
+        "visit", "explore", "see", "reach", "go", "travel", "head", "fly", "drive", "stay",
+        "hi", "hello", "hey", "i", "we", "want", "to", "from", "for", "of",
+    }:
+        tokens.pop(0)
+    while tokens and tokens[-1].lower() in {
+        "for", "of", "with", "within", "under", "on", "in", "at", "by", "trip", "tour",
+        "vacation", "plan", "stays", "hotels", "dining", "today", "tomorrow", "days", "nights", "and", "all",
+    }:
+        tokens.pop()
+    cand = " ".join(tokens).strip()
+    if not cand or len(cand) < 3 or cand.lower() in _NON_DEST_TOKENS:
+        return None
+    if any(t.lower() in {"to", "from", "want", "hi", "hello", "approx", "between", "budget", "traveles", "travelers", "all", "and", "suggest", "show", "everything"} for t in tokens):
+        return None
+    if all(t.lower() in _NON_DEST_TOKENS for t in tokens):
+        return None
+    if any(t.lower() in {"days", "day", "nights", "night", "hours", "hour", "weeks", "week", "rupees", "dollars", "bucks", "thousand", "thousands", "lakh", "lakhs", "lac", "lacs", "crore", "friends", "travelers", "traveles"} for t in tokens):
+        return None
+    if not re.match(r"^[a-zA-Z0-9\s.'\-]{3,44}$", cand):
+        return None
+    if cand.isdigit() or cand[0].isdigit():
+        return None
+    return canonical_place_name(normalize_location(cand).title())
+
+
+def _extract_route(text):
+    raw = str(text or "")
+    low = re.sub(r"^(?:hi|hello|hey|ok|okay)\b[,\s]*", "", raw.lower().strip())
+    low = re.sub(r"^(?:i|we)\s+(?:want|would like|need|plan|am planning|are planning)\s+to\s+(?:go|travel|visit|head)\s+", "", low).strip()
+    origin = None
+    dest = None
+
+    # Tier 1: Scan known locations & check immediate preposition ("from <Loc>" vs "to/visit/in/at <Loc>")
+    # This handles conversational filler sentences cleanly (e.g. "planning to go for a trip to Goa from Visakhapatnam of a total budget...")
+    found_known = []
+    occupied_spans = []
+    for loc in _known_locations():
+        if len(loc) < 3:
+            continue
+        for m in re.finditer(rf"\b{re.escape(loc.lower())}\b", low):
+            s, e = m.span()
+            if any(not (e <= os_ or s >= oe_) for os_, oe_ in occupied_spans):
+                continue
+            occupied_spans.append((s, e))
+            prefix = low[max(0, s - 24):s]
+            norm_loc = canonical_place_name(normalize_location(loc).title())
+            found_known.append((s, prefix, norm_loc))
+
+    sorted_known = sorted(found_known, key=lambda x: x[0])
+    for _, prefix, norm_loc in sorted_known:
+        if re.search(r"\b(?:from|starting(?:\s+from)?)\s+$", prefix) and not origin:
+            origin = norm_loc
+        elif re.search(r"\b(?:to|visit|explore|in|around|near|at|towards|for)\s+$", prefix) and not dest:
+            dest = norm_loc
+        elif not dest:
+            dest = norm_loc
+
+    # Handle shorthand "<KnownCityA> to <KnownCityB>" when neither had "from" (e.g. "Bengaluru to Mysore")
+    if not origin and len(sorted_known) >= 2:
+        _, p0, n0 = sorted_known[0]
+        _, p1, n1 = sorted_known[1]
+        if not re.search(r"\b(?:to|visit|explore|in|at|from)\s+$", p0) and re.search(r"\bto\s+$", p1):
+            origin, dest = n0, n1
+
+    # Check multilingual city names if origin/dest still missing
+    if not origin or not dest:
+        for native_loc, eng_loc in _MULTILINGUAL_LOCATIONS.items():
+            idx = raw.find(native_loc)
+            if idx != -1:
+                after = raw[idx + len(native_loc):idx + len(native_loc) + 12]
+                if ("నుండి" in after or "से" in after) and not origin:
+                    origin = eng_loc
+                elif not dest:
+                    dest = eng_loc
+
+    if origin and dest:
+        return origin, dest
+
+    # Tier 2: Strict non-nested clause extraction for unknown towns/villages/areas (no trailing \s* stealing lookahead space)
+    _stop_words_inner = (
+        r"(?:to|from|for|of|with|within|under|below|above|around|approx|approximately|"
+        r"budget|total|duration|during|days|day|nights|night|travelers|travellers|traveles|"
+        r"people|friends|family|and|or|so|that|suggest|show|tell|find|book|check|stay|stays|"
+        r"hotel|hotels|dining|cab|ride|on|by|\d)"
+    )
+    place_chunk = rf"([a-zA-Z0-9.'\-]+(?:\s+(?!\b{_stop_words_inner}\b)[a-zA-Z0-9.'\-]+){{0,3}})"
+    if not origin:
+        m_orig = re.search(rf"\bfrom\s+{place_chunk}{_STOP_LOOKAHEAD}", low)
+        if m_orig:
+            origin = _clean_place_candidate(m_orig.group(1))
+
+    if not dest:
+        for m_dest in re.finditer(rf"\b(?:to|visit|explore|in|around|near|at|towards)\s+{place_chunk}{_STOP_LOOKAHEAD}", low):
+            cleaned = _clean_place_candidate(m_dest.group(1))
+            if cleaned and cleaned != origin:
+                dest = cleaned
+                break
+
+    if not dest:
+        m_for = re.search(rf"\b(?:plan|trip|stays?|hotels?|dining|weather|cab|ride)\s+for\s+{place_chunk}{_STOP_LOOKAHEAD}", low)
+        if m_for:
+            cleaned_for = _clean_place_candidate(m_for.group(1))
+            if cleaned_for and cleaned_for != origin:
+                dest = cleaned_for
+
+    # Tier 3: Shorthand "<Origin> to <Dest>" when neither explicit "from" nor dest matched
+    if not origin and not dest:
+        m_bare = re.search(rf"(?:^|[,.!?]\s*|\bplan\s+|\btrip\s+)([a-zA-Z][a-zA-Z\s.'\-]{{2,24}}?)\s+to\s+{place_chunk}{_STOP_LOOKAHEAD}", low)
+        if m_bare:
+            c_o = _clean_place_candidate(m_bare.group(1))
+            c_d = _clean_place_candidate(m_bare.group(2))
+            if c_o and c_d:
+                return c_o, c_d
+
+    return origin, dest
+
+
+def parse_voice_intent(text, active_plan=None, prefs=None):
+    """Extracts user intents, slots, mutations, and navigation requests from raw input."""
+    raw = str(text or "").strip()
+    low = raw.lower()
+
+    budget = _extract_budget_inr(raw)
+    days, alt_days = _extract_days(raw)
+    delta_days = _extract_relative_days(raw)
+    travelers = _extract_travelers(raw)
+    origin, dest = _extract_route(raw)
+
+    style = None
+    for s_key, kws in (
+        ("adventure", ("adventure", "trek", "safari", "rafting", "camp", "waterpark", "ట్రెక్", "एडवेंचर")),
+        ("nature", ("nature", "hill", "hills", "valley", "forest", "green", "waterfall", "పచ్చ", "प्रकृति")),
+        ("temple", ("temple", "devotional", "pilgrim", "darshan", "shrine", "గుడి", "मंदिर")),
+        ("beach", ("beach", "coast", "island", "sea", "సముద్ర", "समुद्र", "बीच")),
+        ("heritage", ("fort", "palace", "heritage", "museum", "history", "కోట", "किला")),
+    ):
+        if any(k in low for k in kws):
+            style = s_key
+            break
+
+    is_confirm = any(w in low for w in ("yes", "confirm", "sure", "go ahead", "ok save", "do it", "అవును", "हाँ", "ठीक है"))
+    is_cancel = any(w in low for w in ("no", "cancel", "never mind", "dont", "don't", "వద్దు", "नहीं"))
+
+    is_resume = any(w in low for w in ("continue", "resume", "unfinished", "last plan", "previous trip", "saved trip", "కొనసాగించు", "पिछला", "अधूरा"))
+    is_budget_mod = any(w in low for w in ("reduce", "lower", "cut", "decrease", "cheaper budget", "increase budget", "change budget", "change my travel budget", "recalculate", "overrun", "తగ్గించు", "बजट कम", "कम करो", "सस्ता"))
+    is_replace_hotel = any(w in low for w in ("replace", "cheaper hotel", "cheaper stay", "too expensive", "expensive hotel", "swap hotel", "switch hotel"))
+    stay_as_verb = bool(
+        re.search(
+            r"\b(?:wanna|want\s+to|going\s+to|will|plan\s+to|planning\s+to|like\s+to)\s+stay\b|"
+            r"\bstay(?:ing)?\s+(?:for\s+)?(?:\d{1,2}|one|two|three|four|five|six|seven|a\s+couple\s+of|a\s+week)?\s*(?:days?|nights?|in\s+)|"
+            r"\b(?:how\s+long|number\s+of\s+days)\b[^.?!]*\bstay\b",
+            low,
+        )
+    )
+    has_hotel_noun = any(w in low for w in ("hotel", "hotels", "stays", "resort", "resorts", "room", "rooms", "lodge", "homestay", "hostel", "accommodation", "feasible option to stay", "place to stay", "places to stay", "best stay", "where to stay", "best space", "హోటల్", "होटल"))
+    is_hotel = has_hotel_noun or ("stay" in low and not stay_as_verb)
+    is_dining = any(w in low for w in ("dining", "restaurant", "restaurants", "food", "eat", "dishes", "cuisine", "lunch", "dinner", "breakfast", "భోజనం", "భోజన", "తినడానికి", "వంటకాలు", "खाना", "खाने", "भोजन", "व्यंजन", "रेस्टोरेंट"))
+    is_ride = any(w in low for w in (
+        "ride", "rides", "cab", "cabs", "taxi", "uber", "ola", "rapido", "rapid",
+        "auto", "autos", "scooter", "bike", "book a ride", "book a cab", "transport",
+        "local travel", "local ride", "local transport", "local transit", "local bus",
+        "bus", "buses", "train", "trains", "metro", "ferry", "shuttle",
+        "how to go", "how to reach", "get from",
+        "క్యాబ్", "ఆటో", "బస్సు", "कैब", "टैक्सी", "राइड", "बस", "ट्रेन",
+    ))
+    is_add_activity = any(w in low for w in ("add ", "include ")) and (bool(style) or any(w in low for w in ("activity", "activities", "spots", "places", "adventure")))
+    is_remove_dest = any(w in low for w in ("remove destination", "drop destination", "skip ", "remove ")) and any(w in low for w in ("destination", "stop", "city", "from trip"))
+    is_extend = any(w in low for w in ("extend", "add days", "more days", "longer", "shorten")) or bool(days and active_plan and active_plan.get("destination"))
+    is_emergency = any(w in low for w in ("rain", "storm", "weather", "atm", "atms", "cash", "delay", "cancel", "emergency", "missed", "backup", "indoor", "వర్షం", "వాతావరణం", "बारिश", "एटीएम", "मौसम"))
+    is_weather_reorg = any(w in low for w in ("reorganis", "reorganiz", "rearrange", "reschedule", "rain", "weather")) and bool(active_plan and active_plan.get("destination"))
+    is_analytics = any(w in low for w in ("analytics", "insights", "kpi", "statistics", "stats", "dashboard"))
+    is_currency = any(w in low for w in ("convert", "currency", "exchange rate", "usd", "eur", "dollar", "euro", "gbp"))
+    is_group = any(w in low for w in ("split", "per person", "rooms", "group", "friends", "family"))
+    sync_diary = any(w in low for w in ("save to diary", "save to trip diary", "save this trip", "add to diary", "save plan", "sync to diary", "save trip", "trip diary"))
+    is_discovery = any(w in low for w in ("discover", "suggest", "compare", "options", "best places", "attractions", "spots", "చూడు", "ప్రదేశాలు", "कहाँ", "सुझाव"))
+    is_nav_only = any(w in low for w in ("open hotels", "hotels page", "open trip diary", "open diary", "open dashboard", "open analytics", "go home", "home page", "update page", "apply to page", "locate me"))
+
+    negated_plan = bool(re.search(r"\bnot\s+(?:like\s+|a\s+)?(?:\d{1,2}\s*[-\s]*)?(?:day|days)?\s*(?:trip|vacation|tour|plan)\b", low))
+    just_local_hop = bool(re.search(r"\b(?:just\s+want\s+to\s+go|just\s+going|want\s+to\s+visit)\b", low)) and bool(is_ride or not days)
+    explicit_plan_words = any(w in low for w in ("plan", "itinerary", "trip", "vacation", "tour", "schedule", "want to go", "going from", "travel from", "what should i do", "ప్రణాళిక", "ట్రిప్", "प्लान", "ट्रिप", "यात्रा"))
+    if negated_plan or is_ride or just_local_hop:
+        explicit_plan_words = any(w in low for w in ("plan a trip", "plan my trip", "itinerary", "day itinerary", "schedule", "vacation")) and not negated_plan
+    is_plan = explicit_plan_words or (bool(days and (budget or dest)) and not (is_hotel or is_dining or is_ride or is_emergency or negated_plan))
+
+    # Extract target currency if converting
+    to_currency = "USD"
+    for c_code, kws in (("USD", ("usd", "dollar", "$")), ("EUR", ("eur", "euro")), ("GBP", ("gbp", "pound")), ("AED", ("aed", "dirham")), ("SGD", ("sgd",))):
+        if any(k in low for k in kws):
+            to_currency = c_code
+            break
+
+    # Extract pickup & dropoff for point-to-point local rides / buses / trains
+    pickup = ""
+    dropoff = ""
+    m_p2p = re.search(
+        r"\bfrom\s+([a-zA-Z0-9\s.'\-]{2,36}?)\s+to\s+([a-zA-Z0-9\s.'\-]{2,36}?)(?=\s+(?:to\s+visit|for|on|by|via|it's|its|not|in\s+goa|\d)\b|[,.!?]|$)",
+        low,
+    )
+    if m_p2p:
+        pk_c = m_p2p.group(1).strip()
+        dp_c = m_p2p.group(2).strip()
+        if pk_c not in ("home", "anywhere"):
+            pickup = pk_c.title()
+        if dp_c not in ("go", "visit", "destination", "stay", "eat"):
+            dropoff = dp_c.title()
+    if not dropoff:
+        m_drop = re.search(r"\b(?:cab|ride|taxi|auto|uber|ola|rapido|bus|train)\s+(?:to|for)\s+([a-zA-Z0-9\s.'\-]{2,32}?)(?=\s+(?:to\s+visit|from|for|on|\d)\b|[,.!?]|$)", low)
+        if m_drop:
+            cand_drop = m_drop.group(1).strip()
+            if cand_drop not in ("go", "visit", "destination", "a particular destination"):
+                dropoff = cand_drop.title()
+
+    return {
+        "raw": raw,
+        "budget": budget,
+        "days": days,
+        "alt_days": alt_days,
+        "delta_days": delta_days,
+        "travelers": travelers,
+        "starting_city": origin,
+        "destination": dest,
+        "pickup": pickup,
+        "dropoff": dropoff,
+        "travel_style": style,
+        "is_confirm": is_confirm,
+        "is_cancel": is_cancel,
+        "is_resume": is_resume,
+        "is_budget_mod": is_budget_mod,
+        "is_replace_hotel": is_replace_hotel,
+        "is_hotel": is_hotel,
+        "is_dining": is_dining,
+        "is_ride": is_ride,
+        "dropoff": dropoff,
+        "is_add_activity": is_add_activity,
+        "is_remove_dest": is_remove_dest,
+        "is_extend": is_extend,
+        "is_emergency": is_emergency,
+        "is_weather_reorg": is_weather_reorg,
+        "is_analytics": is_analytics,
+        "is_currency": is_currency,
+        "to_currency": to_currency,
+        "is_group": is_group,
+        "sync_diary": sync_diary,
+        "is_discovery": is_discovery,
+        "is_nav_only": is_nav_only,
+        "is_plan": is_plan,
+    }
+
+
+def _localize_header_note(lang, active_dest, days, budget):
+    if lang == "te-IN":
+        return f"**తెలుగు కన్సియర్జ్:** {active_dest} • {days} రోజులు • బడ్జెట్ ₹{budget:,}\n\n"
+    if lang == "hi-IN":
+        return f"**हिन्दी कंसियर्ज:** {active_dest} • {days} दिन • बजट ₹{budget:,}\n\n"
+    return ""
+
+
+def _localize_voice_intro(lang, destination, days, budget, is_over, remaining, under_alt=None):
+    if lang == "te-IN":
+        if is_over:
+            alt_msg = f" బడ్జెట్‌లో సరిపోయే ప్రత్యామ్నాయం {under_alt}." if under_alt else ""
+            return f"{destination} కోసం {days} రోజుల అంచనా ఖర్చు బడ్జెట్ {budget:,} రూపాయల కంటే ఎక్కువగా ఉంది.{alt_msg}"
+        return f"{destination} కోసం {days} రోజుల ట్రిప్ ప్రణాళిక సిద్ధంగా ఉంది. ఇది మీ {budget:,} రూపాయల బడ్జెట్‌లో సులభంగా సరిపోతుంది."
+    if lang == "hi-IN":
+        if is_over:
+            alt_msg = f" आपके बजट में बेहतर विकल्प {under_alt} है।" if under_alt else ""
+            return f"{destination} की {days} दिन की योजना आपके {budget:,} रुपये के बजट से अधिक है।{alt_msg}"
+        return f"{destination} के लिए {days} दिन की यात्रा योजना तैयार है। यह आपके {budget:,} रुपये के बजट में फिट है।"
+    if is_over:
+        alt_msg = f" The closest option within budget is {under_alt}." if under_alt else ""
+        return f"Your {days}-day {destination} estimate exceeds ₹{budget:,} by ₹{abs(remaining):,}.{alt_msg} Selecting a lighter stay or adjusting days will bring it in line."
+    return f"Your {days}-day {destination} itinerary is ready at an estimated total within your ₹{budget:,} budget, leaving ₹{remaining:,} in reserve."
+
+
+def _detect_response_language(user_message, requested_lang):
+    """Matches language to incoming Telugu/Hindi script, or falls back to selected UI language."""
+    msg = str(user_message or "")
+    if re.search(r"[\u0C00-\u0C7F]", msg):
+        return "te-IN"
+    if re.search(r"[\u0900-\u097F]", msg):
+        return "hi-IN"
+    return normalize_lang(requested_lang)
+
+
+def _build_dining_bundle(destination, travelers, lang="en-IN"):
+    guide = get_destination_master_guide(destination, "", days=2)
+    dining = guide.get("dining_cuisine", {})
+    dishes = dining.get("must_try_dishes") or []
+    streets = dining.get("famous_food_streets") or []
+
+    extra_places = []
+    if not dishes and not streets:
+        try:
+            places, _ = get_tourist_attractions(f"best restaurants in {destination}", limit=5)
+            extra_places = [
+                {"name": p.get("name"), "rating": p.get("rating", ""), "address": p.get("address", destination)}
+                for p in (places or [])[:4] if p.get("name")
+            ]
+        except Exception:
+            extra_places = []
+
+    items = []
+    for d in dishes[:3]:
+        items.append({
+            "name": d.get("name"),
+            "meta": f"{d.get('type', 'Local Specialty')} • {d.get('best_at', destination)}",
+            "desc": d.get("desc", ""),
+        })
+    for s in streets[:2]:
+        items.append({
+            "name": s.get("name"),
+            "meta": s.get("landmark", destination),
+            "desc": s.get("specialties", "Popular local food hub"),
+        })
+    for ep in extra_places[:3]:
+        r_txt = f"★ {ep['rating']}" if ep.get("rating") else "Local Favorite"
+        items.append({
+            "name": ep["name"],
+            "meta": f"{r_txt} • {ep.get('address', destination)}",
+            "desc": f"Suitable dining stop for {travelers} guests.",
+        })
+
+    if not items:
+        items = [
+            {
+                "name": f"{destination} Coastal & Regional Thali",
+                "meta": f"Family Dining • {destination} City Center",
+                "desc": "Look for well-rated family restaurants near Main Road / Railway Station Road for authentic local meals.",
+            }
+        ]
+
+    if lang == "te-IN":
+        lines = [f"**{destination}లో భోజన ఎంపికలు** ({travelers} మంది కోసం):"]
+        for it in items[:4]:
+            lines.append(f"* **{it['name']}** — {it['meta']}")
+        speech = f"{destination}లో భోజనం కోసం మంచి ఎంపికలు: " + ", ".join(it["name"] for it in items[:2]) + "."
+    elif lang == "hi-IN":
+        lines = [f"**{destination} में भोजन के बेहतरीन विकल्प** ({travelers} लोगों के लिए):"]
+        for it in items[:4]:
+            lines.append(f"* **{it['name']}** — {it['meta']}")
+        speech = f"{destination} में खाने के लिए प्रमुख विकल्प हैं: " + ", ".join(it["name"] for it in items[:2]) + "."
+    else:
+        lines = [f"**Curated Dining in {destination}** (for {travelers} guests):"]
+        for it in items[:4]:
+            lines.append(f"* **{it['name']}** — {it['meta']}")
+        speech = f"For dining in {destination}, top picks include " + ", ".join(it["name"] for it in items[:2]) + "."
+
+    card = {
+        "type": "dining",
+        "title": f"Dining Recommendations · {destination}",
+        "subtitle": f"Curated for {travelers} guests (verify live table hours locally)",
+        "items": items[:4],
+    }
+    return "\n".join(lines), speech, card
+
+
+def _resolve_ride_city(parsed, active, page_ctx):
+    """Resolves the city context for intra-city cab/ride requests, preferring any city explicitly named in the command."""
+    known = _known_locations()
+    known_set = {k.lower() for k in known}
+    p_low = f"{parsed.get('pickup', '')} {parsed.get('dropoff', '')}".lower()
+    for loc in known:
+        if len(loc) >= 3 and re.search(rf"\b{re.escape(loc.lower())}\b", p_low):
+            return canonical_place_name(normalize_location(loc).title())
+    if parsed.get("starting_city") and parsed["starting_city"].lower() in known_set:
+        return parsed["starting_city"]
+    if active.get("destination") and str(active["destination"]).lower() != "all":
+        return active["destination"]
+    if page_ctx.get("destination") and str(page_ctx["destination"]).lower() != "all":
+        return canonical_place_name(str(page_ctx["destination"]))
+    if page_ctx.get("starting_city"):
+        return canonical_place_name(str(page_ctx["starting_city"]))
+    return parsed.get("destination") or "all"
+
+
+def _build_ride_bundle(destination, travelers, pickup="", dropoff="", lang="en-IN", raw_text=""):
+    pk = pickup or f"{destination} City Center / Hotel"
+    dp = dropoff or f"{destination} Sightseeing"
+    rides_info = generate_ride_options(destination, pickup=pk, dropoff=dp)
+    all_rides = rides_info.get("rides", [])
+    dist_km = rides_info.get("distance_km", 8)
+    dur_mins = rides_info.get("duration_mins", 20)
+    low_raw = str(raw_text or "").lower()
+    mentions_rapido = "rapido" in low_raw or "rapid" in low_raw
+    asks_cab = any(w in low_raw for w in ("cab", "cabs", "taxi", "car", "sedan")) and not any(w in low_raw for w in ("auto", "bike", "scooter"))
+
+    # Smart seating filter: for >=3 travelers prioritize Cabs/Autos; include Rapido Auto/Bike when user asks for Rapido
+    if travelers >= 3:
+        feasible = [
+            r for r in all_rides
+            if str(r.get("type", "")).lower() != "bike" or (mentions_rapido and "rapido" in str(r.get("provider", "")).lower())
+        ]
+    else:
+        feasible = list(all_rides)
+    if not feasible:
+        feasible = list(all_rides)
+
+    # For cab/taxi queries, compare lowest feasible cab across distinct providers (Rapido, Ola, Uber) first
+    pool = feasible
+    if asks_cab:
+        cab_only = [r for r in feasible if str(r.get("category", "")).lower() in ("car", "xl", "premium")]
+        if cab_only:
+            pool = cab_only
+
+    # Ensure each major provider gets its cheapest feasible option compared head-to-head
+    picks = []
+    seen_providers = set()
+    for r in pool:
+        prov_key = str(r.get("provider", "")).lower()
+        if prov_key not in seen_providers:
+            seen_providers.add(prov_key)
+            picks.append(r)
+    for r in pool:
+        if r not in picks and len(picks) < 4:
+            picks.append(r)
+    picks.sort(key=lambda x: x.get("price_inr", 0))
+    picks = picks[:4]
+
+    # Check if this is a local landmark hop vs an inter-city bus/train corridor
+    landmark_words = ("beach", "fort", "temple", "palace", "mall", "park", "lake", "falls", "museum", "church", "station", "airport", "market", "road", "hill", "cliff")
+    is_local_hop = any(w in f"{pk} {dp}".lower() for w in landmark_words) or (pickup and dropoff and (get_distance(pickup, dropoff) or 0) <= 30)
+
+    transit_items = []
+    for idx, r in enumerate(picks):
+        transit_items.append({
+            "provider": r.get("provider"),
+            "vehicle": r.get("type"),
+            "price": r.get("price_display"),
+            "price_inr": r.get("price_inr"),
+            "eta": r.get("eta"),
+            "features": r.get("features"),
+            "book_url": r.get("book_url") or rides_info.get("google_maps_url"),
+            "is_lowest": idx == 0,
+            "badge": "Lowest Feasible" if idx == 0 else "",
+        })
+
+    transit_note = ""
+    if not is_local_hop and pickup and dropoff:
+        try:
+            buses = get_verified_bus_options(pickup, dropoff) or []
+            for b in buses[:2]:
+                transit_items.append({
+                    "provider": b.get("operator", "State RTC"),
+                    "vehicle": b.get("bus_type", "Bus"),
+                    "price": f"₹{b.get('price', 0)}",
+                    "eta": f"{b.get('start_time', '')} ({b.get('duration', '')})",
+                    "features": f"{b.get('boarding_point', pickup)} → {b.get('dropping_point', dropoff)}",
+                    "book_url": b.get("booking_url") or "https://www.redbus.in/",
+                })
+        except Exception:
+            pass
+        try:
+            trains = get_train_options(pickup, dropoff) or []
+            for t in trains[:2]:
+                transit_items.append({
+                    "provider": "Indian Railways",
+                    "vehicle": t.get("name", "Express Train"),
+                    "price": f"₹{t.get('price', 0)}",
+                    "eta": f"{t.get('start_time', '')} → {t.get('end_time', '')}",
+                    "features": t.get("class_type", "Rail"),
+                    "book_url": t.get("booking_url") or "https://www.irctc.co.in/nget/train-search",
+                })
+        except Exception:
+            pass
+    else:
+        local_bus_fare = max(15, int(round(dist_km * 2.5 / 5.0) * 5))
+        transit_items.append({
+            "provider": "Local City / State Bus",
+            "vehicle": "Shuttle / Bus",
+            "price": f"~₹{local_bus_fare}/person",
+            "eta": f"Every 15–25 mins (~{dur_mins + 10} mins ride)",
+            "features": f"Local road corridor ({pk} → {dp}); check local bus stop or RedBus",
+            "book_url": rides_info.get("google_maps_url"),
+        })
+        transit_note = f"Local road distance is ~**{dist_km} km** (~**{dur_mins} mins**). Compare **Rapido / Ola / Uber** or take a **local shuttle bus**."
+
+    top = picks[0] if picks else {}
+    compare_summary = ", ".join(f"{r.get('provider')} {r.get('type')} ({r.get('price_display')})" for r in picks[:3])
+    compare_urls = []
+    for r in picks:
+        u = r.get("book_url")
+        if u and u not in compare_urls:
+            compare_urls.append(u)
+
+    if lang == "te-IN":
+        lines = [f"**{pk} → {dp} స్థానిక ప్రయాణ ఎంపికలు** ({travelers} మంది కోసం):"]
+        for r in transit_items[:4]:
+            tag = " [అతి తక్కువ ధర]" if r.get("is_lowest") else ""
+            lines.append(f"* **{r['provider']} {r['vehicle']}**{tag} — {r['price']} ({r['eta']})")
+        if transit_note:
+            lines.append(f"స్థానిక దూరం సుమారు {dist_km} కి.మీ (~{dur_mins} నిమిషాలు).")
+        speech = f"{pk} నుండి {dp}కు సుమారు {dist_km} కిలోమీటర్లు. {top.get('provider', 'Rapido')} {top.get('type', 'Cab')} {top.get('price_display', '')} తో అతి తక్కువ ధరలో అందుబాటులో ఉంది."
+    elif lang == "hi-IN":
+        lines = [f"**{pk} → {dp} लोकल यात्रा विकल्प** ({travelers} यात्रियों के लिए):"]
+        for r in transit_items[:4]:
+            tag = " [सबसे किफायती]" if r.get("is_lowest") else ""
+            lines.append(f"* **{r['provider']} {r['vehicle']}**{tag} — {r['price']} ({r['eta']})")
+        if transit_note:
+            lines.append(f"सड़क की दूरी लगभग {dist_km} किमी (~{dur_mins} मिनट) है।")
+        speech = f"{pk} से {dp} लगभग {dist_km} किलोमीटर दूर है। {top.get('provider', 'Rapido')} {top.get('type', 'Cab')} {top.get('price_display', '')} में सबसे किफायती विकल्प है।"
+    else:
+        lines = [f"**Local Travel & Rides: {pk} → {dp}** (~{dist_km} km, ~{dur_mins} mins • {travelers} traveler{'s' if travelers > 1 else ''}):"]
+        for r in transit_items[:5]:
+            prefix = "Lowest Feasible — " if r.get("is_lowest") else ""
+            lines.append(f"* **{prefix}{r['provider']} {r['vehicle']}** — {r['price']} ({r['eta']})")
+        if top:
+            lines.append(f"Price Comparison ({pk} → {dp}): **{top.get('provider')} {top.get('type')}** at **{top.get('price_display')}** is the lowest feasible option across {compare_summary}.")
+        if transit_note:
+            lines.append(transit_note)
+        speech = (
+            f"From {pk} to {dp} is about {dist_km} kilometers, roughly {dur_mins} minutes by road. "
+            f"Comparing {compare_summary}, the lowest feasible option is {top.get('provider', 'Rapido')} {top.get('type', 'Cab')} at {top.get('price_display', 'estimated fare')}."
+        )
+
+    card = {
+        "type": "rides",
+        "title": f"Local Travel · {pk} → {dp}",
+        "subtitle": f"~{dist_km} km · ~{dur_mins} mins by road ({destination})",
+        "items": transit_items[:5],
+        "lowest_pick": {
+            "provider": top.get("provider"),
+            "vehicle": top.get("type"),
+            "price": top.get("price_display"),
+            "price_inr": top.get("price_inr"),
+            "book_url": top.get("book_url") or rides_info.get("google_maps_url"),
+        } if top else None,
+        "compare_urls": compare_urls[:3],
+        "maps_url": rides_info.get("google_maps_url"),
+    }
+    return "\n".join(lines), speech, card
+
+
+def orchestrate_voice_turn(user_message, language="en-IN", session_id="default", page_context=None, memory_path=None):
+    """
+    Concierge Agentic Orchestrator:
+    1. Handles pending confirmations & clarifying follow-ups cleanly.
+    2. Merges new slots with active session memory & current page context.
+    3. Executes real TripTics tools + dynamic trip mutations and verifies results.
+    4. Returns concise concierge prose, localized voice speech, structured cards, and optional `client_action`.
+    """
+    lang = _detect_response_language(user_message, language)
+    mem = load_memory(session_id=session_id, memory_path=memory_path)
+    prefs = mem.get("preferences", {})
+    active = mem.get("active_plan") or {}
+    pending_conf = mem.get("pending_confirmation")
+    pending_q = mem.get("pending_question")
+    page_ctx = page_context if isinstance(page_context, dict) else {}
+
+    parsed = parse_voice_intent(user_message, active_plan=active, prefs=prefs)
+    raw_clean = parsed["raw"]
+
+    # ── 1. Handle Pending Confirmation Gate (e.g., saving to Trip Diary) ──
+    if pending_conf and (parsed["is_confirm"] or parsed["is_cancel"]):
+        set_session_fields({"pending_confirmation": None}, session_id=session_id, memory_path=memory_path)
+        if parsed["is_cancel"]:
+            msg = "Understood — I kept your current plan as-is without modifying your Trip Diary."
+            append_turn("user", raw_clean, lang=lang, session_id=session_id, memory_path=memory_path)
+            append_turn("assistant", msg, lang=lang, agents_used=["Concierge"], session_id=session_id, memory_path=memory_path)
+            return {
+                "success": True, "language": lang, "reply": msg, "speech_text": msg,
+                "agents_used": ["Concierge"], "tasks": [{"agent": "Concierge", "step": "Cancelled pending action", "status": "done"}],
+                "cards": [], "active_plan": active or None, "preferences": prefs,
+                "saved_plans": list_saved_plans(session_id=session_id, memory_path=memory_path),
+            }
+        if pending_conf.get("action") == "save_diary":
+            p_args = pending_conf.get("params", {})
+            saved_res = save_plan_to_diary_verified(
+                p_args.get("starting_city", "Hyderabad"),
+                p_args.get("destination", "Araku"),
+                p_args.get("days", 3),
+                p_args.get("travelers", 2),
+                p_args.get("budget", 20000),
+            )
+            tid = saved_res["trip_id"]
+            if active:
+                active["diary_trip_id"] = tid
+                save_active_plan(active, session_id=session_id, memory_path=memory_path)
+            msg = f"Saved and verified in your **Trip Diary** (`{tid}`) for **{p_args.get('destination')}** ({p_args.get('days')} days, {p_args.get('travelers')} travelers)."
+            cards = [{"type": "links", "title": "Trip Diary Updated", "links": [{"label": "Open Trip Diary", "url": f"/trip-diary?trip_id={tid}"}]}]
+            append_turn("user", raw_clean, lang=lang, session_id=session_id, memory_path=memory_path)
+            append_turn("assistant", msg, lang=lang, agents_used=["TripDiaryVerifier"], session_id=session_id, memory_path=memory_path)
+            return {
+                "success": True, "language": lang, "reply": msg, "speech_text": strip_markdown_for_speech(msg),
+                "agents_used": ["TripDiaryVerifier"],
+                "tasks": [{"agent": "TripDiaryVerifier", "step": f"Verified diary entry {tid}", "status": "done"}],
+                "cards": cards, "active_plan": active or None, "preferences": prefs,
+                "saved_plans": list_saved_plans(session_id=session_id, memory_path=memory_path),
+            }
+
+    # ── 2. Explicit Resume Last Unfinished Plan ──
+    if parsed["is_resume"] and not parsed["destination"] and not parsed["budget"]:
+        resumed = resume_saved_plan(session_id=session_id, memory_path=memory_path)
+        if resumed:
+            active = resumed
+        elif not active:
+            msg = {
+                "en-IN": "You do not have a saved trip yet. Tell me where you would like to go—for example: \"Visakhapatnam to Kakinada for 2 days with 3 friends\".",
+                "te-IN": "ఇంకా సేవ్ చేసిన ట్రిప్ లేదు. ఉదాహరణకు \"విశాఖపట్నం నుండి కాకినాడ 2 రోజులు\" అని చెప్పండి.",
+                "hi-IN": "अभी कोई सेव किया गया ट्रिप नहीं है। बोलें: \"विशाखापत्तनम से काकीनाडा 2 दिन के लिए\"।",
+            }[lang]
+            append_turn("user", raw_clean, lang=lang, session_id=session_id, memory_path=memory_path)
+            append_turn("assistant", msg, lang=lang, agents_used=["TravelMemory"], session_id=session_id, memory_path=memory_path)
+            return {
+                "success": True, "language": lang, "reply": msg, "speech_text": strip_markdown_for_speech(msg),
+                "agents_used": ["TravelMemory"], "tasks": [{"agent": "TravelMemory", "step": "Checked saved plans", "status": "done"}],
+                "cards": [], "active_plan": None, "preferences": prefs,
+                "saved_plans": list_saved_plans(session_id=session_id, memory_path=memory_path),
+            }
+
+    # ── 3. Merge Clarified Pending Question if User Answered It ──
+    if pending_q:
+        p_intent = pending_q.get("pending_intent")
+        if p_intent == "hotel" and not parsed["is_hotel"]:
+            parsed["is_hotel"] = True
+        elif p_intent == "ride" and not parsed["is_ride"]:
+            parsed["is_ride"] = True
+        elif p_intent == "dining" and not parsed["is_dining"]:
+            parsed["is_dining"] = True
+        elif p_intent == "weather" and not parsed["is_emergency"]:
+            parsed["is_emergency"] = True
+        set_session_fields({"pending_question": None}, session_id=session_id, memory_path=memory_path)
+
+    # ── 4. Direct Page Navigation for Non-Technical Users ──
+    low_raw = raw_clean.lower()
+    active_dest_guess = parsed["destination"] or active.get("destination") or page_ctx.get("destination") or ""
+    if "open hotels" in low_raw or "hotels page" in low_raw:
+        url = f"/hotels?location={quote_plus(active_dest_guess)}" if active_dest_guess and active_dest_guess.lower() != "all" else "/hotels"
+        msg = f"Opening the Hotels page{f' for **{active_dest_guess}**' if active_dest_guess else ''}."
+        return {
+            "success": True, "language": lang, "reply": msg, "speech_text": strip_markdown_for_speech(msg),
+            "agents_used": ["NavigationConcierge"], "tasks": [{"agent": "Navigator", "step": "Redirecting to Hotels", "status": "done"}],
+            "cards": [], "client_action": {"type": "navigate_url", "url": url, "delay_ms": 900},
+            "active_plan": active or None, "preferences": prefs,
+            "saved_plans": list_saved_plans(session_id=session_id, memory_path=memory_path),
+        }
+    if "open trip diary" in low_raw or "open diary" in low_raw:
+        msg = "Taking you to your **Trip Diary & Expense Tracker**."
+        return {
+            "success": True, "language": lang, "reply": msg, "speech_text": strip_markdown_for_speech(msg),
+            "agents_used": ["NavigationConcierge"], "tasks": [{"agent": "Navigator", "step": "Redirecting to Trip Diary", "status": "done"}],
+            "cards": [], "client_action": {"type": "navigate_url", "url": "/trip-diary", "delay_ms": 900},
+            "active_plan": active or None, "preferences": prefs,
+            "saved_plans": list_saved_plans(session_id=session_id, memory_path=memory_path),
+        }
+    if "open dashboard" in low_raw or "open analytics" in low_raw:
+        msg = "Opening the **Travel Analytics Dashboard**."
+        return {
+            "success": True, "language": lang, "reply": msg, "speech_text": strip_markdown_for_speech(msg),
+            "agents_used": ["NavigationConcierge"], "tasks": [{"agent": "Navigator", "step": "Redirecting to Dashboard", "status": "done"}],
+            "cards": [], "client_action": {"type": "navigate_url", "url": "/dashboard", "delay_ms": 900},
+            "active_plan": active or None, "preferences": prefs,
+            "saved_plans": list_saved_plans(session_id=session_id, memory_path=memory_path),
+        }
+
+    # ── 5. Clarify Missing Essential Location Before Running Targeted Actions ──
+    resolved_dest = parsed["destination"] or active.get("destination") or page_ctx.get("destination")
+    if (parsed["is_hotel"] or parsed["is_ride"] or parsed["is_dining"] or parsed["is_emergency"]) and not resolved_dest and not parsed["is_plan"]:
+        intent_key = "hotel" if parsed["is_hotel"] else ("ride" if parsed["is_ride"] else ("dining" if parsed["is_dining"] else "weather"))
+        q_map = {
+            "hotel": "Which destination would you like me to find feasible stays in?",
+            "ride": "Which city or landmark should I check ride and cab options for?",
+            "dining": "Which destination are you dining in?",
+            "weather": "Which destination's weather and backup options should I check?",
+        }
+        q_text = q_map[intent_key]
+        set_session_fields({"pending_question": {"pending_intent": intent_key}}, session_id=session_id, memory_path=memory_path)
+        append_turn("user", raw_clean, lang=lang, session_id=session_id, memory_path=memory_path)
+        append_turn("assistant", q_text, lang=lang, agents_used=["Concierge"], session_id=session_id, memory_path=memory_path)
+        return {
+            "success": True, "language": lang, "reply": q_text, "speech_text": q_text,
+            "agents_used": ["Concierge"], "tasks": [{"agent": "Concierge", "step": "Requested missing destination", "status": "done"}],
+            "cards": [], "active_plan": active or None, "preferences": prefs,
+            "saved_plans": list_saved_plans(session_id=session_id, memory_path=memory_path),
+        }
+
+    # ── 6. Merge Context: New Turn -> Active Plan -> Page Context -> Preferences -> Sensible Defaults ──
+    is_new_trip_request = bool(
+        parsed["destination"]
+        and active.get("destination")
+        and parsed["destination"].lower() != active["destination"].lower()
+        and (parsed["is_plan"] or parsed["days"] or parsed["budget"] or parsed["starting_city"])
+    )
+    is_local_ride_only = bool(parsed["is_ride"] and not parsed["is_plan"])
+    starting_city = parsed["starting_city"] or active.get("starting_city") or page_ctx.get("starting_city") or prefs.get("home_city") or "Hyderabad"
+    if is_local_ride_only:
+        destination = _resolve_ride_city(parsed, active, page_ctx)
+    else:
+        destination = parsed["destination"] or active.get("destination") or page_ctx.get("destination") or "all"
+
+    # When starting a brand new trip to a different destination, do NOT carry over stale days/travelers/budget from the old trip
+    base_active = {} if is_new_trip_request else active
+    if parsed.get("delta_days"):
+        base_d = int(base_active.get("days") or page_ctx.get("days") or 3)
+        days = max(1, min(30, base_d + int(parsed["delta_days"])))
+    else:
+        days = parsed["days"] or base_active.get("days") or (3 if is_new_trip_request else int(page_ctx.get("days") or 3))
+    alt_days = parsed["alt_days"]
+    travelers = parsed["travelers"] or base_active.get("travelers") or (2 if is_new_trip_request else int(page_ctx.get("travelers") or 2))
+
+    # Smart default budget when user specifies route + group without stating a number yet
+    had_explicit_budget = parsed["budget"] is not None
+    default_smart_budget = max(20000, days * travelers * 3000) if (parsed["destination"] and not base_active.get("budget")) else 20000
+    budget = parsed["budget"] or base_active.get("budget") or (default_smart_budget if is_new_trip_request else int(page_ctx.get("budget") or default_smart_budget))
+    travel_style = parsed["travel_style"] or base_active.get("travel_style") or prefs.get("travel_style") or "all"
+
+    pref_updates = {"preferred_language": lang}
+    if parsed["starting_city"] and not is_local_ride_only:
+        pref_updates["home_city"] = parsed["starting_city"]
+    if parsed["travel_style"]:
+        pref_updates["travel_style"] = parsed["travel_style"]
+    prefs = update_preferences(pref_updates, session_id=session_id, memory_path=memory_path)
+
+    # ── 7. Standalone Concierge Capabilities (Analytics / Currency / Confirmation / Mutations) ──
+    cards = []
+    tasks = []
+    agents_used = []
+    body_sections = []
+    speech_parts = []
+    client_action = None
+
+    # Confirmation Request before saving trip to Trip Diary
+    if parsed["sync_diary"] and not (parsed["is_confirm"] or "confirm" in low_raw):
+        target_d = destination if destination.lower() != "all" else (active.get("destination") or "Araku")
+        set_session_fields(
+            {
+                "pending_confirmation": {
+                    "action": "save_diary",
+                    "params": {
+                        "starting_city": starting_city,
+                        "destination": target_d,
+                        "days": days,
+                        "travelers": travelers,
+                        "budget": budget,
+                    },
+                }
+            },
+            session_id=session_id,
+            memory_path=memory_path,
+        )
+        msg = f"Before I add this to your Trip Diary, please confirm: save **{target_d}** ({days} days, {travelers} travelers, ₹{budget:,} budget)?"
+        cards = [
+            {
+                "type": "confirmation",
+                "title": "Confirm Trip Diary Entry",
+                "detail": f"{starting_city} → {target_d} • {days} days • {travelers} travelers",
+                "confirm_text": "Yes, save to Trip Diary",
+                "cancel_text": "Cancel",
+            }
+        ]
+        append_turn("user", raw_clean, lang=lang, session_id=session_id, memory_path=memory_path)
+        append_turn("assistant", msg, lang=lang, agents_used=["Concierge"], session_id=session_id, memory_path=memory_path)
+        return {
+            "success": True, "language": lang, "reply": msg, "speech_text": strip_markdown_for_speech(msg),
+            "agents_used": ["Concierge"], "tasks": [{"agent": "Concierge", "step": "Awaiting confirmation to write Trip Diary", "status": "done"}],
+            "cards": cards, "active_plan": active or None, "preferences": prefs,
+            "saved_plans": list_saved_plans(session_id=session_id, memory_path=memory_path),
+        }
+
+    # Analytics / Currency direct queries
+    if (parsed["is_analytics"] or parsed["is_currency"]) and not parsed["is_plan"] and not parsed["is_budget_mod"]:
+        ac_res = AnalyticsCurrencyAgent().safe_run({
+            "analytics_mode": "currency" if parsed["is_currency"] else "analytics",
+            "convert_amount": parsed["budget"] or active.get("budget") or 20000,
+            "from_currency": "INR",
+            "to_currency": parsed["to_currency"],
+        })
+        agents_used.append(ac_res.agent_name)
+        tasks.extend(ac_res.tasks)
+        cards.extend(ac_res.cards)
+        append_turn("user", raw_clean, lang=lang, session_id=session_id, memory_path=memory_path)
+        append_turn("assistant", ac_res.summary, lang=lang, agents_used=agents_used, tasks=tasks, session_id=session_id, memory_path=memory_path)
+        return {
+            "success": True, "language": lang, "reply": ac_res.summary, "speech_text": ac_res.speech_summary,
+            "agents_used": agents_used, "tasks": tasks, "cards": cards,
+            "active_plan": active or None, "preferences": prefs,
+            "saved_plans": list_saved_plans(session_id=session_id, memory_path=memory_path),
+        }
+
+    # ── 8. Dynamic Mutations on Active Trip ──
+    mutated_itinerary = None
+    mutated_stays = None
+    mutated_weather = None
+
+    if parsed["is_remove_dest"] and active.get("destination"):
+        active = {}
+        destination = "all"
+        body_sections.append("Removed the previous destination from your active draft. Let me suggest fresh options that match your budget.")
+
+    if parsed["is_replace_hotel"] and destination.lower() != "all":
+        rep = replace_expensive_hotel(active, destination, days, travelers, budget)
+        agents_used.append("AccommodationResearchAgent")
+        tasks.append({"agent": "Stay Optimizer", "step": f"Searched stays under ₹{rep['nightly_cap']:,}/night", "status": "done"})
+        body_sections.append(rep["message"])
+        speech_parts.append(strip_markdown_for_speech(rep["message"]))
+        if rep.get("stays"):
+            mutated_stays = rep["stays"]
+            cards.append({
+                "type": "stays",
+                "title": f"Feasible Stays · {destination}",
+                "subtitle": f"Sized for {rep['rooms']} room(s) • reference estimates (≤ ₹{rep['nightly_cap']:,}/night)",
+                "items": [
+                    {
+                        "name": s.get("name"),
+                        "price": int(float(s.get("price") or 0)),
+                        "rating": s.get("rating", "Verified"),
+                        "address": s.get("address", destination),
+                        "book_url": f"/book?type=Hotel&name={quote_plus(str(s.get('name')))}&price={int(float(s.get('price') or 0))}&location={quote_plus(destination)}",
+                    }
+                    for s in rep["stays"]
+                ],
+                "more_url": f"/hotels?location={quote_plus(destination)}",
+            })
+
+    if parsed["is_add_activity"] and destination.lower() != "all":
+        act_res = add_activities_to_itinerary(active, destination, travel_style or "adventure", days)
+        agents_used.append("TravelPlanningAgent")
+        tasks.append({"agent": "Itinerary Curator", "step": f"Added {travel_style or 'curated'} highlights", "status": "done"})
+        if act_res.get("added_spots"):
+            mutated_itinerary = act_res["itinerary_days"]
+            msg_act = f"Added **{', '.join(act_res['added_spots'])}** to your {days}-day **{destination}** itinerary."
+            body_sections.append(msg_act)
+            speech_parts.append(strip_markdown_for_speech(msg_act))
+
+    if parsed["is_weather_reorg"] and destination.lower() != "all":
+        w_res = reorganize_itinerary_for_weather(active, destination, days)
+        mutated_weather = w_res["weather"]
+        mutated_itinerary = w_res["itinerary_days"]
+        agents_used.append("EmergencyReplanningAgent")
+        tasks.append({"agent": "Weather Replanner", "step": f"Checked {destination} weather & reordered stops", "status": "done"})
+        cond = mutated_weather.get("condition", "Clear")
+        w_msg = (
+            f"Weather in **{destination}** shows **{cond}** ({mutated_weather.get('temp_max', '--')}°C). "
+            + ("Prioritized indoor spots (**" + ", ".join(w_res["indoor_spots"][:2]) + "**) for Day 1." if w_res["is_rainy"] and w_res["indoor_spots"] else "Conditions look favorable for outdoor sightseeing.")
+        )
+        body_sections.append(w_msg)
+        speech_parts.append(strip_markdown_for_speech(w_msg))
+
+    # ── 9. Coordinate Specialised Agents for Planning / Stays / Dining / Rides / Weather ──
+    agents_to_run = []
+    if parsed["is_budget_mod"]:
+        if not parsed["destination"] and destination.lower() == "all":
+            agents_to_run.append("discovery")
+        agents_to_run.extend(["planner", "budget", "accommodation"])
+    elif parsed["is_emergency"] and not parsed["is_weather_reorg"]:
+        agents_to_run.append("emergency")
+    elif parsed["is_hotel"] and not parsed["is_plan"] and not parsed["is_replace_hotel"]:
+        agents_to_run.extend(["accommodation", "budget"])
+    elif parsed["is_discovery"] and not parsed["is_plan"]:
+        agents_to_run.extend(["discovery", "budget"])
+    elif parsed["is_group"] and not parsed["is_plan"] and not parsed["budget"] and not parsed["is_ride"]:
+        agents_to_run.append("group")
+    elif parsed["is_plan"] or (not parsed["is_dining"] and not parsed["is_ride"] and not parsed["is_replace_hotel"] and not parsed["is_add_activity"] and not parsed["is_weather_reorg"]):
+        if destination.lower() == "all":
+            agents_to_run.append("discovery")
+        agents_to_run.extend(["planner", "budget"])
+        if parsed["is_hotel"] or had_explicit_budget or parsed["budget"] or parsed["destination"]:
+            agents_to_run.append("accommodation")
+        if travelers >= 3 or parsed["is_group"]:
+            agents_to_run.append("group")
+
+    ordered_keys = list(dict.fromkeys(agents_to_run))
+    shared_ctx = {
+        "message": raw_clean,
+        "language": lang,
+        "starting_city": starting_city,
+        "home_city": prefs.get("home_city", ""),
+        "destination": destination,
+        "days": days,
+        "travelers": travelers,
+        "budget": budget,
+        "travel_style": travel_style,
+        "sync_to_diary": False,
+    }
+    agent_instances = {
+        "discovery": DestinationDiscoveryAgent(),
+        "planner": TravelPlanningAgent(),
+        "budget": BudgetGuardianAgent(),
+        "accommodation": AccommodationResearchAgent(),
+        "emergency": EmergencyReplanningAgent(),
+        "group": GroupCoordinationAgent(),
+    }
+
+    planner_data = {}
+    budget_data = {}
+    accom_data = {}
+    group_data = {}
+    emerg_data = {}
+    results = []
+
+    for key in ordered_keys:
+        res = agent_instances[key].safe_run(shared_ctx)
+        results.append(res)
+        if res.agent_name not in agents_used:
+            agents_used.append(res.agent_name)
+        tasks.extend(res.tasks)
+        if key == "discovery" and res.success:
+            lead = res.data.get("lead_destination")
+            if lead and shared_ctx["destination"].lower() in ("all", "anywhere", ""):
+                shared_ctx["destination"] = lead
+        elif key == "planner" and res.success:
+            planner_data = res.data
+            if res.data.get("top_pick"):
+                shared_ctx["top_pick"] = res.data["top_pick"]
+                shared_ctx["estimated_total"] = res.data["top_pick"].get("Total_Cost", budget)
+            if res.data.get("chosen_destination"):
+                shared_ctx["destination"] = res.data["chosen_destination"]
+        elif key == "budget" and res.success:
+            budget_data = res.data
+            if res.data.get("estimated_total"):
+                shared_ctx["estimated_total"] = res.data["estimated_total"]
+        elif key == "accommodation" and res.success:
+            accom_data = res.data
+            shared_ctx["accom_data"] = res.data
+        elif key == "group" and res.success:
+            group_data = res.data
+        elif key == "emergency" and res.success:
+            emerg_data = res.data
+
+    final_dest = canonical_place_name(shared_ctx["destination"])
+    if final_dest.lower() == "all":
+        final_dest = "Araku"
+
+    # Build dining & ride bundles whenever requested!
+    if parsed["is_dining"]:
+        d_text, d_speech, d_card = _build_dining_bundle(final_dest, travelers, lang=lang)
+        agents_used.append("DiningConcierge")
+        tasks.append({"agent": "Dining Concierge", "step": f"Curated dining for {final_dest}", "status": "done"})
+        body_sections.append(d_text)
+        speech_parts.append(d_speech)
+        cards.append(d_card)
+
+    if parsed["is_ride"]:
+        r_text, r_speech, r_card = _build_ride_bundle(
+            final_dest,
+            travelers,
+            pickup=parsed.get("pickup", ""),
+            dropoff=parsed.get("dropoff", ""),
+            lang=lang,
+            raw_text=raw_clean,
+        )
+        agents_used.append("RideConcierge")
+        tasks.append({"agent": "Ride Concierge", "step": f"Compared Rapido, Ola & Uber fares in {final_dest}", "status": "done"})
+        body_sections.append(r_text)
+        speech_parts.append(r_speech)
+        cards.append(r_card)
+
+        wants_ride_launch = any(w in low_raw for w in ("search", "book", "open", "launch", "compare"))
+        if wants_ride_launch:
+            ride_urls = r_card.get("compare_urls") or [it["book_url"] for it in r_card.get("items", []) if it.get("book_url")]
+            lowest = r_card.get("lowest_pick") or {}
+            client_action = {
+                "type": "open_ride",
+                "label": f"Opening lowest feasible {lowest.get('provider', 'Rapido')} {lowest.get('vehicle', '')} ({lowest.get('price', '')})",
+                "best_url": lowest.get("book_url") or (ride_urls[0] if ride_urls else r_card.get("maps_url")),
+                "urls": ride_urls[:3],
+                "maps_url": r_card.get("maps_url"),
+                "pickup": parsed.get("pickup", ""),
+                "dropoff": parsed.get("dropoff", ""),
+                "delay_ms": 900,
+            }
+
+    # Optional comparison when user asked "three or four days"
+    alt_day_summary = ""
+    if alt_days and alt_days != days:
+        alt_guide = get_destination_master_guide(final_dest, "", days=alt_days)
+        alt_itin = alt_guide.get("enthusiastic_itinerary", [])
+        extra_day = alt_itin[-1] if len(alt_itin) >= alt_days else None
+        extra_spots = ", ".join(s.get("title") for s in (extra_day or {}).get("slots", [])[:2] if s.get("title"))
+        alt_day_summary = f"\n\n**{alt_days}-Day Option:** Adding Day {alt_days} lets you comfortably cover {extra_spots or 'additional sightseeing and relaxed dining'}."
+
+    # Persist updated active plan
+    est_total = budget_data.get("estimated_total") or shared_ctx.get("estimated_total") or budget
+    stays_list = mutated_stays or accom_data.get("recommended_stays") or []
+    itin_days = mutated_itinerary or [
+        {
+            "day_number": d.get("day_number"),
+            "highlights": [sl.get("title") for sl in d.get("slots", [])[:3] if sl.get("title")],
+        }
+        for d in (planner_data.get("itinerary") or [])[:days]
+    ] or active.get("itinerary_days", [])
+
+    if is_local_ride_only and active.get("destination"):
+        saved_active = active
+    else:
+        plan_snapshot = {
+            "starting_city": starting_city,
+            "destination": final_dest,
+            "days": days,
+            "travelers": travelers,
+            "budget": budget,
+            "estimated_total": est_total,
+            "within_budget": not bool(budget_data.get("is_over_budget", est_total > budget)),
+            "travel_style": travel_style,
+            "recommended_stays": [
+                {"name": s.get("name"), "price": s.get("price"), "rating": s.get("rating")}
+                for s in stays_list[:3]
+            ],
+            "itinerary_days": itin_days,
+            "last_weather": mutated_weather or emerg_data.get("weather") or active.get("last_weather"),
+            "diary_trip_id": group_data.get("diary_trip_id") or active.get("diary_trip_id"),
+        }
+        saved_active = save_active_plan(
+            plan_snapshot,
+            archive_existing=is_new_trip_request,
+            session_id=session_id,
+            memory_path=memory_path,
+        )
+
+    # Assemble structured concierge Cards (Itinerary, Stays, Weather, Quick Navigation)
+    if itin_days and (planner_data or mutated_itinerary):
+        cards.append({
+            "type": "itinerary",
+            "title": f"{days}-Day Itinerary · {starting_city} → {final_dest}",
+            "subtitle": f"{travelers} travelers • Est. ₹{int(est_total):,}",
+            "days": itin_days[:4],
+            "apply_params": {
+                "starting_city": starting_city,
+                "target_state": final_dest,
+                "days": days,
+                "travelers": travelers,
+                "budget": max(int(budget), int(est_total)) if not had_explicit_budget else int(budget),
+                "budget_currency": "INR",
+            } if page_ctx.get("on_results") else None,
+        })
+
+    if stays_list and not mutated_stays:
+        rooms = math.ceil(travelers / 2.0)
+        cards.append({
+            "type": "stays",
+            "title": f"Recommended Stays · {final_dest}",
+            "subtitle": f"{rooms} room(s) needed • reference dataset estimates",
+            "items": [
+                {
+                    "name": s.get("name"),
+                    "price": int(float(s.get("price") or 0)),
+                    "rating": s.get("rating", "Verified"),
+                    "address": s.get("address", final_dest),
+                    "book_url": f"/book?type=Hotel&name={quote_plus(str(s.get('name')))}&price={int(float(s.get('price') or 0))}&location={quote_plus(final_dest)}",
+                }
+                for s in stays_list[:3]
+            ],
+            "more_url": f"/hotels?location={quote_plus(final_dest)}",
+        })
+
+    if emerg_data:
+        w = emerg_data.get("weather", {})
+        cards.append({
+            "type": "weather",
+            "title": f"Weather & Support · {final_dest}",
+            "condition": w.get("condition", "Clear"),
+            "temp": f"{w.get('temp_max', '--')}°C / {w.get('temp_min', '--')}°C",
+            "backups": emerg_data.get("indoor_backups", [])[:3],
+        })
+
+    # Hands-Free Auto-Navigation (`client_action`) when planning from Home / Planner / Hotels, OR when starting a new destination/route while already on results.html!
+    wants_page_apply = any(w in low_raw for w in ("update page", "update the page", "apply to page", "refresh page", "locate me"))
+    should_nav_planner = (
+        (parsed["is_plan"] and parsed["destination"] and not page_ctx.get("on_results") and not parsed["is_ride"])
+        or (parsed["is_plan"] and (is_new_trip_request or (parsed["starting_city"] and parsed["destination"])) and not parsed["is_ride"])
+        or (wants_page_apply and final_dest.lower() != "all")
+    )
+    if should_nav_planner:
+        # Preserve State target (e.g. "Goa", "Kerala") when user explicitly asked for a State so results.html lists all spots in that State
+        nav_target = parsed["destination"] if (parsed["destination"] and any(parsed["destination"].lower() == s.lower() for s in STATE_INFO.keys())) else final_dest
+        nav_budget = max(int(budget), int(est_total)) if not had_explicit_budget else int(budget)
+        client_action = {
+            "type": "navigate_planner",
+            "label": f"Opening your {days}-day {nav_target} trip",
+            "params": {
+                "starting_city": starting_city,
+                "target_state": nav_target,
+                "days": days,
+                "travelers": travelers,
+                "budget": nav_budget,
+                "budget_currency": "INR",
+            },
+            "delay_ms": 1500,
+        }
+
+    # Synthesize crisp concierge prose in logical order: Plan/Budget -> Itinerary Highlights -> Stays -> Dining/Rides -> Navigation
+    header_prefix = _localize_header_note(lang, final_dest, days, budget)
+    concise_parts = []
+    if results:
+        if planner_data or budget_data:
+            over_flag = bool(budget_data.get("is_over_budget"))
+            rem_inr = int(budget_data.get("remaining_inr", budget - est_total))
+            if lang == "te-IN":
+                margin_txt = f"బడ్జెట్ కంటే ₹{abs(rem_inr):,} ఎక్కువ" if over_flag else f"బడ్జెట్‌లో ₹{rem_inr:,} ఆదా అవుతాయి"
+                concise_parts.append(
+                    f"**{starting_city} → {final_dest}** కోసం **{days} రోజులు**, **{travelers} మంది** ట్రిప్ సిద్ధం చేశాను "
+                    f"(అంచనా మొత్తం **₹{int(est_total):,}** / బడ్జెట్ **₹{budget:,}** — {margin_txt})."
+                )
+                if over_flag and budget_data.get("under_budget_alternatives"):
+                    alt0 = budget_data["under_budget_alternatives"][0]
+                    concise_parts.append(f"బడ్జెట్‌లో సరిపోయే ప్రత్యామ్నాయం: **{alt0['Destination']}** (**₹{alt0['Total_Cost']:,}**).")
+            elif lang == "hi-IN":
+                margin_txt = f"बजट से ₹{abs(rem_inr):,} अधिक" if over_flag else f"बजट में ₹{rem_inr:,} बचते हैं"
+                concise_parts.append(
+                    f"**{starting_city} → {final_dest}** के लिए **{days} दिन**, **{travelers} यात्रियों** की योजना तैयार है "
+                    f"(अनुमानित कुल **₹{int(est_total):,}** / बजट **₹{budget:,}** — {margin_txt})."
+                )
+                if over_flag and budget_data.get("under_budget_alternatives"):
+                    alt0 = budget_data["under_budget_alternatives"][0]
+                    concise_parts.append(f"बजट में बेहतर विकल्प: **{alt0['Destination']}** (**₹{alt0['Total_Cost']:,}**).")
+            else:
+                concise_parts.append(
+                    f"I have prepared your **{days}-day {starting_city} → {final_dest}** plan for **{travelers} traveler{'s' if travelers > 1 else ''}** "
+                    f"(estimated total **₹{int(est_total):,}** vs **₹{budget:,}** budget"
+                    + (f" — ₹{abs(rem_inr):,} over target" if over_flag else f" — ₹{rem_inr:,} under budget")
+                    + ")."
+                )
+                if over_flag and budget_data.get("under_budget_alternatives"):
+                    alt0 = budget_data["under_budget_alternatives"][0]
+                    concise_parts.append(f"Under-budget alternative: **{alt0['Destination']}** at **₹{alt0['Total_Cost']:,}**.")
+        else:
+            for r in results:
+                if r.summary:
+                    concise_parts.append(r.summary)
+
+    if stays_list and not mutated_stays:
+        stay_bits = [
+            f"**{s.get('name')}** (₹{int(float(s.get('price') or 0)):,}/night, ★ {s.get('rating', 'Verified')})"
+            for s in stays_list[:2]
+        ]
+        if lang == "te-IN":
+            concise_parts.append("సరిపోయే హోటల్స్: " + " · ".join(stay_bits) + ".")
+        elif lang == "hi-IN":
+            concise_parts.append("उपयुक्त होटल विकल्प: " + " · ".join(stay_bits) + ".")
+        else:
+            stay_label = "Feasible stay pick: " if len(stays_list[:2]) == 1 else "Feasible stay picks: "
+            concise_parts.append(stay_label + " · ".join(stay_bits) + ".")
+
+    concise_parts.extend(body_sections)
+
+    if client_action and client_action["type"] == "navigate_planner":
+        if lang == "te-IN":
+            concise_parts.append("పూర్తి ట్రిప్ వివరాల పేజీని ఇప్పుడే తెరుస్తున్నాను.")
+        elif lang == "hi-IN":
+            concise_parts.append("अब मैं आपको पूरी ट्रिप के रिजल्ट पेज पर ले जा रहा हूँ।")
+        else:
+            concise_parts.append("Taking you to the full trip results page now—stay, dining & itinerary references are ready below.")
+
+    reply_md = header_prefix + "\n\n".join(concise_parts) + alt_day_summary
+
+    # Build clean voice spoken summary matching selected/transmitted language
+    if client_action and client_action["type"] == "navigate_planner":
+        if lang == "te-IN":
+            speech = f"{starting_city} నుండి {final_dest}కు {travelers} మందికి {days} రోజుల ట్రిప్ సిద్ధం చేశాను. పూర్తి వివరాల పేజీని తెరుస్తున్నాను."
+        elif lang == "hi-IN":
+            speech = f"{starting_city} से {final_dest} के लिए {travelers} यात्रियों की {days} दिन की योजना तैयार है। अब रिजल्ट पेज खोल रहा हूँ।"
+        else:
+            speech = (
+                f"I have planned your {days}-day trip from {starting_city} to {final_dest} for {travelers} travelers. "
+                f"Opening the full trip results page now—once there, you can ask me about stays, dining, extending days, or booking a cab."
+            )
+    elif speech_parts:
+        speech = " ".join(speech_parts)
+    elif budget_data:
+        alts = budget_data.get("under_budget_alternatives") or []
+        speech = _localize_voice_intro(
+            lang, final_dest, days, budget,
+            bool(budget_data.get("is_over_budget")),
+            int(budget_data.get("remaining_inr", 0)),
+            under_alt=alts[0]["Destination"] if alts else None,
+        )
+        if stays_list:
+            top_stay = stays_list[0]
+            top_p = int(float(top_stay.get("price") or 0))
+            if lang == "te-IN":
+                speech += f" ఉత్తమ హోటల్ {top_stay.get('name')} సుమారు {top_p:,} రూపాయలు."
+            elif lang == "hi-IN":
+                speech += f" सबसे अच्छा होटल {top_stay.get('name')} लगभग {top_p:,} रुपये प्रति रात है।"
+            else:
+                speech += f" Top stay estimate is {top_stay.get('name')} at rupees {top_p:,} per night."
+        if alt_day_summary and lang == "en-IN":
+            speech += f" I also included a {alt_days}-day comparison on screen."
+    elif results and results[0].speech_summary:
+        speech = " ".join(r.speech_summary for r in results[:2] if r.speech_summary)
+    else:
+        speech = strip_markdown_for_speech(reply_md)
+
+    append_turn("user", raw_clean, lang=lang, session_id=session_id, memory_path=memory_path)
+    append_turn(
+        "assistant",
+        reply_md,
+        lang=lang,
+        agents_used=agents_used,
+        tasks=tasks,
+        cards=cards,
+        session_id=session_id,
+        memory_path=memory_path,
+    )
+
+    return {
+        "success": True,
+        "language": lang,
+        "reply": reply_md,
+        "speech_text": strip_markdown_for_speech(speech, max_chars=520),
+        "agents_used": agents_used,
+        "tasks": tasks,
+        "cards": cards,
+        "client_action": client_action,
+        "active_plan": saved_active,
+        "preferences": prefs,
+        "saved_plans": list_saved_plans(session_id=session_id, memory_path=memory_path),
+    }

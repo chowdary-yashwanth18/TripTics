@@ -24,6 +24,7 @@ Thumbs.db
 # Flask session / instance
 instance/
 *.sqlite
+data/agent_memory.json
 
 # Test artifacts
 smoke_test.py

@@ -331,19 +331,93 @@ def recommend_destinations(df, budget, days, travelers, trip_type='all', budget_
             'best_season': best_season_val
         }
 
-        # Smart Budget Engine
+        # Smart Budget Engine (adapts transport mode & tier within realistic floors if baseline exceeds budget)
+        base_hotel = float(row.get('Avg_Hotel_Per_Day', 2000))
+        base_food = float(row.get('Avg_Food_Per_Day_Per_Person', 600))
+        base_local = float(row.get('Avg_Local_Travel_Per_Day', 400))
+        base_shop = float(row.get('Avg_Shopping_Cost', 1000))
+
+        chosen_out = outbound_options[0] if outbound_options else None
+        chosen_ret = return_options[0] if return_options else None
+
         budget_report = calculate_comprehensive_budget(
             days=days,
             travelers=travelers,
             user_budget=budget,
-            avg_hotel_per_day=float(row.get('Avg_Hotel_Per_Day', 2000)),
-            avg_food_per_day_per_person=float(row.get('Avg_Food_Per_Day_Per_Person', 600)),
-            avg_local_travel_per_day=float(row.get('Avg_Local_Travel_Per_Day', 400)),
-            avg_shopping_per_person=float(row.get('Avg_Shopping_Cost', 1000)),
-            outbound_option=outbound_options[0] if outbound_options else None,
-            return_option=return_options[0] if return_options else None,
+            avg_hotel_per_day=base_hotel,
+            avg_food_per_day_per_person=base_food,
+            avg_local_travel_per_day=base_local,
+            avg_shopping_per_person=base_shop,
+            outbound_option=chosen_out,
+            return_option=chosen_ret,
             currency="INR"
         )
+
+        if budget > 0 and budget_report['total_cost'] > budget:
+            # 1. Pick budget-appropriate non-flight transport (Train preferred, else Bus, else cheapest) when user chose 'any'/'all'
+            if (not outbound_transport or outbound_transport.lower() in ('any', 'all')) and outbound_options:
+                pref_order = {'train': 0, 'bus': 1, 'flight': 2, 'cab': 3}
+                out_sorted = sorted(
+                    outbound_options,
+                    key=lambda o: (pref_order.get(str(o.get('mode', '')).lower(), 4), float(o.get('price', 999999)))
+                )
+                chosen_out = out_sorted[0]
+                outbound_options = [chosen_out] + [o for o in outbound_options if o is not chosen_out]
+            if (not return_transport or return_transport.lower() in ('any', 'all')) and return_options:
+                pref_order = {'train': 0, 'bus': 1, 'flight': 2, 'cab': 3}
+                ret_sorted = sorted(
+                    return_options,
+                    key=lambda o: (pref_order.get(str(o.get('mode', '')).lower(), 4), float(o.get('price', 999999)))
+                )
+                chosen_ret = ret_sorted[0]
+                return_options = [chosen_ret] + [o for o in return_options if o is not chosen_ret]
+
+            budget_report = calculate_comprehensive_budget(
+                days=days,
+                travelers=travelers,
+                user_budget=budget,
+                avg_hotel_per_day=base_hotel,
+                avg_food_per_day_per_person=base_food,
+                avg_local_travel_per_day=base_local,
+                avg_shopping_per_person=base_shop,
+                outbound_option=chosen_out,
+                return_option=chosen_ret,
+                currency="INR"
+            )
+
+            # 2. If domestic trip still exceeds target, adapt stay/food/shopping down to budget-tier India floors
+            if not is_international and budget_report['total_cost'] > budget:
+                import math as _math
+                nights_cnt = max(0, days - 1)
+                rooms_cnt = _math.ceil(travelers / 2.0)
+                travel_total = budget_report['breakdown'][0]['amount'] + budget_report['breakdown'][1]['amount']
+                # Leave a slight rounding safety margin so 10% reserve doesn't overshoot target by a few hundred rupees
+                target_subtotal = max(0.0, (budget / 1.10) - travel_total - max(100.0, budget * 0.015))
+                # Cap luxury shopping first before touching essentials
+                capped_shop = min(base_shop, 500.0)
+                non_shop_base = (
+                    (base_hotel * nights_cnt * rooms_cnt)
+                    + (base_food * travelers * days)
+                    + (base_local * days)
+                )
+                rem_after_shop = max(0.0, target_subtotal - (capped_shop * travelers))
+                scale = min(1.0, rem_after_shop / non_shop_base) if non_shop_base > 0 else 1.0
+                fit_hotel = max(min(base_hotel, 1100.0), int(base_hotel * scale))
+                fit_food = max(min(base_food, 400.0), int(base_food * scale))
+                fit_local = max(min(base_local, 250.0), int(base_local * scale))
+                fit_shop = max(min(capped_shop, 250.0), int(capped_shop * scale))
+                budget_report = calculate_comprehensive_budget(
+                    days=days,
+                    travelers=travelers,
+                    user_budget=budget,
+                    avg_hotel_per_day=fit_hotel,
+                    avg_food_per_day_per_person=fit_food,
+                    avg_local_travel_per_day=fit_local,
+                    avg_shopping_per_person=fit_shop,
+                    outbound_option=chosen_out,
+                    return_option=chosen_ret,
+                    currency="INR"
+                )
 
         costs = {
             'total': budget_report['total_cost'],
