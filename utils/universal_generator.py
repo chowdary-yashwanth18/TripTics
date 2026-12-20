@@ -8,8 +8,16 @@ def categorize_places(places_list):
     import re
     from collections import defaultdict
     categorized = defaultdict(list)
+    seen_norm = set()
 
     for place in places_list:
+        place = str(place or "").strip()
+        if not place:
+            continue
+        norm = re.sub(r"[^a-z0-9]+", " ", re.sub(r"\([^)]*\)", "", place.lower())).strip()
+        if norm in seen_norm:
+            continue
+        seen_norm.add(norm)
         lower_place = place.lower()
         if any(re.search(rf'\b{w}\b', lower_place) for w in ['fall', 'falls', 'waterfall', 'waterfalls', 'cascade', 'cascades']):
             categorized["Waterfalls & Cascades"].append(place)

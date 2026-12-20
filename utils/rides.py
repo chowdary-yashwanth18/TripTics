@@ -7,10 +7,153 @@ with realistic fares computed from actual pickup and drop-off tourist locations 
 """
 
 import hashlib
+import json
+import math
 import random
 import re
+import time
 import urllib.parse
+import urllib.request
 from utils.currency import get_currency_info
+
+_OSM_GEOCODE_CACHE = {}
+_OSRM_ROUTE_CACHE = {}
+_MISS_CACHE_TTL_SEC = 600
+
+
+def _haversine_km(lat1, lon1, lat2, lon2):
+    r = 6371.0
+    p1, p2 = math.radians(lat1), math.radians(lat2)
+    dp = math.radians(lat2 - lat1)
+    dl = math.radians(lon2 - lon1)
+    a = math.sin(dp / 2) ** 2 + math.cos(p1) * math.cos(p2) * math.sin(dl / 2) ** 2
+    return 2 * r * math.atan2(math.sqrt(a), math.sqrt(max(0.0, 1.0 - a)))
+
+
+def _geocode_osm_point(query_text, bias_pt=None):
+    key = str(query_text or "").strip().lower()
+    if not key:
+        return None
+    bkey = f"{key}|{round(bias_pt[0], 1)},{round(bias_pt[1], 1)}" if bias_pt else key
+    cached = _OSM_GEOCODE_CACHE.get(bkey)
+    if cached is not None:
+        exp_ts, val = cached
+        if val is not None or time.time() < exp_ts:
+            return val
+
+    # 1) Primary: OpenStreetMap Photon geocoder (no strict 1 req/s 429 throttling)
+    try:
+        purl = "https://photon.komoot.io/api/?limit=3&q=" + urllib.parse.quote_plus(query_text)
+        if bias_pt:
+            purl += f"&lat={bias_pt[0]:.5f}&lon={bias_pt[1]:.5f}"
+        preq = urllib.request.Request(purl, headers={"User-Agent": "TripTicsTravelApp/2.0 (verified-routing)"})
+        pdata = json.loads(urllib.request.urlopen(preq, timeout=2.5).read().decode("utf-8"))
+        feats = pdata.get("features") or []
+        if bias_pt and feats:
+            for feat in feats:
+                coords = (feat.get("geometry") or {}).get("coordinates") or []
+                if len(coords) >= 2:
+                    cand = (float(coords[1]), float(coords[0]))
+                    if _haversine_km(bias_pt[0], bias_pt[1], cand[0], cand[1]) <= 100:
+                        _OSM_GEOCODE_CACHE[bkey] = (0, cand)
+                        return cand
+        if feats:
+            coords = (feats[0].get("geometry") or {}).get("coordinates") or []
+            if len(coords) >= 2:
+                pt = (float(coords[1]), float(coords[0]))
+                _OSM_GEOCODE_CACHE[bkey] = (0, pt)
+                return pt
+    except Exception:
+        pass
+
+    # 2) Fallback: OpenStreetMap Nominatim geocoder
+    try:
+        url = "https://nominatim.openstreetmap.org/search?format=json&limit=1&q=" + urllib.parse.quote_plus(query_text)
+        req = urllib.request.Request(url, headers={"User-Agent": "TripTicsTravelApp/2.0 (verified-routing)"})
+        res = json.loads(urllib.request.urlopen(req, timeout=2.5).read().decode("utf-8"))
+        if res:
+            pt = (float(res[0]["lat"]), float(res[0]["lon"]))
+            _OSM_GEOCODE_CACHE[bkey] = (0, pt)
+            return pt
+    except Exception:
+        pass
+
+    _OSM_GEOCODE_CACHE[bkey] = (time.time() + _MISS_CACHE_TTL_SEC, None)
+    return None
+
+
+def _resolve_real_road_route(location, clean_pickup, clean_dropoff):
+    """Computes genuine road distance & realistic traffic duration via OpenStreetMap + OSRM."""
+    p_low = clean_pickup.lower()
+    d_low = clean_dropoff.lower()
+    if not clean_pickup or not clean_dropoff or p_low.startswith("current location") or d_low.startswith("top tourist spot"):
+        return None, None, False
+    if p_low == d_low:
+        return 0.5, 5, True
+
+    city = str(location or "").strip()
+    if city.lower() in ("all", "local area", ""):
+        city = ""
+
+    cache_key = f"{city.lower()}|{p_low}|{d_low}"
+    rcached = _OSRM_ROUTE_CACHE.get(cache_key)
+    if rcached is not None:
+        exp_ts, val = rcached
+        if val[2] or time.time() < exp_ts:
+            return val
+
+    city_pt = _geocode_osm_point(city) if city else None
+    q1 = f"{clean_pickup}, {city}" if (city and city.lower() not in p_low) else clean_pickup
+    q2 = f"{clean_dropoff}, {city}" if (city and city.lower() not in d_low) else clean_dropoff
+
+    pt1 = _geocode_osm_point(q1, bias_pt=city_pt)
+    if not pt1 and city:
+        cand1 = _geocode_osm_point(clean_pickup, bias_pt=city_pt)
+        if cand1 and (not city_pt or _haversine_km(city_pt[0], city_pt[1], cand1[0], cand1[1]) <= 80):
+            pt1 = cand1
+
+    pt2 = _geocode_osm_point(q2, bias_pt=city_pt)
+    if not pt2 and city:
+        cand2 = _geocode_osm_point(clean_dropoff, bias_pt=city_pt)
+        if cand2 and (not city_pt or _haversine_km(city_pt[0], city_pt[1], cand2[0], cand2[1]) <= 80):
+            pt2 = cand2
+
+    if not pt1 or not pt2:
+        _OSRM_ROUTE_CACHE[cache_key] = (time.time() + _MISS_CACHE_TTL_SEC, (None, None, False))
+        return None, None, False
+
+    if city_pt and (_haversine_km(city_pt[0], city_pt[1], pt1[0], pt1[1]) > 100 or _haversine_km(city_pt[0], city_pt[1], pt2[0], pt2[1]) > 100):
+        _OSRM_ROUTE_CACHE[cache_key] = (time.time() + _MISS_CACHE_TTL_SEC, (None, None, False))
+        return None, None, False
+
+    # Query OSRM real driving distance
+    try:
+        rurl = f"https://router.project-osrm.org/route/v1/driving/{pt1[1]},{pt1[0]};{pt2[1]},{pt2[0]}?overview=false"
+        rreq = urllib.request.Request(rurl, headers={"User-Agent": "TripTicsTravelApp/2.0"})
+        rdata = json.loads(urllib.request.urlopen(rreq, timeout=2.5).read().decode("utf-8"))
+        routes = rdata.get("routes") or []
+        if routes:
+            dist_km = max(0.5, round(float(routes[0]["distance"]) / 1000.0, 1))
+            free_mins = float(routes[0]["duration"]) / 60.0
+            # Account for urban Indian traffic & pickup buffer cleanly
+            dur_mins = max(6, int(round(free_mins * 1.4 + 3)))
+            val = (dist_km, dur_mins, True)
+            _OSRM_ROUTE_CACHE[cache_key] = (0, val)
+            return val
+    except Exception:
+        pass
+
+    # If OSRM timed out but both real coordinates resolved, apply standard 1.35x road detour over geodesic
+    straight = _haversine_km(pt1[0], pt1[1], pt2[0], pt2[1])
+    if straight <= 150:
+        dist_km = max(0.5, round(straight * 1.35, 1))
+        dur_mins = max(6, int(round(dist_km * 2.2 + 3)))
+        val = (dist_km, dur_mins, True)
+        _OSRM_ROUTE_CACHE[cache_key] = (0, val)
+        return val
+
+    _OSRM_ROUTE_CACHE[cache_key] = (time.time() + _MISS_CACHE_TTL_SEC, (None, None, False))
+    return None, None, False
 
 # ── 1. Country Ride-Hailing Profiles ──────────────────────────────────────────
 COUNTRY_RIDE_SERVICES = {
@@ -785,43 +928,26 @@ def generate_ride_options(location, pickup="Current Location / Hotel", dropoff=N
     # Pre-encode URL parameters for deep linking
     encoded_dropoff = urllib.parse.quote_plus(f"{clean_dropoff}, {location}")
     encoded_pickup = urllib.parse.quote_plus(f"{clean_pickup}, {location}")
-    google_maps_url = f"https://www.google.com/maps/dir/?api=1&origin={encoded_pickup}&destination={encoded_dropoff}"
+    google_maps_url = f"https://www.google.com/maps/dir/?api=1&origin={encoded_pickup}&destination={encoded_dropoff}&travelmode=driving"
 
-    # Calculate realistic distance between pickup and dropoff
+    # Compute genuine road distance via OpenStreetMap Nominatim + OSRM (never fabricate MD5 fake distances)
     if distance_km is not None and float(distance_km) > 0:
         actual_distance = round(float(distance_km), 1)
+        duration_mins = max(5, int(actual_distance * 2.2 + 3))
+        distance_verified = True
     else:
-        # Deterministic hashing for consistent distance between specific spots
-        combined_route = f"{location.lower().strip()}-{clean_pickup.lower()}-{clean_dropoff.lower()}"
-        hash_val = int(hashlib.md5(combined_route.encode('utf-8')).hexdigest(), 16)
-        
-        pick_low = clean_pickup.lower()
-        drop_low = clean_dropoff.lower()
+        actual_distance, duration_mins, distance_verified = _resolve_real_road_route(location, clean_pickup, clean_dropoff)
 
-        if pick_low == drop_low:
-            actual_distance = 1.0
-        elif any(k in pick_low or k in drop_low for k in ['airport', 'aerodrome', 'terminal 1', 'terminal 2']):
-            actual_distance = round(22.0 + (hash_val % 140) / 10.0, 1) # 22 to 36 km
-        elif any(k in drop_low for k in ['cave', 'waterfall', 'hills', 'valley', 'national park', 'island', 'lake', 'sanctuary', 'dam']):
-            actual_distance = round(15.0 + (hash_val % 180) / 10.0, 1) # 15 to 33 km
-        elif any(k in pick_low or k in drop_low for k in ['station', 'bus stand', 'junction', 'railway', 'rtc', 'isbt']):
-            actual_distance = round(4.0 + (hash_val % 60) / 10.0, 1) # 4 to 10 km
-        elif any(k in drop_low for k in ['mall', 'bazaar', 'market', 'cafe', 'restaurant', 'rooftop', 'resort', 'park', 'temple']):
-            actual_distance = round(3.5 + (hash_val % 80) / 10.0, 1) # 3.5 to 11.5 km
-        else:
-            actual_distance = round(4.5 + (hash_val % 115) / 10.0, 1) # 4.5 to 16.0 km
-
-    # Duration: ~2.0 mins per km in city + 4 mins base pickup time
-    duration_mins = max(5, int(actual_distance * 2.2 + 3))
+    calc_distance = actual_distance if actual_distance is not None else 8.0
 
     rides = []
     for s in profile['services']:
-        # Compute realistic fare with base distance inclusion
+        # Compute relative tier ordering internally; live fares vary by real-time surge & traffic
         base_km = s.get('base_km', 1.5)
-        if actual_distance <= base_km:
+        if calc_distance <= base_km:
             raw_fare = s['base_fare']
         else:
-            raw_fare = s['base_fare'] + (s['per_km'] * (actual_distance - base_km))
+            raw_fare = s['base_fare'] + (s['per_km'] * (calc_distance - base_km))
         local_price = max(s['min_fare'], int(round(raw_fare)))
 
         # Convert to INR for comparison if foreign currency
@@ -878,6 +1004,7 @@ def generate_ride_options(location, pickup="Current Location / Hotel", dropoff=N
         'dropoff': clean_dropoff,
         'distance_km': actual_distance,
         'duration_mins': duration_mins,
+        'distance_verified': distance_verified,
         'google_maps_url': google_maps_url,
         'rides': rides
     }

@@ -44,6 +44,7 @@ def _default_session():
             "default_travelers": 2,
         },
         "active_plan": None,
+        "ride_state": None,
         "saved_plans": [],
         "history": [],
         "pending_confirmation": None,
@@ -235,10 +236,10 @@ def reset_session(session_id="default", keep_preferences=True, memory_path=None)
 
 
 def set_session_fields(fields_dict, session_id="default", memory_path=None):
-    """Updates top-level concierge state fields (e.g. pending_confirmation, mode)."""
+    """Updates top-level concierge state fields (e.g. pending_confirmation, mode, ride_state)."""
     if not isinstance(fields_dict, dict):
         return load_memory(session_id, memory_path)
-    allowed = {"pending_confirmation", "pending_question", "last_action_fingerprint", "mode"}
+    allowed = {"pending_confirmation", "pending_question", "last_action_fingerprint", "mode", "ride_state"}
     with _LOCK:
         store = _read_store(memory_path)
         _, sess = _ensure_session(store, session_id)
@@ -248,3 +249,21 @@ def set_session_fields(fields_dict, session_id="default", memory_path=None):
         sess["updated_at"] = _now_iso()
         _write_store(store, memory_path)
         return json.loads(json.dumps(sess))
+
+
+def update_ride_state(updates, replace=False, session_id="default", memory_path=None):
+    """Atomically merges or replaces structured ride-booking state across turns."""
+    with _LOCK:
+        store = _read_store(memory_path)
+        _, sess = _ensure_session(store, session_id)
+        base = {} if replace or not isinstance(sess.get("ride_state"), dict) else dict(sess["ride_state"])
+        if isinstance(updates, dict):
+            for k, v in updates.items():
+                if v is not None and v != "":
+                    base[k] = v
+                elif replace:
+                    base[k] = v
+        sess["ride_state"] = base
+        sess["updated_at"] = _now_iso()
+        _write_store(store, memory_path)
+        return json.loads(json.dumps(base))

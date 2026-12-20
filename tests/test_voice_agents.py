@@ -315,6 +315,9 @@ class TestStage4LuxuryConciergeAndMutations(unittest.TestCase):
             stay_cards = [c for c in t3.get("cards", []) if c.get("type") == "stays"]
             self.assertTrue(stay_cards)
             self.assertTrue(stay_cards[0]["items"])
+            self.assertNotIn("price", stay_cards[0]["items"][0])
+            self.assertTrue(stay_cards[0]["items"][0].get("rating"))
+            self.assertNotIn("/night", t3["reply"])
 
             # 4. Ask for dining
             t4 = orchestrate_voice_turn(
@@ -674,6 +677,296 @@ class TestStage4LuxuryConciergeAndMutations(unittest.TestCase):
             self.assertTrue(ride_cards)
             self.assertIn("Bangalore", ride_cards[0]["subtitle"])
             self.assertEqual(ride_cards[0]["lowest_pick"]["provider"], "Rapido")
+
+    def test_local_ride_seat_feasibility_for_1_3_4_members(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            mem_path = os.path.join(tmpdir, "mem.json")
+
+            r1 = orchestrate_voice_turn(
+                "check local rides from rk beach to radisson blue hotel for 1 member",
+                session_id="rk-1",
+                memory_path=mem_path,
+            )
+            c1 = [c for c in r1["cards"] if c["type"] == "rides"][0]
+            self.assertEqual(r1["active_plan"]["destination"], "Visakhapatnam")
+            self.assertFalse(any(c["type"] == "stays" for c in r1["cards"]))
+            self.assertEqual(c1["lowest_pick"]["vehicle"], "Bike")
+
+            r3 = orchestrate_voice_turn(
+                "check local rides from rk beach to radisson blue hotel for 3 members",
+                session_id="rk-3",
+                memory_path=mem_path,
+            )
+            c3 = [c for c in r3["cards"] if c["type"] == "rides"][0]
+            self.assertEqual(c3["lowest_pick"]["vehicle"], "Auto")
+            self.assertNotIn("bike", " ".join(it["vehicle"].lower() for it in c3["items"]))
+
+            r4 = orchestrate_voice_turn(
+                "check local rides from rk beach to radisson blue hotel for 4 members",
+                session_id="rk-4",
+                memory_path=mem_path,
+            )
+            c4 = [c for c in r4["cards"] if c["type"] == "rides"][0]
+            self.assertEqual(c4["lowest_pick"]["vehicle"], "Cab Economy")
+            v4 = [it["vehicle"].lower() for it in c4["items"]]
+            self.assertNotIn("bike", v4)
+            self.assertNotIn("auto", v4)
+
+            # Arbitrary group sizes (5, 8, 15 members): multi-vehicle fleet sizing + single XL option
+            r5 = orchestrate_voice_turn(
+                "check local rides from rk beach to radisson blue hotel for 5 members",
+                session_id="rk-5",
+                memory_path=mem_path,
+            )
+            c5 = [c for c in r5["cards"] if c["type"] == "rides"][0]
+            self.assertEqual(c5["lowest_pick"]["vehicle"], "2× Auto")
+            self.assertTrue(any(it["vehicle"] == "XL" for it in c5["items"]))
+
+            r8 = orchestrate_voice_turn(
+                "check local rides from rk beach to radisson blue hotel for 8 members",
+                session_id="rk-8",
+                memory_path=mem_path,
+            )
+            c8 = [c for c in r8["cards"] if c["type"] == "rides"][0]
+            self.assertEqual(c8["lowest_pick"]["vehicle"], "2× Cab Economy")
+            self.assertIn("Check Live Fare", c8["lowest_pick"]["price"])
+            self.assertNotIn("price_inr", c8["lowest_pick"])
+            self.assertTrue(all("₹" not in it["price"] for it in c8["items"]))
+
+            r15 = orchestrate_voice_turn(
+                "check local rides from rk beach to radisson blue hotel for fifteen members",
+                session_id="rk-15",
+                memory_path=mem_path,
+            )
+            c15 = [c for c in r15["cards"] if c["type"] == "rides"][0]
+            self.assertIn("15 members", c15["subtitle"])
+            self.assertIn(c15["lowest_pick"]["vehicle"], ("5× Auto", "4× Cab Economy", "3× XL"))
+
+            # Stay search with explicit budget -> rated stays + live Google Hotels launch URL
+            st = orchestrate_voice_turn(
+                "Find best stays in Visakhapatnam under 3000",
+                session_id="vizag-stay-3k",
+                memory_path=mem_path,
+            )
+            stay_cards = [c for c in st["cards"] if c["type"] == "stays"]
+            self.assertTrue(stay_cards)
+            self.assertIn("google.com/travel/hotels", stay_cards[0].get("google_hotels_url", ""))
+            self.assertIn("3000", stay_cards[0]["google_hotels_url"])
+            self.assertIsNotNone(st.get("client_action"))
+            self.assertEqual(st["client_action"]["type"], "open_url")
+            self.assertIn("google.com/travel/hotels", st["client_action"]["url"])
+
+    def test_all_destinations_accuracy_and_no_synthetic_hotels(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            mem_path = os.path.join(tmpdir, "mem.json")
+
+            # Jaipur landmark ride resolution from dataset attractions (Amber Fort -> Hawa Mahal) for 6 members
+            jp = orchestrate_voice_turn(
+                "check local rides from Amber Fort to Hawa Mahal for 6 members",
+                session_id="jp-ride-6",
+                memory_path=mem_path,
+            )
+            self.assertEqual(jp["active_plan"]["destination"], "Jaipur")
+            jc = [c for c in jp["cards"] if c["type"] == "rides"][0]
+            self.assertEqual(jc["lowest_pick"]["vehicle"], "2× Auto")
+            self.assertTrue(any(it["vehicle"] == "XL" for it in jc["items"]))
+
+            # Tokyo international 5-member seat capacity check (6-seat Toyota Alphard Van vs 2x 4-seat taxis)
+            tk = orchestrate_voice_turn(
+                "check local rides from Shibuya to Shinjuku in Tokyo for 5 members",
+                session_id="tk-ride-5",
+                memory_path=mem_path,
+            )
+            tc = [c for c in tk["cards"] if c["type"] == "rides"][0]
+            self.assertEqual(tc["lowest_pick"]["vehicle"], "Premium Executive Alphard")
+
+            # Munnar stay budget query -> real curated stays + live Google Hotels search URL
+            mn = orchestrate_voice_turn(
+                "Find best stays in Munnar under 3500",
+                session_id="mn-stay",
+                memory_path=mem_path,
+            )
+            mc = [c for c in mn["cards"] if c["type"] == "stays"][0]
+            self.assertTrue(mc["items"])
+            self.assertIn("google.com/travel/hotels", mc["google_hotels_url"])
+            self.assertIn("Munnar", mc["google_hotels_url"])
+            self.assertIn("3500", mc["google_hotels_url"])
+
+            # Small town without curated stays -> never invent fake "Grand Hotel" / "Comfort Inn", defer to Google Hotels
+            am = orchestrate_voice_turn(
+                "Find best stays in Amalapuram under 2500",
+                session_id="am-stay",
+                memory_path=mem_path,
+            )
+            ac = [c for c in am["cards"] if c["type"] == "stays"][0]
+            self.assertEqual(ac["items"], [])
+            self.assertNotIn("Grand Hotel", am["reply"])
+            self.assertIn("google.com/travel/hotels", ac["google_hotels_url"])
+            self.assertEqual(am["client_action"]["type"], "open_url")
+
+    def test_simhachalam_to_cmr_mall_real_road_distance_and_no_fake_prices(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            mem_path = os.path.join(tmpdir, "mem.json")
+            res = orchestrate_voice_turn(
+                "I am looking for local cab services from Simhachalam to CMR Shopping Mall",
+                session_id="simh-cmr",
+                memory_path=mem_path,
+            )
+            self.assertEqual(res["active_plan"]["destination"], "Visakhapatnam")
+            cards = [c for c in res["cards"] if c["type"] == "rides"]
+            self.assertTrue(cards)
+            card = cards[0]
+            self.assertIn("Simhachalam", card["title"])
+            self.assertIn("Cmr Shopping Mall", card["title"])
+            self.assertTrue(card["items"])
+            self.assertTrue(all("₹" not in it["price"] for it in card["items"]))
+            self.assertTrue(card.get("compare_urls"))
+            if card.get("distance_verified"):
+                self.assertGreaterEqual(card["distance_km"], 9.0)
+                self.assertLessEqual(card["distance_km"], 14.0)
+
+    def test_local_attraction_proximity_and_no_duplicates(self):
+        from utils.data_loader import load_destinations
+        from utils.destination_guide import get_destination_master_guide
+        from utils.universal_generator import categorize_places
+
+        df = load_destinations()
+        amr = df[df["Destination"].str.lower() == "amritsar"].iloc[0]
+        attrs = [a.strip() for a in str(amr["Attractions"]).split(",") if a.strip()]
+        joined = " | ".join(attrs)
+        self.assertNotIn("Thunder Zone", joined)
+        self.assertNotIn("Bliss Aqua World", joined)
+        self.assertEqual(sum(1 for a in attrs if "harmandir" in a.lower()), 1)
+        self.assertEqual(sum(1 for a in attrs if "wagah" in a.lower()), 1)
+        self.assertIn("Harike Wetland & Bird Sanctuary", attrs)
+        self.assertIn("Suncity Amusement & Water Park", attrs)
+
+        cat = categorize_places(attrs)
+        flat = [p for plist in cat.values() for p in plist]
+        self.assertEqual(len(flat), len(attrs))
+
+        # Check Shillong, Hyderabad, Kurnool, and Visakhapatnam out-of-range cleanups
+        row_map = {r["Destination"].lower(): str(r["Attractions"]) for _, r in df.iterrows()}
+        self.assertNotIn("Thrill Valley", row_map["shillong"])
+        self.assertNotIn("Ethipothala", row_map["hyderabad"])
+        self.assertNotIn("Srisailam", row_map["kurnool"])
+        self.assertNotIn("Borra Caves", row_map["visakhapatnam"])
+
+        hyd_guide = get_destination_master_guide("Hyderabad", "Telangana", 3)
+        self.assertEqual(hyd_guide["tourist_spots"].get("waterfalls", []), [])
+        viz_guide = get_destination_master_guide("Visakhapatnam", "Andhra Pradesh", 3)
+        viz_falls = " ".join(x.get("name", "") for x in viz_guide["tourist_spots"].get("waterfalls", []))
+        self.assertNotIn("Chaparai", viz_falls)
+        self.assertNotIn("Kothapalli", viz_falls)
+
+    def test_strict_passenger_extraction_context_memory_and_validation(self):
+        from utils.agents.orchestrator import _extract_passenger_details
+
+        # Test 1-4 strict passenger extraction rules & homophone/filler resilience
+        self.assertEqual(_extract_passenger_details("There are four of us.")["passenger_count"], 4)
+        self.assertEqual(_extract_passenger_details("I am travelling with three friends.")["passenger_count"], 4)
+        self.assertEqual(_extract_passenger_details("I am travelling with four friends.")["passenger_count"], 5)
+        self.assertEqual(_extract_passenger_details("Me and four friends.")["passenger_count"], 5)
+        self.assertEqual(_extract_passenger_details("Me and for friends.")["passenger_count"], 5)
+        self.assertEqual(_extract_passenger_details("Four people including me.")["passenger_count"], 4)
+        self.assertEqual(_extract_passenger_details("Three friends including me.")["passenger_count"], 3)
+        self.assertEqual(_extract_passenger_details("Book a cab for five people.")["passenger_count"], 5)
+        self.assertEqual(_extract_passenger_details("We need transportation for two people.")["passenger_count"], 2)
+        corr = _extract_passenger_details("Actually, make it three.")
+        self.assertEqual(corr["passenger_count"], 3)
+        self.assertTrue(corr["is_correction"])
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            mem_path = os.path.join(tmpdir, "mem.json")
+
+            # Structured extraction test
+            ex = orchestrate_voice_turn(
+                "I am in Bangalore and want to travel from Jawaharlal Nehru Planetarium to ISKCON Temple. There are four of us. Find the cheapest ride.",
+                session_id="ride-struct",
+                memory_path=mem_path,
+            )
+            se = ex["structured_extraction"]
+            self.assertEqual(se["city"], "Bangalore")
+            self.assertEqual(se["pickup_location"], "Jawaharlal Nehru Planetarium")
+            self.assertIn("Iskcon Temple", se["destination"])
+            self.assertEqual(se["passenger_count"], 4)
+            self.assertEqual(se["budget_preference"], "lowest_price")
+            self.assertEqual(se["preferred_providers"], ["Uber", "Ola", "Rapido"])
+            c_ex = [c for c in ex["cards"] if c["type"] == "rides"][0]
+            self.assertNotIn("bike", " ".join(it["vehicle"].lower() for it in c_ex["items"]))
+            self.assertNotIn("auto", " ".join(it["vehicle"].lower() for it in c_ex["items"]))
+
+            # Multi-turn conversation with Pre-Execution Validation -> "Four." -> Follow-up -> Correction -> Test 7 dest update
+            sid = "ride-ctx"
+            t1 = orchestrate_voice_turn(
+                "I want to travel from Jawaharlal Nehru Planetarium to ISKCON Temple.",
+                session_id=sid,
+                memory_path=mem_path,
+            )
+            self.assertFalse(any(c["type"] == "rides" for c in t1["cards"]))
+            self.assertIn("how many", t1["reply"].lower())
+
+            t2 = orchestrate_voice_turn("Four.", session_id=sid, memory_path=mem_path)
+            c_t2 = [c for c in t2["cards"] if c["type"] == "rides"][0]
+            self.assertEqual(t2["ride_state"]["passenger_count"], 4)
+            self.assertEqual(c_t2["lowest_pick"]["vehicle"], "Cab Economy")
+            self.assertIn("4 passengers", t2["speech_text"])
+
+            t3 = orchestrate_voice_turn("Find the cheapest available option.", session_id=sid, memory_path=mem_path)
+            self.assertEqual(t3["ride_state"]["passenger_count"], 4)
+            self.assertEqual(t3["ride_state"]["pickup_location"], "Jawaharlal Nehru Planetarium")
+            self.assertTrue(any(c["type"] == "rides" for c in t3["cards"]))
+
+            # Correction updates passenger count to 3 immediately (Auto now feasible!)
+            t4 = orchestrate_voice_turn("Actually, there are only three of us.", session_id=sid, memory_path=mem_path)
+            self.assertEqual(t4["ride_state"]["passenger_count"], 3)
+            c_t4 = [c for c in t4["cards"] if c["type"] == "rides"][0]
+            self.assertEqual(c_t4["lowest_pick"]["vehicle"], "Auto")
+
+            # Test 7: Change ONLY destination while keeping pickup and passenger_count locked
+            t5 = orchestrate_voice_turn("Change the destination to Bangalore Palace.", session_id=sid, memory_path=mem_path)
+            self.assertEqual(t5["ride_state"]["pickup_location"], "Jawaharlal Nehru Planetarium")
+            self.assertEqual(t5["ride_state"]["destination"], "Bangalore Palace")
+            self.assertEqual(t5["ride_state"]["passenger_count"], 3)
+            c_t5 = [c for c in t5["cards"] if c["type"] == "rides"][0]
+            self.assertIn("Bangalore Palace", c_t5["title"])
+
+            # Test 5 & Test 6 cold-start Planetarium -> ISKCON + make sure all four travel
+            t_test5 = orchestrate_voice_turn(
+                "Find a cab for four people from the Planetarium to ISKCON Temple.",
+                session_id="ride-test5",
+                memory_path=mem_path,
+            )
+            self.assertEqual(t_test5["ride_state"]["city"], "Bangalore")
+            self.assertEqual(t_test5["ride_state"]["pickup_location"], "Jawaharlal Nehru Planetarium")
+            self.assertEqual(t_test5["ride_state"]["passenger_count"], 4)
+            t_test6 = orchestrate_voice_turn(
+                "Find the cheapest option, but make sure all four of us can travel.",
+                session_id="ride-test5",
+                memory_path=mem_path,
+            )
+            c_test6 = [c for c in t_test6["cards"] if c["type"] == "rides"][0]
+            self.assertEqual(t_test6["ride_state"]["passenger_count"], 4)
+            self.assertEqual(c_test6["lowest_pick"]["vehicle"], "Cab Economy")
+
+            # Low-confidence STT triggers passenger count confirmation gate before executing ride search
+            t_low = orchestrate_voice_turn(
+                "Find a cab for four people from the Planetarium to ISKCON Temple.",
+                session_id="ride-lowconf",
+                stt_confidence=0.40,
+                memory_path=mem_path,
+            )
+            self.assertFalse(any(c["type"] == "rides" for c in t_low["cards"]))
+            self.assertIn("is that correct", t_low["reply"].lower())
+            t_yes = orchestrate_voice_turn("Yes", session_id="ride-lowconf", memory_path=mem_path)
+            self.assertEqual(t_yes["ride_state"]["passenger_count"], 4)
+            self.assertTrue(t_yes["ride_state"]["passenger_confirmed"])
+            self.assertTrue(any(c["type"] == "rides" for c in t_yes["cards"]))
+
+            # Ambiguous landmark without city triggers location disambiguation
+            t_amb = orchestrate_voice_turn("Find a ride to the Planetarium", session_id="ride-amb", memory_path=mem_path)
+            self.assertFalse(any(c["type"] == "rides" for c in t_amb["cards"]))
+            self.assertIn("bengaluru", t_amb["reply"].lower())
 
 
 if __name__ == "__main__":

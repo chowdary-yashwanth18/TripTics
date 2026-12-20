@@ -1399,10 +1399,10 @@ def generate_hotels(location):
         selected_hotels = _fetch_osm_hotels(loc_title)
         if not selected_hotels:
             selected_hotels = [
-                {"name": f"{loc_title} Grand Hotel", "address": f"Central Area, {loc_title}", "rating": 4.3, "badge": "🏨 Central City Stay"},
-                {"name": f"{loc_title} Heritage Resort & Suites", "address": f"Main Boulevard, {loc_title}", "rating": 4.4, "badge": "🌿 Resort & Family Stay"},
-                {"name": f"Royal {loc_title} Residency", "address": f"Station Road, {loc_title}", "rating": 4.1, "badge": "🏨 Transit Comfort"},
-                {"name": f"{loc_title} Comfort Inn", "address": f"Ring Road, {loc_title}", "rating": 4.2, "badge": "🏨 Budget Friendly"}
+                {"name": f"{loc_title} Grand Hotel", "address": f"Central Area, {loc_title}", "rating": 4.3, "badge": "🏨 Central City Stay", "is_synthetic": True},
+                {"name": f"{loc_title} Heritage Resort & Suites", "address": f"Main Boulevard, {loc_title}", "rating": 4.4, "badge": "🌿 Resort & Family Stay", "is_synthetic": True},
+                {"name": f"Royal {loc_title} Residency", "address": f"Station Road, {loc_title}", "rating": 4.1, "badge": "🏨 Transit Comfort", "is_synthetic": True},
+                {"name": f"{loc_title} Comfort Inn", "address": f"Ring Road, {loc_title}", "rating": 4.2, "badge": "🏨 Budget Friendly", "is_synthetic": True}
             ]
 
     hotels = []
@@ -1502,6 +1502,7 @@ def generate_hotels(location):
             'rating': rating,
             'badge': badge,
             'is_prestigious': is_prestigious,
+            'is_synthetic': bool(h.get('is_synthetic', False)),
             'amenities': amenities,
             'facilities': formatted_facs,
             'booking_options': booking_options,

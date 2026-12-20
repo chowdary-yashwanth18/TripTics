@@ -161,6 +161,7 @@
         var wavePhase = 0;
         var speechBoost = 0;
         var activeTranscript = "";
+        var lastSttConfidence = 1.0;
         var sentForCurrentMic = false;
         var micSessionError = null;
         var silenceSendTimer = null;
@@ -221,28 +222,34 @@
             }
         }
 
-        function renderActivePlan(plan) {
+        function renderActivePlan(plan, rideState) {
             activePlanCache = plan || null;
-            if (!plan || (!plan.destination && !plan.budget)) {
+            var hasRide = Boolean(rideState && (rideState.pickup_location || rideState.destination) && rideState.passenger_count);
+            if ((!plan || (!plan.destination && !plan.budget)) && !hasRide) {
                 planBar.classList.add("d-none");
                 planMeta.innerHTML = "";
                 renderLanguageUI();
                 return;
             }
             var parts = [];
-            if (plan.starting_city) {
-                parts.push("<span class='vt2-plan-tag'>" + escapeHtml(plan.starting_city) + " → " + escapeHtml(plan.destination || "Trip") + "</span>");
-            } else if (plan.destination && plan.destination !== "all") {
-                parts.push("<span class='vt2-plan-tag'>" + escapeHtml(plan.destination) + "</span>");
-            }
-            if (plan.days) {
-                parts.push("<span class='vt2-plan-tag'>" + escapeHtml(plan.days) + " Days</span>");
-            }
-            if (plan.travelers) {
-                parts.push("<span class='vt2-plan-tag'>" + escapeHtml(plan.travelers) + " Travelers</span>");
-            }
-            if (plan.budget) {
-                parts.push("<span class='vt2-plan-tag'>₹" + Number(plan.budget).toLocaleString("en-IN") + "</span>");
+            if (hasRide) {
+                parts.push("<span class='vt2-plan-tag'>Ride: " + escapeHtml(rideState.pickup_location || "Pickup") + " → " + escapeHtml(rideState.destination || "Drop") + "</span>");
+                parts.push("<span class='vt2-plan-tag'>" + escapeHtml(rideState.passenger_count) + " Pax</span>");
+            } else {
+                if (plan.starting_city) {
+                    parts.push("<span class='vt2-plan-tag'>" + escapeHtml(plan.starting_city) + " → " + escapeHtml(plan.destination || "Trip") + "</span>");
+                } else if (plan.destination && plan.destination !== "all") {
+                    parts.push("<span class='vt2-plan-tag'>" + escapeHtml(plan.destination) + "</span>");
+                }
+                if (plan.days) {
+                    parts.push("<span class='vt2-plan-tag'>" + escapeHtml(plan.days) + " Days</span>");
+                }
+                if (plan.travelers) {
+                    parts.push("<span class='vt2-plan-tag'>" + escapeHtml(plan.travelers) + " Travelers</span>");
+                }
+                if (plan.budget) {
+                    parts.push("<span class='vt2-plan-tag'>₹" + Number(plan.budget).toLocaleString("en-IN") + "</span>");
+                }
             }
             planMeta.innerHTML = parts.join("");
             planBar.classList.remove("d-none");
@@ -296,22 +303,40 @@
                         var row = document.createElement("div");
                         row.className = "vt2-card-row";
                         var info = document.createElement("div");
-                        info.innerHTML = "<strong>" + escapeHtml(st.name) + "</strong><div class='text-muted' style='font-size:0.71rem'>₹" +
-                            Number(st.price || 0).toLocaleString("en-IN") + "/night · ★ " + escapeHtml(st.rating) + "</div>";
+                        info.innerHTML = "<strong>" + escapeHtml(st.name) + "</strong><div class='text-muted' style='font-size:0.71rem'>★ " +
+                            escapeHtml(st.rating || "Verified") + (st.address ? " · " + escapeHtml(st.address) : "") + "</div>";
                         var link = document.createElement("a");
                         link.className = "vt2-card-btn";
-                        link.href = st.book_url || "#";
+                        link.href = st.book_url || card.more_url || "#";
+                        if (st.external) {
+                            link.target = "_blank";
+                            link.rel = "noopener noreferrer";
+                        }
                         link.textContent = "Select";
                         row.appendChild(info);
                         row.appendChild(link);
                         el.appendChild(row);
                     });
+                    var stayActions = document.createElement("div");
+                    stayActions.className = "vt2-card-actions mt-2";
+                    if (card.google_hotels_url) {
+                        var gLink = document.createElement("a");
+                        gLink.className = "vt2-card-btn";
+                        gLink.href = card.google_hotels_url;
+                        gLink.target = "_blank";
+                        gLink.rel = "noopener noreferrer";
+                        gLink.innerHTML = "<i class='bi bi-google'></i> Live Prices on Google";
+                        stayActions.appendChild(gLink);
+                    }
                     if (card.more_url) {
                         var moreLink = document.createElement("a");
-                        moreLink.className = "vt2-card-btn is-outline mt-2";
+                        moreLink.className = "vt2-card-btn is-outline";
                         moreLink.href = card.more_url;
                         moreLink.textContent = "Browse All Stays";
-                        el.appendChild(moreLink);
+                        stayActions.appendChild(moreLink);
+                    }
+                    if (stayActions.childNodes.length) {
+                        el.appendChild(stayActions);
                     }
                 } else if (card.type === "dining" && card.items) {
                     card.items.forEach(function (dn) {
@@ -327,7 +352,7 @@
                         row.className = "vt2-card-row" + (rd.is_lowest ? " is-lowest" : "");
                         var info = document.createElement("div");
                         var badgeHtml = rd.is_lowest
-                            ? " <span class='vt2-lowest-badge'>" + escapeHtml(rd.badge || "Lowest Feasible") + "</span>"
+                            ? " <span class='vt2-lowest-badge'>" + escapeHtml(rd.badge || "Most Feasible Tier") + "</span>"
                             : "";
                         info.innerHTML = "<strong>" + escapeHtml(rd.provider) + " " + escapeHtml(rd.vehicle) + "</strong>" + badgeHtml +
                             "<div class='text-muted' style='font-size:0.71rem'>" +
@@ -337,7 +362,7 @@
                         link.href = rd.book_url || card.maps_url || "#";
                         link.target = "_blank";
                         link.rel = "noopener noreferrer";
-                        link.textContent = rd.is_lowest ? "Book Lowest" : "Book / Open";
+                        link.textContent = rd.is_lowest ? "Live Fare ↗" : "Book / Price ↗";
                         row.appendChild(info);
                         row.appendChild(link);
                         el.appendChild(row);
@@ -695,6 +720,7 @@
             }
 
             activeTranscript = "";
+            lastSttConfidence = 1.0;
             sentForCurrentMic = false;
             micSessionError = null;
 
@@ -702,7 +728,7 @@
             recognition.lang = currentLang;
             recognition.continuous = true;
             recognition.interimResults = true;
-            recognition.maxAlternatives = 1;
+            recognition.maxAlternatives = 3;
 
             isListening = true;
             micBtn.classList.add("is-listening");
@@ -713,13 +739,41 @@
             recognition.onsoundstart = function () { speechBoost = 0.85; };
             recognition.onspeechstart = function () { speechBoost = 1.0; };
 
+            function chooseBestSpeechAlt(resItem) {
+                if (!resItem || !resItem.length) return { text: "", conf: 1.0 };
+                var bestAlt = resItem[0];
+                var bestScore = -1;
+                var domainRe = /\b(?:four|three|two|five|iskcon|planetarium|bangalore|bengaluru|visakhapatnam|hyderabad|amritsar|palace|temple|cab|ride|rapido|uber|ola|days|budget)\b/i;
+                for (var a = 0; a < resItem.length; a++) {
+                    var cand = resItem[a];
+                    var txt = (cand && cand.transcript) ? cand.transcript.trim() : "";
+                    var conf = (typeof cand.confidence === "number" && cand.confidence > 0) ? cand.confidence : 0.85;
+                    var sc = conf + (domainRe.test(txt) ? 0.12 : 0) - (a * 0.03);
+                    if (sc > bestScore) {
+                        bestScore = sc;
+                        bestAlt = cand;
+                    }
+                }
+                var finalConf = (bestAlt && typeof bestAlt.confidence === "number" && bestAlt.confidence > 0) ? bestAlt.confidence : 1.0;
+                return { text: (bestAlt && bestAlt.transcript) ? bestAlt.transcript.trim() : "", conf: finalConf };
+            }
+
             recognition.onresult = function (event) {
                 var parts = [];
+                var confSum = 0;
+                var confCnt = 0;
                 for (var i = 0; i < event.results.length; i++) {
-                    var seg = event.results[i][0] && event.results[i][0].transcript;
-                    if (seg) parts.push(seg.trim());
+                    var picked = chooseBestSpeechAlt(event.results[i]);
+                    if (picked.text) {
+                        parts.push(picked.text);
+                        if (event.results[i].isFinal) {
+                            confSum += picked.conf;
+                            confCnt += 1;
+                        }
+                    }
                 }
                 activeTranscript = parts.join(" ").trim();
+                lastSttConfidence = confCnt > 0 ? Math.max(0.1, Math.min(1.0, confSum / confCnt)) : 1.0;
                 textInput.value = activeTranscript;
                 speechBoost = 1.0;
 
@@ -783,6 +837,16 @@
                 pendingNavTimer = setTimeout(function () {
                     window.location.href = action.url;
                 }, delay);
+            } else if (action.type === "open_url" && action.url) {
+                pendingNavTimer = setTimeout(function () {
+                    var w = null;
+                    try { w = window.open(action.url, "_blank", "noopener,noreferrer"); } catch (e) {}
+                    if (!w) {
+                        setStatus("", "Popup blocked — tap 'Live Prices on Google' above");
+                    } else {
+                        setStatus("", action.label || "Opened Google Hotels live prices in new tab");
+                    }
+                }, delay);
             } else if (action.type === "open_ride") {
                 var urls = (action.urls && action.urls.length) ? action.urls : (action.best_url ? [action.best_url] : []);
                 if (!urls.length) return;
@@ -804,9 +868,11 @@
             }
         }
 
-        function submitTurn(messageText) {
+        function submitTurn(messageText, confOverride) {
             var clean = (messageText || "").trim();
             if (!clean || isBusy) return;
+            var sendConf = (typeof confOverride === "number") ? confOverride : (sentForCurrentMic ? lastSttConfidence : 1.0);
+            lastSttConfidence = 1.0;
 
             stopSpeaking();
             textInput.value = "";
@@ -823,6 +889,7 @@
                     message: clean,
                     language: currentLang,
                     session_id: sessionId,
+                    stt_confidence: sendConf,
                     page_context: extractPageContext()
                 })
             })
@@ -841,7 +908,7 @@
                     currentLang = data.language;
                 }
 
-                renderActivePlan(data.active_plan || null);
+                renderActivePlan(data.active_plan || null, data.ride_state || null);
                 renderLanguageUI();
                 if (data.saved_plans && data.saved_plans.length) {
                     resumeBtn.classList.remove("d-none");

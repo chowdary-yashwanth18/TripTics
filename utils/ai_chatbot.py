@@ -229,8 +229,6 @@ CURATED_DESTINATIONS = {
                 "🌊 **Devarapalli Waterfalls (Bahuda River Cascades)** (Near Devarapalli, ~55 km from Vizag center via Sambhuvanipalem / Anandapuram): Natural cascading waterfall tumbling over stepped rock formations into pristine freshwater swimming pools; peaceful green valley picnic setting.",
                 "🌊 **Lothugedda / Lothapalli Waterfalls** (Near Chintapalli / Lothugedda forest belt, ~90 km from Vizag): Breathtaking hidden cascade cutting through rocky boulder canyons with natural freshwater plunge pools and lush Eastern Ghats forest trails.",
                 "🌊 **Katiki Waterfalls** (Near Borra Caves / Gosthani riverbed, ~95 km from Vizag): A roaring 50-ft natural cascade fed by mountain streams, reached via exciting 4x4 Jeep stream-crossing ride and short jungle hike; stalls serve hot bamboo chicken.",
-                "🌊 **Chaparai Water Cascades (Dumbriguda)** (~115 km from Vizag): Broad, smooth sloping river rocks where crystal-clear mountain streams flow gently amidst pine and teak canopies; famous for forest wading and roasted bamboo chicken.",
-                "🌊 **Kothapalli Waterfalls** (Near G.Madugula / Paderu, ~110 km from Vizag): Multi-tiered cascading waterfall framed by verdant terraced agricultural hills and tribal settlements.",
                 "🌊 **Thatipudi Reservoir & Spillway Cascades** (Near S.Kota foothills, ~65 km from Vizag): Scenic freshwater lake nestled in mountain valleys with picturesque spillway cascades and boating facilities."
             ],
             'trekking': [
@@ -290,15 +288,6 @@ CURATED_DESTINATIONS = {
   * ✨ **What to Expect:** Spectacular 50-ft natural cascade plunging down steep green hillocks; reached via an adventurous 4x4 stream-crossing ride and short jungle hike.
   * 💡 **Traveler Tips:** Stalls at the trailhead serve freshly roasted tribal Bamboo Chicken and hot ginger tea.
 
-* **🌊 Chaparai Water Cascades (Dumbriguda)**
-  * 📍 **Exact Location:** 15 km past Araku town towards Paderu (~115 km from Vizag).
-  * ✨ **What to Expect:** Broad, flat smooth sloping river rocks where crystal-clear mountain streams flow gently amidst dense pine and teak canopies.
-  * 💡 **Traveler Tips:** Very popular for safe family water sliding along smooth rocks and picnic dining beneath shade trees.
-
-* **🌊 Kothapalli Waterfalls**
-  * 📍 **Exact Location:** Near G. Madugula / Paderu (~110 km from Vizag).
-  * ✨ **What to Expect:** Picturesque multi-tier cascade framed by verdant terraced agricultural hills and tribal villages.
-
 * **🌊 Thatipudi Reservoir & Spillway Cascades**
   * 📍 **Exact Location:** Near S.Kota foothills (~65 km from Vizag).
   * ✨ **What to Expect:** Scenic lake nestled in mountain valleys with picturesque spillway cascades, lush green hillocks, and boating facilities.""",
@@ -323,13 +312,7 @@ Here are the most sacred, famous, and widely visited temples for pilgrims visiti
   * 🙏 **Sacred Significance:** The premier 11th-century hill shrine of Lord Narasimha in Andhra Pradesh. The deity remains covered with thick sandalwood paste throughout the year and is seen in His real "Nijaroopa" form only for 12 hours during the annual Chandanotsavam festival.
   * 💡 **Pilgrim Tip:** Famous for Simhachalam Appanna Laddu and Pulihara prasadam. Early morning darshan minimizes queue times.
 
-* **2. 🛕 Sri Veera Venkata Satyanarayana Swamy Temple (Annavaram Hilltop / Ratnagiri):**
-  * 📍 **Exact Location:** Ratnagiri Hilltop, Annavaram (~110 km from Vizag center via NH-16, ~2 hrs by express train or road).
-  * ⏰ **Darshan Timings:** Sarva Darshanam: 06:00 AM – 12:30 PM & 01:00 PM – 09:00 PM; Sri Satyanarayana Swamy Vrathams take place continuously from 06:00 AM to 06:00 PM.
-  * 🙏 **Sacred Significance:** One of the most famous and highly visited Vishnu pilgrimage destinations in India. Hundreds of thousands of devotees travel here to perform the sacred Satyanarayana Swamy Vratham for marriage, health, and family prosperity.
-  * 💡 **Pilgrim Tip:** Famous for authentic Annavaram Godhumai (wheat rava) prasadam. Vratham halls on the hill accommodate both individual and group ceremonies with priest assistance.
-
-* **3. 🛕 Sri Kanaka Mahalakshmi Temple (Burujupeta, Old Town):**
+* **2. 🛕 Sri Kanaka Mahalakshmi Temple (Burujupeta, Old Town):**
   * 📍 **Exact Location:** Burujupeta, Old Town area, Visakhapatnam (~4 km from Station).
   * ⏰ **Darshan Timings:** Open 24 Hours continuously (Special Panchamrutha Abhishekam every Thursday).
   * 🙏 **Sacred Significance:** The ancient presiding guardian goddess of Visakhapatnam. Uniquely, the sanctum sanctorum has no roof or doors, allowing devotees to pray and offer flowers directly to the deity at any hour of the day or night.
@@ -366,7 +349,6 @@ Here are the most sacred, famous, and widely visited temples for pilgrims visiti
   * **Devarapalli Waterfalls:** ~55 km from Vizag center via Anandapuram — stepped rock cascade with natural swimming rock pools.
   * **Lothugedda / Lothapalli Waterfalls:** ~90 km from Vizag near Chintapalli — pristine hidden cascade in dense Eastern Ghats forest canyon.
   * **Katiki Waterfalls:** ~95 km from Vizag near Borra Caves — 50-ft thunderous cascade with 4x4 Jeep stream-crossing ride and bamboo chicken.
-  * **Chaparai Water Cascades:** ~115 km from Vizag — smooth sloping river rocks for gentle water sliding and wading.
 * **🥾 Trekking Trails & Outdoor Sports:**
   * **Kambalakonda Wildlife Sanctuary Eco-Trek (NH-16):** 5 km guided jungle trail, canopy suspension bridge, and deer sanctuary.
   * **Dolphin's Nose & Lighthouse Clifftop Hike:** Dramatic sea-cliff overlook above Vizag harbor and port.
@@ -940,15 +922,7 @@ Here are verified natural waterfalls and cascades situated in and around **Tirup
   * 📍 **Location:** Near Borra Caves, ~95 km from Vizag (accessed via 4x4 Jeep trail and Gosthani riverbed).
   * ✨ **Experience:** 50-ft natural cascade with adventurous stream crossings; stalls serve authentic hot bamboo chicken.
 
-* **4. 🌊 Chaparai Water Cascades (Dumbriguda):**
-  * 📍 **Location:** ~115 km from Vizag (15 km past Araku towards Paderu).
-  * ✨ **Experience:** Broad, smooth sloping river rocks where crystal-clear mountain streams flow gently amidst pine and teak canopies.
-
-* **5. 🌊 Kothapalli Waterfalls:**
-  * 📍 **Location:** Near G. Madugula / Paderu (~110 km from Vizag).
-  * ✨ **Experience:** Picturesque multi-tiered cascading waterfall framed by verdant terraced agricultural hills.
-
-* **6. 🌊 Thatipudi Reservoir & Spillway Cascades:**
+* **4. 🌊 Thatipudi Reservoir & Spillway Cascades:**
   * 📍 **Location:** Near S.Kota foothills (~65 km from Vizag).
   * ✨ **Experience:** Scenic mountain valley reservoir with spillway cascades, gardens, and pedal boating.""",
 
@@ -1388,13 +1362,7 @@ Here are the most sacred, famous, and widely visited temples for pilgrims visiti
   * 🙏 **Sacred Significance:** The 11th-century lion-incarnation shrine of Lord Vishnu and one of the 32 Narasimha Kshetras. The deity is continuously covered in sandalwood paste (Chandanotsavam) appearing like a Shiva Lingam.
   * 💡 **Pilgrim Tip:** ₹100 & ₹300 Special Darshan tickets save time during weekends.
 
-* **2. 🛕 Sri Veera Venkata Satyanarayana Swamy Temple (Annavaram):**
-  * 📍 **Exact Location:** Ratnagiri Hill, Annavaram (~110 km from Vizag on NH-16, frequent direct express trains & RTC buses).
-  * ⏰ **Darshan Timings:** 06:00 AM – 12:30 PM & 01:00 PM – 09:00 PM.
-  * 🙏 **Sacred Significance:** The second most visited pilgrimage destination in Andhra Pradesh after Tirupati. Renowned across South India for performing the holy Satyanarayana Vratham ceremony for family prosperity and health.
-  * 💡 **Pilgrim Tip:** Devotees can book Vratham tickets online or at the hill counters; the famous Annavaram Godhuma Prasadam (wheat halwa in sal leaves) is world-famous.
-
-* **3. 🛕 Sri Kanaka Maha Lakshmi Temple (Burujupeta):**
+* **2. 🛕 Sri Kanaka Maha Lakshmi Temple (Burujupeta):**
   * 📍 **Exact Location:** Burujupeta, Heritage Old Vizag area (~3 km from Vizag port/station).
   * ⏰ **Darshan Timings:** Open 24 Hours on Thursdays; 05:00 AM – 11:00 PM on other days.
   * 🙏 **Sacred Significance:** The presiding guardian deity of Visakhapatnam. The sanctum sanctorum has no roof (open to the sky) and devotees can directly perform Sparsha Darshan (touching the feet of Ammavaru).
@@ -1771,6 +1739,7 @@ def get_ai_chat_response(user_message, destination='', days=1, travelers=1, budg
         "CRITICAL LANGUAGE RULE: Always write in SIMPLE, CLEAR, EVERYDAY ENGLISH that any tourist can easily understand. "
         "Do NOT use complex, flowery, academic, or high-level vocabulary (avoid words like 'gastronomy', 'fauna', 'panoramic vistas', 'gushing cataracts', 'indigenous artisans', 'sanctum sanctorum', 'resilience', 'venerated'). "
         "Use simple everyday words like 'temple', 'animals', 'tasty local food', 'lunch', 'dinner', 'nice sunset view', 'waterfall', 'shopping', 'fun rides'. "
+        "CRITICAL PROXIMITY RULE: Strictly recommend ONLY attractions located within 70-100 km of the target destination; never suggest spots in distant cities or other states. "
         "CRITICAL CONTENT RULE: When asked for places to visit, chill spots, birthday party spots, or itineraries, "
         "you MUST ALWAYS provide SPECIFIC, REAL, NAMED VENUES AND EXACT REAL LOCATIONS. "
         "NEVER invent fake landmarks or generic 'Clock Tower' locations. "

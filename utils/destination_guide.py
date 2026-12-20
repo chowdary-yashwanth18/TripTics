@@ -684,13 +684,6 @@ DESTINATION_MASTER_REGISTRY = {
                     'highlight': 'Famous Simhachalam Laddu prasadam, Appanna Swamy Chandanotsavam Nijaroopam'
                 },
                 {
-                    'name': 'Sri Veera Venkata Satyanarayana Swamy Temple (Annavaram)',
-                    'landmark': 'Ratnagiri Hilltop, Annavaram (~110 km from Vizag on NH-16 / direct train & express bus route)',
-                    'desc': 'World-famous sacred hill shrine dedicated to Lord Satyanarayana Swamy. Millions of devotees visit to perform the sacred Satyanarayana Vratham for family prosperity and new beginnings.',
-                    'timing': '06:00 AM – 12:30 PM & 01:00 PM – 09:00 PM (Continuous Vratham rituals 06:00 AM – 06:00 PM)',
-                    'highlight': 'World-renowned authentic Annavaram Wheat Rava (Godhumai) Prasadam and divine Satyanarayana Vrathams'
-                },
-                {
                     'name': 'Sri Kanaka Mahalakshmi Temple',
                     'landmark': 'Burujupeta, Old Post Office area, Old Vizag City',
                     'desc': 'Ancient wish-fulfilling presiding goddess of Visakhapatnam; unique open-air sanctum without roof or doors, accessible 24/7.',
@@ -777,18 +770,6 @@ DESTINATION_MASTER_REGISTRY = {
                     'landmark': 'Near Borra Caves, ~95 km from Vizag (accessed via 4x4 Jeep trail from Borra)',
                     'desc': 'Spectacular 50-ft natural cascade fed by the Gosthani River; features an adventurous stream-crossing Jeep ride and short nature hike.',
                     'highlight': 'Natural mountain plunge pool, roasted bamboo chicken, lush jungle setting'
-                },
-                {
-                    'name': 'Chaparai Water Cascades (Dumbriguda)',
-                    'landmark': '15 km past Araku town towards Paderu (~115 km from Vizag)',
-                    'desc': 'Broad flat sloping smooth river rocks where crystal-clear cool waters glide gently amidst a dense canopy of pine and teak trees.',
-                    'highlight': 'Gentle rock water sliding, forest shade wading, hot bamboo chicken stalls'
-                },
-                {
-                    'name': 'Kothapalli Waterfalls',
-                    'landmark': 'Near G.Madugula / Paderu, ~110 km from Visakhapatnam',
-                    'desc': 'Picturesque multi-tier cascading waterfall framed by lush green agricultural hills and tribal villages.',
-                    'highlight': 'Tiered water cascades, tranquil photography, cool mountain spray'
                 },
                 {
                     'name': 'Thatipudi Reservoir & Spillway Cascades',
@@ -1765,20 +1746,7 @@ DESTINATION_MASTER_REGISTRY = {
                 }
             ],
 
-            'waterfalls': [
-                {
-                    'name': 'Ethipothala Waterfalls',
-                    'landmark': 'Near Nagarjuna Sagar (~150 km from Hyderabad, popular weekend road trip)',
-                    'desc': 'Spectacular 70-foot mountain stream waterfall cascading into a natural crocodile breeding lagoon.',
-                    'highlight': 'Evening colored floodlights, scenic river valley'
-                },
-                {
-                    'name': 'Mallela Theertham Waterfalls',
-                    'landmark': 'Nallamala Forest range (~170 km from Hyderabad towards Srisailam)',
-                    'desc': 'Charming 150-foot natural forest waterfall cascading through dense Nallamala woods into a sacred rocky bathing pool.',
-                    'highlight': 'Forest nature walk, pure freshwater splash'
-                }
-            ],
+            'waterfalls': [],
 
             'beaches_lakes': [
                 {
@@ -2405,13 +2373,20 @@ def get_destination_master_guide(destination, state='', days=3):
             'desc': f'Authentic spiritual & pilgrimage site in {dest_title}.',
             'timing': '05:30 AM – 12:30 PM & 04:30 PM – 08:30 PM'
         })
-    # Also supplement from NATIONWIDE_TEMPLE_DATABASE so iconic temples never get missed
-    existing_t_names = {t['name'].lower() for t in dynamic_temples}
+    # Also supplement from NATIONWIDE_TEMPLE_DATABASE using normalized name deduplication
+    def _temple_base(s):
+        return re.sub(r"[^a-z0-9]+", " ", re.sub(r"\([^)]*\)", "", str(s or "").lower())).strip()
+
+    existing_t_bases = {_temple_base(t['name']): idx for idx, t in enumerate(dynamic_temples)}
     known_temples = NATIONWIDE_TEMPLE_DATABASE.get(dest_clean.lower()) or NATIONWIDE_TEMPLE_DATABASE.get(state_lower)
     if known_temples:
         for kt in known_temples:
-            if kt['name'].lower() not in existing_t_names:
+            kb = _temple_base(kt['name'])
+            if kb in existing_t_bases:
+                dynamic_temples[existing_t_bases[kb]] = kt
+            elif kt['name'].lower() not in {t['name'].lower() for t in dynamic_temples}:
                 dynamic_temples.append(kt)
+                existing_t_bases[kb] = len(dynamic_temples) - 1
 
     dynamic_falls = [
         {

@@ -415,6 +415,7 @@ def voice_agent_turn():
     language = data.get('language') or 'en-IN'
     session_id = data.get('session_id') or 'default'
     page_context = data.get('page_context') if isinstance(data.get('page_context'), dict) else {}
+    stt_confidence = data.get('stt_confidence', 1.0)
 
     if not user_message:
         return {
@@ -428,7 +429,8 @@ def voice_agent_turn():
         user_message=user_message,
         language=language,
         session_id=session_id,
-        page_context=page_context
+        page_context=page_context,
+        stt_confidence=stt_confidence
     )
 
 

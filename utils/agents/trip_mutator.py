@@ -28,14 +28,15 @@ def replace_expensive_hotel(active_plan, destination, days, travelers, budget):
     rooms = math.ceil(max(1, int(travelers)) / 2.0)
     nightly_cap = max(800, int((int(budget) * 0.38) / (nights * rooms)))
 
-    stays = generate_hotels(destination)
+    stays = [s for s in generate_hotels(destination) if not s.get("is_synthetic")]
     if not stays:
         return {
             "success": False,
             "verified": False,
-            "message": f"No verified stays are listed in TripTics for {destination}. I will not fabricate availability.",
+            "message": f"No verified stays are listed locally for {destination}. Check live availability directly on Google Hotels.",
             "stays": [],
             "nightly_cap": nightly_cap,
+            "rooms": rooms,
         }
 
     current_names = {
@@ -61,11 +62,8 @@ def replace_expensive_hotel(active_plan, destination, days, travelers, budget):
         "nightly_cap": nightly_cap,
         "rooms": rooms,
         "message": (
-            f"Selected **{best.get('name')}** at an estimated **₹{best_price:,}/night** "
-            f"(within your ₹{nightly_cap:,}/night target for {rooms} room{'s' if rooms > 1 else ''})."
-            if verified_under_cap
-            else f"Lowest listed estimate in {destination} is **{best.get('name')}** at **₹{best_price:,}/night**, "
-                 f"slightly above your ₹{nightly_cap:,}/night cap. All rates shown are reference estimates."
+            f"Selected **{best.get('name')}** (★ {best.get('rating', 'Verified')}) for {rooms} room{'s' if rooms > 1 else ''}. "
+            f"Check live rates directly on the official booking portal."
         ),
     }
 
