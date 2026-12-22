@@ -382,11 +382,12 @@
     }
 </style>
 
+<div data-rb-bg="particles-dark" data-rb-fixed="1" aria-hidden="true"></div>
 <div class="nx-dash-shell">
     {# ── Left Obsidian Sidebar Rail ── #}
     <aside class="nx-dash-sidebar">
         <div>
-            <div class="nx-profile-card mb-3">
+            <div class="nx-profile-card rb-border-glow mb-3">
                 <div class="nx-avatar-ring">
                     <div class="nx-avatar-inner"><i class="bi bi-cpu-fill"></i></div>
                 </div>
@@ -408,7 +409,7 @@
         <div class="nx-cta-card">
             <div class="small text-light fw-semibold mb-1">Ready to explore?</div>
             <div class="text-muted mb-3" style="font-size: 0.72rem; color: #94A3B8 !important;">Launch a personalized budget itinerary now.</div>
-            <a href="{{ url_for('planner') }}" class="nx-neon-btn">
+            <a href="{{ url_for('planner') }}" class="nx-neon-btn" data-rb-magnetic>
                 Plan a Trip <i class="bi bi-arrow-right"></i>
             </a>
         </div>
@@ -419,20 +420,20 @@
         {# Row 1: Overview Metrics (2x2 + Sparklines) & Duration Trend #}
         <div class="row g-3" id="sec-overview">
             <div class="col-lg-6">
-                <div class="nx-glass-card">
+                <div class="nx-glass-card" data-rb-tilt data-rb-tilt-max="2.5">
                     <div class="nx-card-head">
                         <div>
                             <h2 class="nx-card-title">Overview Metrics</h2>
                             <div class="nx-card-sub">Real-time dataset summary across India &amp; global hubs</div>
                         </div>
-                        <span class="nx-pill-tag"><i class="bi bi-activity text-info me-1"></i> Dataset Live</span>
+                        <span class="nx-pill-tag"><span class="rb-live-pulse me-1"></span> Dataset Live</span>
                     </div>
 
                     <div class="nx-metrics-grid">
                         <div class="nx-metric-tile">
                             <span class="nx-metric-label">Total Destinations</span>
                             <div class="nx-metric-row">
-                                <span class="nx-metric-val is-cyan">{{ kpis.total_destinations }}</span>
+                                <span class="nx-metric-val is-cyan" data-rb-countup>{{ kpis.total_destinations }}</span>
                                 <svg width="64" height="24" viewBox="0 0 64 24" fill="none">
                                     <path d="M2 20 C12 12, 18 18, 28 10 C38 4, 46 14, 62 3" stroke="#22D3EE" stroke-width="2.2" stroke-linecap="round"/>
                                 </svg>
@@ -443,7 +444,7 @@
                         <div class="nx-metric-tile">
                             <span class="nx-metric-label">Cheapest Daily Cost</span>
                             <div class="nx-metric-row">
-                                <span class="nx-metric-val is-indigo">₹{{ kpis.cheapest_daily }}</span>
+                                <span class="nx-metric-val is-indigo" data-rb-countup>₹{{ kpis.cheapest_daily }}</span>
                                 <svg width="64" height="24" viewBox="0 0 64 24" fill="none">
                                     <path d="M2 18 C14 20, 24 8, 36 13 C46 17, 54 6, 62 4" stroke="#818CF8" stroke-width="2.2" stroke-linecap="round"/>
                                 </svg>
@@ -454,7 +455,7 @@
                         <div class="nx-metric-tile">
                             <span class="nx-metric-label">Avg Hotel / Night</span>
                             <div class="nx-metric-row">
-                                <span class="nx-metric-val is-violet">₹{{ kpis.avg_hotel }}</span>
+                                <span class="nx-metric-val is-violet" data-rb-countup>₹{{ kpis.avg_hotel }}</span>
                                 <svg width="64" height="24" viewBox="0 0 64 24" fill="none">
                                     <path d="M2 16 C14 6, 28 18, 40 9 C50 3, 56 10, 62 6" stroke="#A855F7" stroke-width="2.2" stroke-linecap="round"/>
                                 </svg>

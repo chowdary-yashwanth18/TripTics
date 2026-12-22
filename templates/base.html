@@ -10,9 +10,14 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
     <!-- Custom CSS -->
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <!-- React Bits Visual & Motion System -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/reactbits_ui.css', v='1.2') }}">
 </head>
 {% set is_front_hero = (request.endpoint == 'planner' and recommendations is not defined) %}
 <body class="{% block body_class %}{% endblock %}">
+    <div class="rb-scroll-progress" aria-hidden="true">
+        <div id="rbScrollProgressBar" class="rb-scroll-progress-bar"></div>
+    </div>
     <nav class="navbar navbar-expand-lg sticky-top {% if is_front_hero %}navbar-editorial{% endif %}">
         <div class="container">
             <a class="navbar-brand" href="{{ url_for('planner') }}">
@@ -88,5 +93,24 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='css/voice_agent.css', v='4.2') }}">
     {% include 'components/voice_companion.html' %}
     <script src="{{ url_for('static', filename='js/voice_agent.js', v='4.2') }}"></script>
+
+    <!-- Luxury Route Transition Loader -->
+    <div id="rbRouteLoader" class="rb-route-loader" aria-hidden="true">
+        <div class="rb-loader-card">
+            <div class="rb-compass-orb">
+                <div class="rb-compass-core"><i class="bi bi-compass-fill"></i></div>
+            </div>
+            <div class="fw-semibold" style="font-family: 'Playfair Display', Georgia, serif; font-size: 1.25rem; letter-spacing: 0.01em;">
+                Preparing Your Journey
+            </div>
+            <p id="rbLoaderMsg" class="small mb-0 mt-2" style="color: rgba(250, 246, 238, 0.74);">
+                Curating verified routes, stays &amp; budget insights...
+            </p>
+            <div class="rb-loader-bar"></div>
+        </div>
+    </div>
+
+    <!-- React Bits Motion & Background Engine -->
+    <script src="{{ url_for('static', filename='js/reactbits_motion.js', v='1.2') }}"></script>
 </body>
 </html>

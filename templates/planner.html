@@ -4,147 +4,286 @@
 {% block main_container_class %}editorial-empty-container{% endblock %}
 
 {% block fullpage_hero %}
-<section class="editorial-hero-stage">
-    <div class="container position-relative" style="z-index: 2;">
+<section class="editorial-hero-stage" data-rb-bg="aurora-warm">
+    <div id="rbHeroBackdrop"
+         class="rb-hero-backdrop-layer is-active"
+         style="background-image: url('https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6f/Evening_view%2C_City_Palace%2C_Udaipur.jpg/1920px-Evening_view%2C_City_Palace%2C_Udaipur.jpg');"></div>
+    <div class="rb-hero-backdrop-scrim" aria-hidden="true"></div>
+
+    <div class="container position-relative" style="z-index: 3;">
         <div class="row align-items-center g-4 g-lg-5">
-            {# ── Left Editorial Hero Column ── #}
+            {# ── Left Cinema Editorial Hero Column ── #}
             <div class="col-lg-6">
-                <div class="editorial-kicker">
+                <div class="editorial-kicker rb-shiny-badge">
                     <span class="editorial-kicker-dot"><i class="bi bi-compass-fill"></i></span>
-                    <span>Private Travel &amp; Budget Concierge</span>
+                    <span class="rb-shiny-text">Private AI Travel &amp; Budget Concierge</span>
                 </div>
 
                 <h1 class="editorial-display">
-                    Travel, designed<br>
+                    Travel, crafted<br>
                     around your<br>
-                    rhythm.
+                    <span class="rb-rotate-wrap"><span class="rb-rotate-word" data-rb-rotate-words="wonder.|rhythm.|adventure.|serenity.|budget.">wonder.</span></span>
                 </h1>
 
                 <div class="editorial-gold-rule"></div>
 
                 <p class="editorial-lead">
-                    Discover verified stays, seamless itineraries, and transparent route budgets &mdash; shaped by smart planning across every destination.
+                    Discover verified luxury stays, real-landmark itineraries, multilingual Voice AI, and transparent route budgets across 193+ destinations.
                 </p>
 
                 <div class="d-flex flex-wrap gap-3">
-                    <button type="button" class="btn editorial-btn-dark" onclick="focusPlannerForm()">
-                        Start Planning &nbsp;&rarr;
+                    <button type="button" class="btn editorial-btn-dark" data-rb-magnetic onclick="focusPlannerForm()">
+                        Start Your Journey &nbsp;&rarr;
                     </button>
-                    <a href="{{ url_for('hotels') }}" class="btn editorial-btn-cream text-decoration-none">
-                        Browse Stays &nbsp;&rarr;
+                    <a href="{{ url_for('hotels') }}" class="btn editorial-btn-cream text-decoration-none" data-rb-magnetic>
+                        Explore Stays
                     </a>
+                    <button type="button" class="btn editorial-btn-cream" data-rb-magnetic onclick="document.getElementById('vt2-trigger-btn')?.click();">
+                        <i class="bi bi-mic-fill text-warning me-1"></i> Voice AI
+                    </button>
                 </div>
 
                 <div class="editorial-pillars">
-                    <div class="editorial-pillar-item">
-                        <div class="editorial-pillar-icon"><i class="bi bi-key-fill"></i></div>
+                    <div class="editorial-pillar-item" data-rb-reveal>
+                        <div class="editorial-pillar-icon"><i class="bi bi-images"></i></div>
                         <div>
-                            <div class="editorial-pillar-title">Verified Stays</div>
-                            <div class="editorial-pillar-sub">Handpicked</div>
+                            <div class="editorial-pillar-title">193+ Destinations</div>
+                            <div class="editorial-pillar-sub">Verified Photos</div>
                         </div>
                     </div>
-                    <div class="editorial-pillar-item">
-                        <div class="editorial-pillar-icon"><i class="bi bi-stars"></i></div>
+                    <div class="editorial-pillar-item" data-rb-reveal>
+                        <div class="editorial-pillar-icon"><i class="bi bi-mic-fill"></i></div>
                         <div>
-                            <div class="editorial-pillar-title">Smart Itineraries</div>
-                            <div class="editorial-pillar-sub">AI-Assisted</div>
+                            <div class="editorial-pillar-title">Voice Concierge</div>
+                            <div class="editorial-pillar-sub">EN · తెలుగు · हिन्दी</div>
                         </div>
                     </div>
-                    <div class="editorial-pillar-item">
-                        <div class="editorial-pillar-icon"><i class="bi bi-journal-check"></i></div>
+                    <div class="editorial-pillar-item" data-rb-reveal>
+                        <div class="editorial-pillar-icon"><i class="bi bi-shield-check"></i></div>
                         <div>
-                            <div class="editorial-pillar-title">Expense Diary</div>
-                            <div class="editorial-pillar-sub">UPI Verified</div>
+                            <div class="editorial-pillar-title">Zero Fabrication</div>
+                            <div class="editorial-pillar-sub">Honest Estimates</div>
                         </div>
                     </div>
                 </div>
             </div>
 
-            {# ── Right Floating 3-Tier Editorial Card Stack ── #}
+            {# ── Right Smoked-Glass Command Planner Card ── #}
             <div class="col-lg-6 col-xl-5 offset-xl-1">
-                <div class="editorial-stack">
-                    {# Card 1: Warm Cream Live Planner Card #}
-                    <div class="editorial-cream-card" id="planner-form-card">
-                        <div class="d-flex justify-content-between align-items-center mb-2">
-                            <div class="d-flex align-items-center gap-3 min-w-0">
-                                <img id="heroPreviewThumb"
-                                     src="https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6f/Evening_view%2C_City_Palace%2C_Udaipur.jpg/1920px-Evening_view%2C_City_Palace%2C_Udaipur.jpg"
-                                     alt="Destination preview"
-                                     class="rounded-circle border flex-shrink-0"
-                                     style="width: 46px; height: 46px; object-fit: cover; border-color: rgba(196,154,82,0.45) !important;">
-                                <div class="min-w-0">
-                                    <div class="editorial-card-title text-truncate" id="heroCardTitle">Plan Your Dream Trip</div>
-                                    <div class="small text-muted text-truncate" id="heroDestSub">Tailored itinerary &amp; live budget estimate</div>
-                                </div>
+                <div class="editorial-cream-card rb-smoked-card rb-border-glow" id="planner-form-card" data-rb-tilt data-rb-tilt-max="2.2">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <div class="d-flex align-items-center gap-3 min-w-0">
+                            <img id="heroPreviewThumb"
+                                 src="https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6f/Evening_view%2C_City_Palace%2C_Udaipur.jpg/960px-Evening_view%2C_City_Palace%2C_Udaipur.jpg"
+                                 alt="Destination preview"
+                                 class="rounded-circle border flex-shrink-0"
+                                 style="width: 48px; height: 48px; object-fit: cover; border-color: rgba(229,190,115,0.65) !important;">
+                            <div class="min-w-0">
+                                <div class="editorial-card-title text-truncate" id="heroCardTitle">Plan Your Dream Trip</div>
+                                <div class="small text-muted text-truncate" id="heroDestSub">Tailored itinerary &amp; live budget estimate</div>
                             </div>
-                            <span class="text-muted fs-5 lh-1">&hellip;</span>
                         </div>
-
-                        {% if error %}
-                        <div class="alert alert-danger alert-dismissible fade show rounded-3 py-2 px-3 small mb-2" role="alert">
-                            <i class="bi bi-exclamation-triangle-fill me-1"></i> {{ error }}
-                            <button type="button" class="btn-close btn-close-sm" data-bs-dismiss="alert"></button>
-                        </div>
-                        {% endif %}
-
-                        <form action="{{ url_for('planner') }}" method="POST">
-                            <div class="editorial-field-row">
-                                <div class="row g-2">
-                                    <div class="col-sm-6">
-                                        <label for="starting_city" class="editorial-field-label"><i class="bi bi-geo-alt-fill text-danger me-1"></i> Starting City</label>
-                                        <input type="text" class="form-control" id="starting_city" name="starting_city" required placeholder="e.g. Visakhapatnam" oninput="syncJourneyPreview()">
-                                    </div>
-                                    <div class="col-sm-6">
-                                        <label for="target_state" class="editorial-field-label"><i class="bi bi-compass text-primary me-1"></i> Destination</label>
-                                        <input type="text" class="form-control" id="target_state" name="target_state" list="districtsList" required placeholder="e.g. Araku, Goa" oninput="syncJourneyPreview()">
-                                        <datalist id="districtsList">
-                                            {% for loc in locations %}
-                                            <option value="{{ loc }}"></option>
-                                            {% endfor %}
-                                        </datalist>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <div class="editorial-field-row">
-                                <label for="budget" class="editorial-field-label"><i class="bi bi-wallet2 text-success me-1"></i> Total Budget</label>
-                                <div class="input-group">
-                                    <select class="form-select" id="budget_currency" name="budget_currency" style="max-width: 102px; padding-left: 0.7rem; padding-right: 1.65rem;">
-                                        <option value="INR">INR (₹)</option>
-                                        <option value="USD">USD ($)</option>
-                                        <option value="EUR">EUR (€)</option>
-                                        <option value="GBP">GBP (£)</option>
-                                        <option value="AED">AED (د.إ)</option>
-                                        <option value="SGD">SGD (S$)</option>
-                                        <option value="AUD">AUD (A$)</option>
-                                        <option value="CAD">CAD (C$)</option>
-                                    </select>
-                                    <input type="number" class="form-control" id="budget" name="budget" required min="10" step="10" placeholder="15000" style="min-width: 130px;">
-                                </div>
-                            </div>
-
-                            <div class="editorial-field-row pb-1">
-                                <div class="row g-2">
-                                    <div class="col-6">
-                                        <label for="days" class="editorial-field-label"><i class="bi bi-calendar-week text-warning me-1"></i> Duration (Days)</label>
-                                        <input type="number" class="form-control" id="days" name="days" required min="1" max="30" value="2" oninput="syncJourneyPreview()">
-                                    </div>
-                                    <div class="col-6">
-                                        <label for="travelers" class="editorial-field-label"><i class="bi bi-people text-primary me-1"></i> Travelers</label>
-                                        <input type="number" class="form-control" id="travelers" name="travelers" required min="1" max="100" value="2" oninput="syncJourneyPreview()">
-                                    </div>
-                                </div>
-                            </div>
-
-                            <input type="hidden" id="outbound_transport" name="outbound_transport" value="any">
-                            <input type="hidden" id="return_transport" name="return_transport" value="any">
-
-                            <button type="submit" class="editorial-submit-link">
-                                <span>Dive In</span>
-                                <span class="editorial-arrow">&rarr;</span>
-                            </button>
-                        </form>
+                        <span class="badge rounded-pill px-2 py-1" style="background: rgba(16,185,129,0.16); border: 1px solid rgba(16,185,129,0.35); color: #6EE7B7; font-size: 0.65rem;">
+                            <span class="rb-live-pulse me-1"></span> Live
+                        </span>
                     </div>
+
+                    {% if error %}
+                    <div class="alert alert-danger alert-dismissible fade show rounded-3 py-2 px-3 small mb-2" role="alert">
+                        <i class="bi bi-exclamation-triangle-fill me-1"></i> {{ error }}
+                        <button type="button" class="btn-close btn-close-sm" data-bs-dismiss="alert"></button>
+                    </div>
+                    {% endif %}
+
+                    <form action="{{ url_for('planner') }}" method="POST">
+                        <div class="editorial-field-row">
+                            <div class="row g-2">
+                                <div class="col-sm-6">
+                                    <label for="starting_city" class="editorial-field-label"><i class="bi bi-geo-alt-fill text-warning me-1"></i> Starting City</label>
+                                    <input type="text" class="form-control" id="starting_city" name="starting_city" required placeholder="e.g. Visakhapatnam" oninput="syncJourneyPreview()">
+                                </div>
+                                <div class="col-sm-6">
+                                    <label for="target_state" class="editorial-field-label"><i class="bi bi-compass text-info me-1"></i> Destination</label>
+                                    <input type="text" class="form-control" id="target_state" name="target_state" list="districtsList" required placeholder="e.g. Araku, Goa" oninput="syncJourneyPreview()">
+                                    <datalist id="districtsList">
+                                        {% for loc in locations %}
+                                        <option value="{{ loc }}"></option>
+                                        {% endfor %}
+                                    </datalist>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="editorial-field-row">
+                            <label for="budget" class="editorial-field-label"><i class="bi bi-wallet2 text-success me-1"></i> Total Budget</label>
+                            <div class="input-group">
+                                <select class="form-select" id="budget_currency" name="budget_currency" style="max-width: 102px; padding-left: 0.7rem; padding-right: 1.65rem;">
+                                    <option value="INR">INR (₹)</option>
+                                    <option value="USD">USD ($)</option>
+                                    <option value="EUR">EUR (€)</option>
+                                    <option value="GBP">GBP (£)</option>
+                                    <option value="AED">AED (د.إ)</option>
+                                    <option value="SGD">SGD (S$)</option>
+                                    <option value="AUD">AUD (A$)</option>
+                                    <option value="CAD">CAD (C$)</option>
+                                </select>
+                                <input type="number" class="form-control" id="budget" name="budget" required min="10" step="10" placeholder="15000" style="min-width: 130px;">
+                            </div>
+                        </div>
+
+                        <div class="editorial-field-row pb-1">
+                            <div class="row g-2">
+                                <div class="col-6">
+                                    <label for="days" class="editorial-field-label"><i class="bi bi-calendar-week text-warning me-1"></i> Duration (Days)</label>
+                                    <input type="number" class="form-control" id="days" name="days" required min="1" max="30" value="2" oninput="syncJourneyPreview()">
+                                </div>
+                                <div class="col-6">
+                                    <label for="travelers" class="editorial-field-label"><i class="bi bi-people text-info me-1"></i> Travelers</label>
+                                    <input type="number" class="form-control" id="travelers" name="travelers" required min="1" max="100" value="2" oninput="syncJourneyPreview()">
+                                </div>
+                            </div>
+                        </div>
+
+                        <input type="hidden" id="outbound_transport" name="outbound_transport" value="any">
+                        <input type="hidden" id="return_transport" name="return_transport" value="any">
+
+                        <button type="submit" class="rb-planner-submit-btn" data-rb-magnetic data-rb-strength="4">
+                            <i class="bi bi-stars"></i>
+                            <span>Generate Bespoke Itinerary</span>
+                            <span>&rarr;</span>
+                        </button>
+                    </form>
+
+                    {# Unified 4-Column Quick Vibe Atmosphere Strip #}
+                    <div class="rb-vibe-grid">
+                        <button type="button" class="rb-vibe-pill active"
+                                onclick="pickShowcaseDest('Udaipur', 'https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6f/Evening_view%2C_City_Palace%2C_Udaipur.jpg/960px-Evening_view%2C_City_Palace%2C_Udaipur.jpg', this)">
+                            👑 Udaipur
+                        </button>
+                        <button type="button" class="rb-vibe-pill"
+                                onclick="pickShowcaseDest('Goa', 'https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9c/Palolem_Beach%2C_South_Goa.jpg/960px-Palolem_Beach%2C_South_Goa.jpg', this)">
+                            🏖️ Goa
+                        </button>
+                        <button type="button" class="rb-vibe-pill"
+                                onclick="pickShowcaseDest('Munnar', 'https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b9/Munnar_Overview.jpg/960px-Munnar_Overview.jpg', this)">
+                            🏔️ Munnar
+                        </button>
+                        <button type="button" class="rb-vibe-pill"
+                                onclick="pickShowcaseDest('Hampi', 'https://thumb.wikimedia.org/wikipedia/commons/thumb/d/dd/Wide_angle_of_Galigopuram_of_Virupaksha_Temple%2C_Hampi_%2804%29_%28cropped%29.jpg/960px-Wide_angle_of_Galigopuram_of_Virupaksha_Temple%2C_Hampi_%2804%29_%28cropped%29.jpg', this)">
+                            🛕 Hampi
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+{# ── Below-the-Fold Cyber-Luxury Showcase: Infinite Marquee + Capabilities Bento ── #}
+<section class="rb-showcase-band" data-rb-bg="particles-dark">
+    <div class="container position-relative" style="z-index: 2;">
+        <div class="row align-items-end mb-4 g-3">
+            <div class="col-lg-7">
+                <div class="small text-uppercase fw-bold mb-2" style="letter-spacing: 0.16em; color: #E5BE73;">
+                    <i class="bi bi-globe-americas me-1"></i> Hand-Verified Destination Atlas
+                </div>
+                <h2 class="fw-bold mb-0" style="font-family: 'Playfair Display', Georgia, serif; font-size: clamp(1.9rem, 3.5vw, 2.75rem); color: #FFFFFF;">
+                    Click any escape to preview &amp; plan
+                </h2>
+            </div>
+            <div class="col-lg-5 text-lg-end">
+                <span class="badge rounded-pill px-3 py-2" style="background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.16); color: #CBD5E1;">
+                    <i class="bi bi-patch-check-fill text-success me-1"></i> Hover pauses stream · Tap auto-fills destination
+                </span>
+            </div>
+        </div>
+    </div>
+
+    {% set marquee_row_1 = [
+        {'name': 'Udaipur', 'tag': 'Lakes & Palaces', 'img': 'https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6f/Evening_view%2C_City_Palace%2C_Udaipur.jpg/960px-Evening_view%2C_City_Palace%2C_Udaipur.jpg'},
+        {'name': 'Goa', 'tag': 'Sunlit Beaches', 'img': 'https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9c/Palolem_Beach%2C_South_Goa.jpg/960px-Palolem_Beach%2C_South_Goa.jpg'},
+        {'name': 'Munnar', 'tag': 'Tea Valleys', 'img': 'https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b9/Munnar_Overview.jpg/960px-Munnar_Overview.jpg'},
+        {'name': 'Jaipur', 'tag': 'Pink City Forts', 'img': 'https://thumb.wikimedia.org/wikipedia/commons/thumb/4/41/East_facade_Hawa_Mahal_Jaipur_from_ground_level_%28July_2022%29_-_img_01.jpg/960px-East_facade_Hawa_Mahal_Jaipur_from_ground_level_%28July_2022%29_-_img_01.jpg'},
+        {'name': 'Agra', 'tag': 'Wonder of World', 'img': 'https://thumb.wikimedia.org/wikipedia/commons/thumb/6/68/Taj_Mahal%2C_Agra%2C_India.jpg/960px-Taj_Mahal%2C_Agra%2C_India.jpg'},
+        {'name': 'Hampi', 'tag': 'UNESCO Ruins', 'img': 'https://thumb.wikimedia.org/wikipedia/commons/thumb/d/dd/Wide_angle_of_Galigopuram_of_Virupaksha_Temple%2C_Hampi_%2804%29_%28cropped%29.jpg/960px-Wide_angle_of_Galigopuram_of_Virupaksha_Temple%2C_Hampi_%2804%29_%28cropped%29.jpg'}
+    ] %}
+    {% set marquee_row_2 = [
+        {'name': 'Araku', 'tag': 'Coffee Highlands', 'img': 'https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9c/Araku_Valley%2C_Visakhapatnam.jpg/960px-Araku_Valley%2C_Visakhapatnam.jpg'},
+        {'name': 'Dubai', 'tag': 'Desert Skyline', 'img': 'https://thumb.wikimedia.org/wikipedia/commons/thumb/9/90/Burj_Khalifa_%28worlds_tallest_building%29_and_the_Dubai_skyline_%2825781049892%29.jpg/960px-Burj_Khalifa_%28worlds_tallest_building%29_and_the_Dubai_skyline_%2825781049892%29.jpg'},
+        {'name': 'Tokyo', 'tag': 'Neon Metropolis', 'img': 'https://thumb.wikimedia.org/wikipedia/commons/thumb/b/b2/Skyscrapers_of_Shinjuku_2009_January.jpg/960px-Skyscrapers_of_Shinjuku_2009_January.jpg'},
+        {'name': 'Paris', 'tag': 'Classic Luxury', 'img': 'https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4b/La_Tour_Eiffel_vue_de_la_Tour_Saint-Jacques%2C_Paris_ao%C3%BBt_2014_%282%29.jpg/960px-La_Tour_Eiffel_vue_de_la_Tour_Saint-Jacques%2C_Paris_ao%C3%BBt_2014_%282%29.jpg'},
+        {'name': 'Tirupati', 'tag': 'Sacred Hills', 'img': 'https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4e/Tirumala_090615.jpg/960px-Tirumala_090615.jpg'},
+        {'name': 'Murudeshwar', 'tag': 'Ocean Shrine', 'img': 'https://thumb.wikimedia.org/wikipedia/commons/thumb/1/10/Murudeshwar_temple%2C_Karnataka%2C_Sea_View.jpg/960px-Murudeshwar_temple%2C_Karnataka%2C_Sea_View.jpg'}
+    ] %}
+
+    <div class="rb-marquee-viewport mb-3">
+        <div class="rb-marquee-track">
+            {% for item in marquee_row_1 + marquee_row_1 %}
+            <button type="button" class="rb-dest-tile" onclick="pickShowcaseDest('{{ item.name }}', '{{ item.img }}', null, true)">
+                <img src="{{ item.img }}" alt="{{ item.name }}" loading="lazy">
+                <span class="rb-dest-pill">{{ item.tag }}</span>
+                <div class="rb-dest-tile-overlay">
+                    <div class="fw-bold fs-5">{{ item.name }}</div>
+                    <div class="small text-white-50">Tap to plan {{ item.name }} &rarr;</div>
+                </div>
+            </button>
+            {% endfor %}
+        </div>
+    </div>
+
+    <div class="rb-marquee-viewport mb-5">
+        <div class="rb-marquee-track is-reverse">
+            {% for item in marquee_row_2 + marquee_row_2 %}
+            <button type="button" class="rb-dest-tile" onclick="pickShowcaseDest('{{ item.name }}', '{{ item.img }}', null, true)">
+                <img src="{{ item.img }}" alt="{{ item.name }}" loading="lazy">
+                <span class="rb-dest-pill">{{ item.tag }}</span>
+                <div class="rb-dest-tile-overlay">
+                    <div class="fw-bold fs-5">{{ item.name }}</div>
+                    <div class="small text-white-50">Tap to plan {{ item.name }} &rarr;</div>
+                </div>
+            </button>
+            {% endfor %}
+        </div>
+    </div>
+
+    <div class="container position-relative" style="z-index: 2;">
+        <div class="row g-3">
+            <div class="col-md-6 col-lg-3" data-rb-reveal>
+                <div class="rb-cap-card" data-rb-tilt data-rb-tilt-max="4">
+                    <div class="rb-cap-icon"><i class="bi bi-mic-fill"></i></div>
+                    <h5 class="fw-bold mb-2">Multilingual Voice AI</h5>
+                    <p class="small mb-3" style="color: #94A3B8;">Speak naturally in English, తెలుగు, or हिन्दी. Plan trips, modify budgets, or open rides hands-free.</p>
+                    <button type="button" class="btn btn-sm btn-outline-light rounded-pill px-3" onclick="document.getElementById('vt2-trigger-btn')?.click();">
+                        Try Voice Concierge &rarr;
+                    </button>
+                </div>
+            </div>
+            <div class="col-md-6 col-lg-3" data-rb-reveal>
+                <div class="rb-cap-card" data-rb-tilt data-rb-tilt-max="4">
+                    <div class="rb-cap-icon"><i class="bi bi-taxi-front-fill"></i></div>
+                    <h5 class="fw-bold mb-2">3-App Local Cab Launch</h5>
+                    <p class="small mb-3" style="color: #94A3B8;">Compare Rapido, Uber, and Ola side-by-side or launch all three services directly in separate tabs.</p>
+                    <span class="badge bg-info bg-opacity-10 text-info border border-info border-opacity-25 rounded-pill px-2 py-1">Zero Fake Surge Quotes</span>
+                </div>
+            </div>
+            <div class="col-md-6 col-lg-3" data-rb-reveal>
+                <div class="rb-cap-card" data-rb-tilt data-rb-tilt-max="4">
+                    <div class="rb-cap-icon"><i class="bi bi-buildings-fill"></i></div>
+                    <h5 class="fw-bold mb-2">Global Verified Stays</h5>
+                    <p class="small mb-3" style="color: #94A3B8;">Real property galleries linked straight to MakeMyTrip, Goibibo, Agoda, Booking.com &amp; Google Hotels.</p>
+                    <a href="{{ url_for('hotels') }}" class="btn btn-sm btn-outline-light rounded-pill px-3">
+                        Explore Hotels &rarr;
+                    </a>
+                </div>
+            </div>
+            <div class="col-md-6 col-lg-3" data-rb-reveal>
+                <div class="rb-cap-card" data-rb-tilt data-rb-tilt-max="4">
+                    <div class="rb-cap-icon"><i class="bi bi-graph-up-arrow"></i></div>
+                    <h5 class="fw-bold mb-2">UPI Diary &amp; Telemetry</h5>
+                    <p class="small mb-3" style="color: #94A3B8;">Track door-to-door trip spend via QR scan or dive into interactive Plotly destination analytics.</p>
+                    <a href="{{ url_for('dashboard') }}" class="btn btn-sm btn-outline-light rounded-pill px-3">
+                        Open Analytics &rarr;
+                    </a>
                 </div>
             </div>
         </div>
@@ -170,6 +309,33 @@ function syncJourneyPreview() {
 
     if (titleEl) titleEl.textContent = dest ? `${days}-Day ${dest} Plan` : 'Plan Your Dream Trip';
     if (subEl) subEl.textContent = (origin || dest) ? `${origin || 'Your City'} → ${dest || 'Destination'}` : 'Tailored itinerary & live budget estimate';
+}
+
+function pickShowcaseDest(destName, imgUrl, btnEl, scrollToForm) {
+    const destInput = document.getElementById('target_state');
+    if (destInput) destInput.value = destName;
+    syncJourneyPreview();
+
+    if (imgUrl) {
+        const thumb = document.getElementById('heroPreviewThumb');
+        if (thumb) thumb.src = imgUrl;
+        const backdrop = document.getElementById('rbHeroBackdrop');
+        if (backdrop) {
+            const hiRes = imgUrl.replace('/960px-', '/1920px-');
+            backdrop.classList.remove('is-active');
+            setTimeout(() => {
+                backdrop.style.backgroundImage = "url('" + hiRes + "')";
+                backdrop.classList.add('is-active');
+            }, 140);
+        }
+    }
+
+    document.querySelectorAll('.rb-vibe-pill').forEach((c) => c.classList.remove('active'));
+    if (btnEl) btnEl.classList.add('active');
+
+    if (scrollToForm) {
+        focusPlannerForm();
+    }
 }
 </script>
 {% endblock %}

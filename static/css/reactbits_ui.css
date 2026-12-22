@@ -1,0 +1,972 @@
+/* ==========================================================================
+   TripTics Luxury Visual & React Bits Motion Layer (reactbits_ui.css)
+   - Twilight Obsidian Cinema Hero + Smoked Glassmorphism + Luminous Aurora
+   - Zero boxed RotatingText clutter, zero washed-out haze, sharp hierarchy
+   - Preserves all Bootstrap modals, dropdowns, Plotly charts & Voice Widget
+   ========================================================================== */
+
+:root {
+    --rb-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+    --rb-spring:   cubic-bezier(0.34, 1.45, 0.64, 1);
+    --rb-gold:     #E5BE73;
+    --rb-gold-deep:#B88938;
+}
+
+@property --rb-angle {
+    syntax: "<angle>";
+    initial-value: 0deg;
+    inherits: false;
+}
+
+html {
+    scroll-behavior: smooth;
+}
+
+/* ── Top Reading / Route Scroll Progress Bar ── */
+.rb-scroll-progress {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 3px;
+    z-index: 1090;
+    pointer-events: none;
+    background: transparent;
+}
+
+.rb-scroll-progress-bar {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, #E5BE73 0%, #6366F1 55%, #22D3EE 100%);
+    box-shadow: 0 0 12px rgba(229, 190, 115, 0.55);
+    transition: width 0.08s linear;
+}
+
+/* ── Global ClickSpark Viewport Overlay ── */
+.rb-spark-canvas {
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100vh;
+    pointer-events: none;
+    z-index: 2300;
+}
+
+/* ── Animated Canvas Backdrop Host (Aurora / Threads / Particles) ── */
+[data-rb-bg] {
+    position: relative;
+}
+
+.rb-bg-canvas {
+    position: absolute !important;
+    inset: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
+    border-radius: inherit;
+    pointer-events: none !important;
+    z-index: 0 !important;
+    display: block;
+}
+
+.rb-bg-canvas.is-fixed {
+    position: fixed !important;
+    inset: 0 !important;
+    width: 100vw !important;
+    height: 100vh !important;
+    border-radius: 0 !important;
+    z-index: 0 !important;
+}
+
+.rb-foreground-layer,
+[data-rb-bg] > :not(.rb-bg-canvas):not(.position-absolute):not(.rb-hero-backdrop-layer):not(.rb-hero-backdrop-scrim),
+.nx-dash-shell {
+    position: relative;
+    z-index: 2;
+}
+
+/* ══════════════════════════════════════════════════════════════
+   TWILIGHT LUXURY EDITORIAL HERO (FRONT PAGE OVERRIDES)
+   ══════════════════════════════════════════════════════════════ */
+body.editorial-front-page {
+    background: #060913 !important;
+    color: #F8FAFC;
+}
+
+body.editorial-front-page .navbar.navbar-editorial {
+    background: rgba(7, 10, 22, 0.72) !important;
+    backdrop-filter: blur(22px) saturate(160%);
+    -webkit-backdrop-filter: blur(22px) saturate(160%);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.10) !important;
+    box-shadow: 0 10px 35px rgba(0, 0, 0, 0.35) !important;
+}
+
+body.editorial-front-page .navbar.navbar-editorial .navbar-brand {
+    color: #FAF6EE !important;
+    -webkit-text-fill-color: #FAF6EE !important;
+    letter-spacing: 0.28em;
+}
+
+body.editorial-front-page .navbar.navbar-editorial .nav-link {
+    color: rgba(241, 245, 249, 0.78) !important;
+}
+
+body.editorial-front-page .navbar.navbar-editorial .nav-link:hover {
+    color: #FFFFFF !important;
+    background: rgba(255, 255, 255, 0.08);
+}
+
+body.editorial-front-page .navbar.navbar-editorial .nav-link.active-page {
+    color: #F5D799 !important;
+    background: rgba(229, 190, 115, 0.12) !important;
+    box-shadow: inset 0 0 0 1px rgba(229, 190, 115, 0.32) !important;
+}
+
+body.editorial-front-page .navbar.navbar-editorial .nav-link::after {
+    background: linear-gradient(90deg, #E5BE73, #22D3EE);
+}
+
+body.editorial-front-page .navbar-toggler {
+    filter: invert(1);
+}
+
+body.editorial-front-page .editorial-nav-cta {
+    background: linear-gradient(135deg, #F0CE88 0%, #C99842 100%) !important;
+    color: #090D1A !important;
+    font-weight: 700;
+    box-shadow: 0 8px 24px -4px rgba(229, 190, 115, 0.45);
+}
+
+body.editorial-front-page .editorial-hero-stage {
+    background: #060913 !important;
+    background-image: none !important;
+    min-height: calc(100vh - 68px);
+    padding: 2.5rem 0 3.25rem;
+}
+
+.editorial-hero-stage > .rb-bg-canvas {
+    z-index: 2 !important;
+}
+
+.editorial-hero-stage > .container {
+    z-index: 3 !important;
+}
+
+.rb-hero-backdrop-layer {
+    position: absolute;
+    inset: 0;
+    background-size: cover;
+    background-position: center center;
+    opacity: 0;
+    transform: scale(1.05);
+    transition: opacity 0.85s var(--rb-ease-out), transform 14s ease-out;
+    z-index: 0;
+    pointer-events: none;
+}
+
+.rb-hero-backdrop-layer.is-active {
+    opacity: 0.92;
+    transform: scale(1.0);
+}
+
+/* Deep cinematic DarkVeil vignette: crystal sharp text on left, glowing landscape on right */
+.rb-hero-backdrop-scrim {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    background:
+        linear-gradient(180deg, rgba(6, 9, 19, 0.65) 0%, rgba(6, 9, 19, 0.12) 22%, rgba(6, 9, 19, 0.25) 75%, #060913 100%),
+        linear-gradient(96deg, rgba(6, 9, 19, 0.94) 0%, rgba(8, 12, 26, 0.86) 38%, rgba(10, 15, 32, 0.48) 65%, rgba(6, 9, 19, 0.32) 100%);
+}
+
+@media (max-width: 991.98px) {
+    .rb-hero-backdrop-scrim {
+        background: linear-gradient(180deg, rgba(6, 9, 19, 0.90) 0%, rgba(6, 9, 19, 0.72) 56%, #060913 100%);
+    }
+}
+
+/* Left Typography & Luxury Pills */
+body.editorial-front-page .editorial-kicker {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+    padding: 0.38rem 0.9rem 0.38rem 0.45rem;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.07);
+    border: 1px solid rgba(229, 190, 115, 0.32);
+    backdrop-filter: blur(12px);
+    color: #F5D799;
+    font-size: 0.70rem;
+    letter-spacing: 0.15em;
+    margin-bottom: 1.35rem;
+}
+
+body.editorial-front-page .editorial-kicker-dot {
+    background: linear-gradient(135deg, #F0CE88, #C99842);
+    color: #090D1A;
+    border: none;
+    width: 22px;
+    height: 22px;
+}
+
+body.editorial-front-page .editorial-display {
+    color: #FFFFFF;
+    font-weight: 600;
+    font-size: clamp(2.65rem, 4.9vw, 4.45rem);
+    line-height: 1.04;
+    letter-spacing: -0.025em;
+    text-shadow: 0 12px 35px rgba(0, 0, 0, 0.45);
+    margin-bottom: 1.25rem;
+}
+
+body.editorial-front-page .editorial-gold-rule {
+    width: 56px;
+    height: 2.5px;
+    background: linear-gradient(90deg, #E5BE73, rgba(34, 211, 238, 0.75));
+}
+
+body.editorial-front-page .editorial-lead {
+    color: rgba(226, 232, 240, 0.86);
+    font-size: 1.02rem;
+    max-width: 470px;
+}
+
+body.editorial-front-page .editorial-btn-dark {
+    background: linear-gradient(135deg, #F2D28B 0%, #C9963B 100%);
+    color: #090D1A;
+    font-weight: 700;
+    padding: 0.88rem 1.85rem;
+    box-shadow: 0 12px 30px -6px rgba(229, 190, 115, 0.50);
+}
+
+body.editorial-front-page .editorial-btn-dark:hover {
+    background: linear-gradient(135deg, #F9DFA3 0%, #DCA84C 100%);
+    color: #060913;
+    box-shadow: 0 16px 36px -6px rgba(229, 190, 115, 0.65);
+}
+
+body.editorial-front-page .editorial-btn-cream {
+    background: rgba(255, 255, 255, 0.08);
+    color: #F8FAFC;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    backdrop-filter: blur(12px);
+    padding: 0.88rem 1.55rem;
+}
+
+body.editorial-front-page .editorial-btn-cream:hover {
+    background: rgba(255, 255, 255, 0.16);
+    border-color: rgba(229, 190, 115, 0.55);
+    color: #FFFFFF;
+}
+
+body.editorial-front-page .editorial-pillars {
+    border-top: 1px solid rgba(255, 255, 255, 0.14);
+    margin-top: 2.15rem;
+    padding-top: 1.25rem;
+    gap: 1.55rem;
+}
+
+body.editorial-front-page .editorial-pillar-icon {
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(229, 190, 115, 0.35);
+    color: #F0CE88;
+}
+
+body.editorial-front-page .editorial-pillar-title {
+    color: #FFFFFF;
+}
+
+body.editorial-front-page .editorial-pillar-sub {
+    color: rgba(203, 213, 225, 0.72);
+}
+
+/* ── Smoked Obsidian Glass Planner Card ── */
+.rb-smoked-card {
+    background: linear-gradient(165deg, rgba(14, 19, 36, 0.82) 0%, rgba(8, 12, 24, 0.90) 100%) !important;
+    backdrop-filter: blur(26px) saturate(165%) !important;
+    -webkit-backdrop-filter: blur(26px) saturate(165%) !important;
+    border: 1px solid rgba(255, 255, 255, 0.16) !important;
+    border-radius: 1.5rem !important;
+    padding: 1.5rem 1.55rem 1.35rem !important;
+    color: #F8FAFC !important;
+    box-shadow:
+        0 30px 70px -15px rgba(0, 0, 0, 0.75),
+        inset 0 1px 0 rgba(255, 255, 255, 0.12) !important;
+}
+
+.rb-smoked-card .editorial-card-title {
+    color: #FFFFFF;
+    font-size: 1.32rem;
+}
+
+.rb-smoked-card .text-muted {
+    color: rgba(203, 213, 225, 0.72) !important;
+}
+
+.rb-smoked-card .editorial-field-row {
+    border-top: 1px solid rgba(255, 255, 255, 0.09);
+    padding: 0.72rem 0;
+}
+
+.rb-smoked-card .editorial-field-label {
+    color: rgba(226, 232, 240, 0.78);
+    font-size: 0.67rem;
+    letter-spacing: 0.09em;
+}
+
+.rb-smoked-card .form-control,
+.rb-smoked-card .form-select {
+    background: rgba(255, 255, 255, 0.07) !important;
+    border: 1px solid rgba(255, 255, 255, 0.16) !important;
+    color: #FFFFFF !important;
+    border-radius: 0.78rem;
+    padding: 0.58rem 0.85rem;
+    font-size: 0.9rem;
+    box-shadow: none !important;
+}
+
+.rb-smoked-card .form-control::placeholder {
+    color: rgba(148, 163, 184, 0.75);
+}
+
+.rb-smoked-card .form-select option {
+    background: #0F172A;
+    color: #F8FAFC;
+}
+
+.rb-smoked-card .form-control:focus,
+.rb-smoked-card .form-select:focus {
+    background: rgba(255, 255, 255, 0.11) !important;
+    border-color: rgba(229, 190, 115, 0.78) !important;
+    box-shadow: 0 0 0 3px rgba(229, 190, 115, 0.22) !important;
+}
+
+/* Luminous Heroic Submit Button inside Planner Card */
+.rb-planner-submit-btn {
+    width: 100%;
+    border: none;
+    border-radius: 999px;
+    padding: 0.85rem 1.35rem;
+    margin-top: 0.45rem;
+    background: linear-gradient(135deg, #F0CE88 0%, #D19B3E 52%, #F4D898 100%);
+    color: #080C18;
+    font-weight: 800;
+    font-size: 0.94rem;
+    letter-spacing: 0.01em;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.55rem;
+    box-shadow: 0 12px 28px -6px rgba(229, 190, 115, 0.48);
+    transition: transform 0.22s var(--rb-spring), box-shadow 0.22s ease, filter 0.2s ease;
+}
+
+.rb-planner-submit-btn:hover {
+    transform: translateY(-2px);
+    filter: brightness(1.06);
+    box-shadow: 0 16px 34px -6px rgba(229, 190, 115, 0.62);
+}
+
+/* Unified 4-Column Quick Vibe Bar */
+.rb-vibe-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.45rem;
+    margin-top: 0.85rem;
+    padding-top: 0.85rem;
+    border-top: 1px solid rgba(255, 255, 255, 0.10);
+}
+
+@media (max-width: 575.98px) {
+    .rb-vibe-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+.rb-vibe-pill {
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.13);
+    color: rgba(241, 245, 249, 0.88);
+    border-radius: 0.72rem;
+    padding: 0.42rem 0.35rem;
+    font-size: 0.72rem;
+    font-weight: 600;
+    text-align: center;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.rb-vibe-pill:hover,
+.rb-vibe-pill.active {
+    background: rgba(229, 190, 115, 0.18);
+    border-color: rgba(229, 190, 115, 0.68);
+    color: #F8E3B0;
+    transform: translateY(-1px);
+}
+
+body.editorial-front-page footer {
+    background: #060913 !important;
+    border-top: 1px solid rgba(255, 255, 255, 0.10) !important;
+    color: #94A3B8 !important;
+}
+
+/* ── Hotels Cosmic Luxury Hero ── */
+.rb-hotels-hero {
+    background:
+        radial-gradient(circle at 18% 22%, rgba(79, 70, 229, 0.28), transparent 45%),
+        radial-gradient(circle at 82% 76%, rgba(14, 165, 233, 0.24), transparent 46%),
+        linear-gradient(145deg, #090E1E 0%, #111834 55%, #0B1226 100%) !important;
+    border: 1px solid rgba(255, 255, 255, 0.14) !important;
+    color: #F8FAFC !important;
+}
+
+.rb-hotels-hero .text-muted {
+    color: rgba(203, 213, 225, 0.82) !important;
+}
+
+.rb-hotels-hero .btn-outline-secondary {
+    background: rgba(255, 255, 255, 0.08) !important;
+    border: 1px solid rgba(255, 255, 255, 0.18) !important;
+    color: #F1F5F9 !important;
+}
+
+.rb-hotels-hero .btn-outline-secondary:hover {
+    background: rgba(229, 190, 115, 0.20) !important;
+    border-color: rgba(229, 190, 115, 0.65) !important;
+    color: #FFFFFF !important;
+}
+
+/* ── Clean Inline RotatingText (ZERO clunky grey rectangle) ── */
+.rb-rotate-wrap {
+    display: inline-block;
+    position: relative;
+    vertical-align: baseline;
+    font-style: italic;
+}
+
+.rb-rotate-word {
+    display: inline-block;
+    background: linear-gradient(115deg, #F6DDA4 0%, #E5BE73 45%, #38BDF8 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    text-shadow: none;
+    padding-bottom: 0.04em;
+    border-bottom: 2px solid rgba(229, 190, 115, 0.55);
+    transition: transform 0.38s var(--rb-spring), opacity 0.32s ease, filter 0.32s ease;
+}
+
+.rb-rotate-word.is-exiting {
+    opacity: 0;
+    filter: blur(6px);
+    transform: translateY(-35%);
+}
+
+.rb-rotate-word.is-entering {
+    opacity: 0;
+    filter: blur(6px);
+    transform: translateY(35%);
+}
+
+/* ── DarkVeil atmospheric vignette for Results State Banner ── */
+.rb-dark-veil {
+    position: relative;
+}
+
+.rb-dark-veil::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background:
+        radial-gradient(circle at 24% 24%, rgba(19, 27, 46, 0.04) 0%, rgba(10, 14, 24, 0.32) 100%),
+        linear-gradient(180deg, rgba(10, 14, 24, 0.04) 55%, rgba(10, 14, 24, 0.48) 100%);
+    z-index: 1;
+}
+
+@keyframes rbKenBurns {
+    0%   { transform: scale(1.0); }
+    50%  { transform: scale(1.06); }
+    100% { transform: scale(1.0); }
+}
+
+.rb-ken-burns {
+    animation: rbKenBurns 18s ease-in-out infinite;
+    will-change: transform;
+}
+
+/* ── BorderGlow Animated Aurora Rim ── */
+.rb-border-glow {
+    position: relative;
+}
+
+.rb-border-glow::after {
+    content: "";
+    position: absolute;
+    inset: -1.5px;
+    border-radius: inherit;
+    padding: 1.5px;
+    background: conic-gradient(
+        from var(--rb-angle),
+        rgba(229, 190, 115, 0.72),
+        rgba(79, 70, 229, 0.65),
+        rgba(34, 211, 238, 0.70),
+        rgba(168, 85, 247, 0.65),
+        rgba(229, 190, 115, 0.72)
+    );
+    -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    pointer-events: none;
+    z-index: 4;
+    opacity: 0.78;
+    animation: rbBorderRotate 8s linear infinite;
+}
+
+@keyframes rbBorderRotate {
+    to { --rb-angle: 360deg; }
+}
+
+/* ── SpotlightCard & 3D TiltedCard ── */
+[data-rb-spotlight] {
+    position: relative;
+    overflow: hidden;
+    --rb-sx: 50%;
+    --rb-sy: 50%;
+    --rb-spot-opacity: 0;
+}
+
+[data-rb-spotlight]::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    z-index: 2;
+    opacity: var(--rb-spot-opacity);
+    background: radial-gradient(
+        420px circle at var(--rb-sx) var(--rb-sy),
+        rgba(79, 70, 229, 0.13),
+        rgba(14, 165, 233, 0.06) 40%,
+        transparent 72%
+    );
+    transition: opacity 0.25s ease;
+}
+
+.rb-smoked-card[data-rb-spotlight]::before {
+    background: radial-gradient(
+        420px circle at var(--rb-sx) var(--rb-sy),
+        rgba(229, 190, 115, 0.16),
+        rgba(56, 189, 248, 0.08) 42%,
+        transparent 74%
+    );
+}
+
+.nx-glass-card[data-rb-spotlight]::before,
+.nx-insight-card[data-rb-spotlight]::before {
+    background: radial-gradient(
+        360px circle at var(--rb-sx) var(--rb-sy),
+        rgba(34, 211, 238, 0.18),
+        rgba(168, 85, 247, 0.10) 44%,
+        transparent 74%
+    );
+}
+
+[data-rb-spotlight] > :not(.rb-bg-canvas):not(.position-absolute):not(.rb-hero-backdrop-layer):not(.rb-hero-backdrop-scrim) {
+    position: relative;
+    z-index: 1;
+}
+
+[data-rb-spotlight] > .position-absolute {
+    position: absolute !important;
+    z-index: 5;
+}
+
+[data-rb-tilt] {
+    transform-style: preserve-3d;
+    transition: transform 0.28s var(--rb-ease-out), box-shadow 0.28s var(--rb-ease-out);
+    will-change: transform;
+}
+
+/* ── Magnetic Button ── */
+[data-rb-magnetic] {
+    will-change: transform;
+    transition: transform 0.24s var(--rb-spring), box-shadow 0.25s ease, filter 0.2s ease, background-color 0.2s ease;
+}
+
+/* ── ShinyText Metallic Specular Sweep ── */
+.rb-shiny-text {
+    background-image: linear-gradient(
+        112deg,
+        currentColor 0%,
+        currentColor 36%,
+        #FFFFFF 50%,
+        currentColor 64%,
+        currentColor 100%
+    );
+    background-size: 240% 100%;
+    background-position: 100% 0;
+    -webkit-background-clip: text;
+    background-clip: text;
+    animation: rbShinySweep 4.8s ease-in-out infinite;
+}
+
+.rb-shiny-badge {
+    position: relative;
+    overflow: hidden;
+}
+
+.rb-shiny-badge::after {
+    content: "";
+    position: absolute;
+    top: -40%;
+    left: -60%;
+    width: 45%;
+    height: 180%;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.45), transparent);
+    transform: rotate(22deg);
+    animation: rbBadgeSheen 4.8s ease-in-out infinite;
+    pointer-events: none;
+}
+
+@keyframes rbShinySweep {
+    0%, 20%   { background-position: 120% 0; }
+    60%, 100% { background-position: -120% 0; }
+}
+
+@keyframes rbBadgeSheen {
+    0%, 35%   { left: -60%; }
+    75%, 100% { left: 135%; }
+}
+
+/* ── BlurText Word-by-Word Entrance ── */
+.rb-blur-word {
+    display: inline-block;
+    opacity: 0;
+    filter: blur(8px);
+    transform: translateY(12px);
+    animation: rbBlurWordIn 0.7s var(--rb-ease-out) forwards;
+    animation-delay: var(--rb-delay, 0ms);
+}
+
+@keyframes rbBlurWordIn {
+    to {
+        opacity: 1;
+        filter: blur(0);
+        transform: translateY(0);
+    }
+}
+
+/* ── Scroll Reveal Stagger ── */
+.rb-js [data-rb-reveal] {
+    opacity: 0;
+    transform: translateY(18px);
+    transition: opacity 0.6s var(--rb-ease-out), transform 0.6s var(--rb-ease-out);
+    transition-delay: var(--rb-stagger, 0ms);
+}
+
+.rb-js [data-rb-reveal].is-revealed {
+    opacity: 1;
+    transform: none;
+}
+
+/* ── Infinite Dual-Track Destination Marquee Showcase ── */
+.rb-showcase-band {
+    position: relative;
+    background: linear-gradient(180deg, #060913 0%, #0D1326 50%, #0B1020 100%);
+    color: #F8FAFC;
+    padding: 3.5rem 0 4.5rem;
+    overflow: hidden;
+}
+
+.rb-marquee-viewport {
+    position: relative;
+    overflow: hidden;
+    width: 100%;
+    -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 7%, #000 93%, transparent 100%);
+    mask-image: linear-gradient(90deg, transparent 0%, #000 7%, #000 93%, transparent 100%);
+}
+
+.rb-marquee-track {
+    display: flex;
+    gap: 1.25rem;
+    width: max-content;
+    padding: 0.75rem 0;
+    animation: rbMarqueeScroll 46s linear infinite;
+}
+
+.rb-marquee-track.is-reverse {
+    animation-direction: reverse;
+    animation-duration: 54s;
+}
+
+.rb-marquee-viewport:hover .rb-marquee-track {
+    animation-play-state: paused;
+}
+
+@keyframes rbMarqueeScroll {
+    0%   { transform: translateX(0); }
+    100% { transform: translateX(-50%); }
+}
+
+.rb-dest-tile {
+    position: relative;
+    width: 285px;
+    height: 195px;
+    border-radius: 1.25rem;
+    overflow: hidden;
+    flex-shrink: 0;
+    cursor: pointer;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    background: #131B2E;
+    box-shadow: 0 18px 40px -15px rgba(0, 0, 0, 0.65);
+    transition: transform 0.35s var(--rb-spring), border-color 0.25s ease, box-shadow 0.35s ease;
+    text-align: left;
+    padding: 0;
+}
+
+.rb-dest-tile:hover {
+    transform: translateY(-6px) scale(1.025);
+    border-color: rgba(229, 190, 115, 0.80);
+    box-shadow: 0 24px 50px -14px rgba(229, 190, 115, 0.28);
+}
+
+.rb-dest-tile img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.65s var(--rb-ease-out);
+}
+
+.rb-dest-tile:hover img {
+    transform: scale(1.09);
+}
+
+.rb-dest-tile-overlay {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, rgba(10, 14, 24, 0.05) 35%, rgba(10, 14, 24, 0.90) 100%);
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    padding: 1rem 1.1rem;
+    color: #FFFFFF;
+}
+
+.rb-dest-pill {
+    position: absolute;
+    top: 0.75rem;
+    left: 0.75rem;
+    background: rgba(12, 16, 28, 0.76);
+    backdrop-filter: blur(8px);
+    border: 1px solid rgba(255, 255, 255, 0.20);
+    color: #F4D594;
+    font-size: 0.66rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    padding: 0.26rem 0.65rem;
+    border-radius: 999px;
+}
+
+.rb-cap-card {
+    background: rgba(255, 255, 255, 0.05);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 1.35rem;
+    padding: 1.45rem;
+    height: 100%;
+    color: #F8FAFC;
+    transition: transform 0.3s var(--rb-ease-out), border-color 0.25s ease, background-color 0.25s ease;
+}
+
+.rb-cap-card:hover {
+    transform: translateY(-5px);
+    background: rgba(255, 255, 255, 0.09);
+    border-color: rgba(34, 211, 238, 0.45);
+}
+
+.rb-cap-icon {
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    display: grid;
+    place-items: center;
+    font-size: 1.25rem;
+    margin-bottom: 0.9rem;
+    background: linear-gradient(135deg, rgba(229, 190, 115, 0.22), rgba(79, 70, 229, 0.26));
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    color: #F4D594;
+}
+
+/* ── Live Pulsing Indicator ── */
+.rb-live-pulse {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #10B981;
+    box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7);
+    animation: rbLiveRing 1.9s ease-out infinite;
+}
+
+@keyframes rbLiveRing {
+    0%   { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.65); }
+    70%  { box-shadow: 0 0 0 8px rgba(16, 185, 129, 0); }
+    100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+}
+
+/* ── Global Navbar Underline & Shadow ── */
+.navbar {
+    transition: background-color 0.3s ease, box-shadow 0.3s ease, border-color 0.3s ease;
+}
+
+.navbar.is-scrolled {
+    box-shadow: 0 10px 30px -10px rgba(15, 23, 42, 0.16) !important;
+}
+
+.nav-link {
+    position: relative;
+}
+
+.nav-link::after {
+    content: "";
+    position: absolute;
+    left: 1rem;
+    right: 1rem;
+    bottom: 0.28rem;
+    height: 2px;
+    border-radius: 2px;
+    background: linear-gradient(90deg, var(--primary), var(--secondary));
+    transform: scaleX(0);
+    transform-origin: center;
+    transition: transform 0.25s var(--rb-ease-out);
+}
+
+.nav-link:hover::after,
+.nav-link.active-page::after {
+    transform: scaleX(1);
+}
+
+.hotel-card-item .carousel-item img {
+    transition: transform 0.55s var(--rb-ease-out);
+}
+
+.hotel-card-item:hover .carousel-item img {
+    transform: scale(1.04);
+}
+
+/* ── Luxury Route Transition Overlay ── */
+.rb-route-loader {
+    position: fixed;
+    inset: 0;
+    z-index: 2200;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(8, 12, 24, 0.78);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: opacity 0.25s ease, visibility 0.25s ease;
+}
+
+.rb-route-loader.is-active {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+}
+
+.rb-loader-card {
+    background: linear-gradient(160deg, rgba(22, 29, 48, 0.96) 0%, rgba(12, 16, 30, 0.98) 100%);
+    border: 1px solid rgba(229, 190, 115, 0.42);
+    border-radius: 1.5rem;
+    padding: 2rem 2.35rem;
+    max-width: 380px;
+    width: 90%;
+    text-align: center;
+    color: #FAF6EE;
+    box-shadow: 0 28px 60px rgba(0, 0, 0, 0.55), 0 0 40px rgba(79, 70, 229, 0.22);
+}
+
+.rb-compass-orb {
+    width: 64px;
+    height: 64px;
+    margin: 0 auto 1.15rem;
+    border-radius: 50%;
+    background: conic-gradient(from 0deg, #E5BE73, #4F46E5, #22D3EE, #E5BE73);
+    padding: 3px;
+    animation: rbSpinOrb 1.8s linear infinite;
+}
+
+.rb-compass-core {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    background: #11182C;
+    display: grid;
+    place-items: center;
+    font-size: 1.5rem;
+    color: #F4D594;
+}
+
+@keyframes rbSpinOrb {
+    to { transform: rotate(360deg); }
+}
+
+.rb-loader-bar {
+    height: 4px;
+    width: 100%;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.10);
+    overflow: hidden;
+    margin-top: 1.1rem;
+}
+
+.rb-loader-bar::after {
+    content: "";
+    display: block;
+    height: 100%;
+    width: 45%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #E5BE73, #22D3EE);
+    animation: rbLoaderSlide 1.35s ease-in-out infinite;
+}
+
+@keyframes rbLoaderSlide {
+    0%   { transform: translateX(-110%); }
+    100% { transform: translateX(240%); }
+}
+
+/* ── Reduced Motion Safety ── */
+@media (prefers-reduced-motion: reduce) {
+    .rb-blur-word,
+    .rb-shiny-text,
+    .rb-shiny-badge::after,
+    .rb-compass-orb,
+    .rb-loader-bar::after,
+    .rb-marquee-track,
+    .rb-border-glow::after,
+    .rb-ken-burns,
+    .rb-live-pulse {
+        animation: none !important;
+        opacity: 1 !important;
+        filter: none !important;
+        transform: none !important;
+    }
+    .rb-js [data-rb-reveal] {
+        opacity: 1 !important;
+        transform: none !important;
+        transition: none !important;
+    }
+    .rb-bg-canvas,
+    .rb-spark-canvas {
+        display: none !important;
+    }
+}

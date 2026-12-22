@@ -446,8 +446,11 @@ _MULTILINGUAL_LOCATIONS = {
 _NON_DEST_TOKENS = {
     "my", "the", "a", "an", "this", "that", "trip", "plan", "itinerary", "vacation",
     "tour", "budget", "stay", "stays", "hotel", "hotels", "resort", "resorts", "room",
-    "rooms", "dining", "food", "restaurant", "restaurants", "eat", "ride", "cab", "taxi",
-    "auto", "uber", "ola", "rapido", "diary", "trip diary", "analytics", "dashboard",
+    "rooms", "dining", "food", "restaurant", "restaurants", "eat", "ride", "rides", "cab", "cabs", "taxi", "taxis",
+    "auto", "autos", "bike", "bikes", "scooter", "scooters", "uber", "ola", "rapido",
+    "service", "services", "local", "app", "apps", "tab", "tabs", "different",
+    "provider", "providers", "open", "launch", "compare", "booking", "nearby", "nearest", "city",
+    "diary", "trip diary", "analytics", "dashboard",
     "weather", "rain", "storm", "atm", "atms", "adventure", "activities", "activity",
     "options", "option", "best", "feasible", "good", "cheap", "cheaper", "expensive",
     "next page", "page", "home", "english", "telugu", "hindi", "inr", "usd", "eur",
@@ -495,7 +498,7 @@ def _clean_place_candidate(raw_cand):
         return None
     if all(t.lower() in _NON_DEST_TOKENS for t in tokens):
         return None
-    if any(t.lower() in {"days", "day", "nights", "night", "hours", "hour", "weeks", "week", "rupees", "dollars", "bucks", "thousand", "thousands", "lakh", "lakhs", "lac", "lacs", "crore", "friends", "travelers", "traveles"} for t in tokens):
+    if any(t.lower() in {"days", "day", "nights", "night", "hours", "hour", "weeks", "week", "rupees", "dollars", "bucks", "thousand", "thousands", "lakh", "lakhs", "lac", "lacs", "crore", "friends", "travelers", "traveles", "service", "services", "cabs", "rides", "tabs", "apps", "providers"} for t in tokens):
         return None
     if not re.match(r"^[a-zA-Z0-9\s.'\-]{3,44}$", cand):
         return None
@@ -1070,11 +1073,11 @@ def _build_ride_bundle(
     preferred_vehicle_type=None,
     budget_preference="lowest_price",
 ):
-    pk = pickup or f"{destination} City Center / Hotel"
-    dp = dropoff or f"{destination} Sightseeing"
+    pk = pickup or ("" if destination.lower() in ("india", "local area", "all") else f"{destination} City Center / Hotel")
+    dp = dropoff or ("" if destination.lower() in ("india", "local area", "all") else f"{destination} Sightseeing")
     if destination.lower() == "bangalore" and pk.strip().lower() == "planetarium":
         pk = "Jawaharlal Nehru Planetarium"
-    rides_info = generate_ride_options(destination, pickup=pk, dropoff=dp)
+    rides_info = generate_ride_options(destination, pickup=pk or "Current Location", dropoff=dp or None)
     all_rides = rides_info.get("rides", [])
     dist_verified = bool(rides_info.get("distance_verified"))
     dist_km = rides_info.get("distance_km")
@@ -1218,33 +1221,47 @@ def _build_ride_bundle(
         f"{r.get('provider')} {r.get('_disp_type') or r.get('type')}"
         for r in picks[:3]
     )
+    route_title_txt = f"{pk} → {dp}" if (pk and dp) else (f"{destination} Local Cabs" if destination.lower() not in ("india", "all", "") else "Local Cab Services")
     compare_urls = []
-    for r in picks:
+    launch_tabs = []
+    seen_tab_provs = set()
+    for r in all_rides:
+        p_name = str(r.get("provider") or "").strip()
         u = r.get("book_url")
-        if u and u not in compare_urls:
+        if p_name and u and p_name.lower() not in seen_tab_provs and (not allowed_provs or p_name.lower() in allowed_provs):
+            seen_tab_provs.add(p_name.lower())
+            launch_tabs.append({"provider": p_name, "url": u})
             compare_urls.append(u)
+            if len(launch_tabs) >= 3:
+                break
+    if not compare_urls:
+        for r in picks:
+            u = r.get("book_url")
+            if u and u not in compare_urls:
+                compare_urls.append(u)
+                launch_tabs.append({"provider": r.get("provider") or "Ride", "url": u})
 
     dist_label = f"{dist_km} km, ~{dur_mins} mins" if (dist_verified and dist_km is not None) else "check exact distance on Maps"
 
     if lang == "te-IN":
-        lines = [f"**{pk} → {dp} స్థానిక ప్రయాణ ఎంపికలు** ({dist_label} • {travelers} మంది కోసం):"]
+        lines = [f"**{route_title_txt} స్థానిక ప్రయాణ ఎంపికలు** ({dist_label} • {travelers} మంది కోసం):"]
         for r in transit_items[:4]:
             tag = " [అత్యంత అనువైనది]" if r.get("is_lowest") else ""
             lines.append(f"* **{r['provider']} {r['vehicle']}**{tag} — {r['price']} ({r['eta']})")
         lines.append("లైవ్ ఛార్జీలు ట్రాఫిక్ & డిమాండ్‌ను బట్టి మారుతాయి — ఖచ్చితమైన ధర కోసం క్రింది యాప్ బటన్ నొక్కండి.")
         speech = (
             f"{pk} నుండి {dp}కు రోడ్డు దూరం సుమారు {dist_km} కిలోమీటర్లు. "
-            if (dist_verified and dist_km is not None) else f"{pk} నుండి {dp}కు స్థానిక రైడ్ ఎంపికలు సిద్ధంగా ఉన్నాయి. "
+            if (dist_verified and dist_km is not None and pk and dp) else "స్థానిక క్యాబ్ సేవలు సిద్ధంగా ఉన్నాయి. "
         ) + f"{travelers} మందికి {top.get('provider', 'Rapido')} {top_veh} అత్యంత అనువైన ఎంపిక. లైవ్ ధరను యాప్‌లో చూడండి."
     elif lang == "hi-IN":
-        lines = [f"**{pk} → {dp} लोकल यात्रा विकल्प** ({dist_label} • {travelers} यात्रियों के लिए):"]
+        lines = [f"**{route_title_txt} लोकल यात्रा विकल्प** ({dist_label} • {travelers} यात्रियों के लिए):"]
         for r in transit_items[:4]:
             tag = " [सबसे उपयुक्त]" if r.get("is_lowest") else ""
             lines.append(f"* **{r['provider']} {r['vehicle']}**{tag} — {r['price']} ({r['eta']})")
         lines.append("लाइव किराया ट्रैफ़िक और डिमांड के अनुसार बदलता है — सटीक कीमत देखने के लिए नीचे ऐप लिंक खोलें।")
         speech = (
             f"{pk} से {dp} की सड़क दूरी लगभग {dist_km} किलोमीटर है। "
-            if (dist_verified and dist_km is not None) else f"{pk} से {dp} के लिए लोकल राइड विकल्प तैयार हैं। "
+            if (dist_verified and dist_km is not None and pk and dp) else "लोकल कैब सेवाएं तैयार हैं। "
         ) + f"{travelers} यात्रियों के लिए {top.get('provider', 'Rapido')} {top_veh} सबसे किफायती और उपयुक्त विकल्प है। लाइव किराया ऐप में जांचें।"
     else:
         if travelers == 1:
@@ -1257,37 +1274,46 @@ def _build_ride_bundle(
             fit_reason = f"sized for {travelers} members (multi-auto/cab fleet or 1 single 6-seat XL SUV)"
         else:
             fit_reason = f"multi-vehicle group sizing for all {travelers} members"
-        lines = [f"**Local Travel & Rides: {pk} → {dp}** ({dist_label} • {travelers} traveler{'s' if travelers > 1 else ''}):"]
+        lines = [f"**Local Travel & Rides: {route_title_txt}** ({dist_label} • {travelers} traveler{'s' if travelers > 1 else ''}):"]
         for r in transit_items[:5]:
             prefix = "Lowest Feasible Tier — " if r.get("is_lowest") else ""
             lines.append(f"* **{prefix}{r['provider']} {r['vehicle']}** — {r['price']} ({r['eta']})")
         if top:
-            lines.append(f"**Most Feasible Recommendation ({pk} → {dp}):** **{top.get('provider')} {top_veh}** — {fit_reason}. Available to compare live across {compare_names}.")
+            lines.append(f"**Most Feasible Recommendation ({route_title_txt}):** **{top.get('provider')} {top_veh}** — {fit_reason}. Available to compare live across {compare_names}.")
         if transit_note:
             lines.append(transit_note)
-        dist_speech = f"The route is {dist_km} kilometers by road, roughly {dur_mins} minutes. " if (dist_verified and dist_km is not None) else ""
+        dist_speech = f"The route is {dist_km} kilometers by road, roughly {dur_mins} minutes. " if (dist_verified and dist_km is not None and pk and dp) else ""
         top_eta = top.get("eta", "a few minutes")
         suit_count = len([r for r in transit_items if r.get("provider") != "Local City / State Bus"])
-        speech = (
-            f"Got it. {travelers} passenger{'s' if travelers > 1 else ''}. "
-            f"Checking suitable rides from {pk} to {dp}. {dist_speech}"
-            f"I found {suit_count} suitable option{'s' if suit_count != 1 else ''} with enough capacity across {compare_names}. "
-            f"{top.get('provider', 'Rapido')} {top_veh} (around {top_eta} pickup) is the most feasible tier. "
-            f"Live pricing isn't available through an automated quote here, so tap the card buttons to check the exact live fare in the apps."
-        )
+        provider_names = ", ".join(t["provider"] for t in launch_tabs) or compare_names
+        if pk and dp:
+            speech = (
+                f"Got it. {travelers} passenger{'s' if travelers > 1 else ''}. "
+                f"Checking suitable rides from {pk} to {dp}. {dist_speech}"
+                f"I found {suit_count} suitable option{'s' if suit_count != 1 else ''} with enough capacity across {provider_names}. "
+                f"{top.get('provider', 'Rapido')} {top_veh} (around {top_eta} pickup) is the most feasible tier. "
+                f"Live pricing isn't available through an automated quote here, so tap the card buttons to check the exact live fare in the apps."
+            )
+        else:
+            speech = (
+                f"Opening local cab services across {provider_names}. "
+                f"You can switch between all three tabs or tap the quick buttons on the card anytime."
+            )
 
     card_sub = (
         f"{dist_km} km · ~{dur_mins} mins by road · {travelers} member{'s' if travelers > 1 else ''} ({destination})"
-        if (dist_verified and dist_km is not None)
-        else f"{travelers} member{'s' if travelers > 1 else ''} ({destination}) · Open Maps for exact route distance"
+        if (dist_verified and dist_km is not None and pk and dp)
+        else (f"{travelers} member{'s' if travelers > 1 else ''} ({destination}) · Live apps ready in separate tabs"
+              if pk and dp else "Rapido · Uber · Ola — Open all 3 local ride apps directly")
     )
     card = {
         "type": "rides",
-        "title": f"Local Travel · {pk} → {dp}",
+        "title": f"Local Travel · {route_title_txt}",
         "subtitle": card_sub,
         "distance_km": dist_km,
         "distance_verified": dist_verified,
         "items": transit_items[:5],
+        "launch_tabs": launch_tabs[:3],
         "lowest_pick": {
             "provider": top.get("provider"),
             "vehicle": top_veh,
@@ -1485,8 +1511,17 @@ def orchestrate_voice_turn(user_message, language="en-IN", session_id="default",
             if cand_city:
                 ride_city_guess = cand_city
 
-        # Authoritative passenger_count resolution (no guessing when user didn't state count or cab tier!)
-        explicit_cab_word = any(re.search(rf"\b{w}\b", low_raw) for w in ("cab", "cabs", "taxi", "auto", "autos", "bike", "scooter"))
+        # Authoritative passenger_count resolution (never block direct cab-service/provider requests on missing pax)
+        explicit_cab_word = any(re.search(rf"\b{w}\b", low_raw) for w in ("cab", "cabs", "taxi", "taxis", "auto", "autos", "bike", "scooter", "rapido", "uber", "ola"))
+        wants_direct_cab_services = bool(
+            re.search(r"\b(?:cab\s+services?|local\s+services?|local\s+cabs?|all\s+cabs?|compare\s+cabs?|rapido|uber|ola|different\s+tabs?|three\s+tabs?)\b", low_raw)
+            or (
+                any(re.search(rf"\b{w}\b", low_raw) for w in ("cab", "cabs", "taxi", "taxis"))
+                and awaiting_slot != "passenger_count"
+                and not cur_pk
+                and not cur_dp
+            )
+        )
         if parsed["travelers"] is not None:
             auth_pax = parsed["travelers"]
             pax_confirmed = not pax_info.get("needs_confirm", False)
@@ -1496,7 +1531,7 @@ def orchestrate_voice_turn(user_message, language="en-IN", session_id="default",
         elif active.get("travelers"):
             auth_pax = int(active["travelers"])
             pax_confirmed = True
-        elif explicit_cab_word and cur_pk and cur_dp:
+        elif (explicit_cab_word and cur_pk and cur_dp) or wants_direct_cab_services:
             auth_pax = 1 if any(w in low_raw for w in ("bike", "scooter")) else (3 if "auto" in low_raw else 4)
             pax_confirmed = True
         else:
@@ -1508,10 +1543,14 @@ def orchestrate_voice_turn(user_message, language="en-IN", session_id="default",
         eff_city = (
             ride_city_guess
             if (ride_city_guess and ride_city_guess.lower() != "all")
-            else (ride_state.get("city") or active.get("destination") or "all")
+            else (ride_state.get("city") or active.get("destination") or ("India" if wants_direct_cab_services else "all"))
         )
         if eff_city.lower() == "bangalore" and cur_pk.strip().lower() == "planetarium":
             cur_pk = "Jawaharlal Nehru Planetarium"
+        # When user explicitly asks for all cab services (Rapido, Uber, Ola), keep all 3 providers available unless they strictly named just one
+        pref_provs = rf.get("preferred_providers") or ride_state.get("preferred_providers") or ["Uber", "Ola", "Rapido"]
+        if wants_direct_cab_services and any(w in low_raw for w in ("cab service", "cab services", "local service", "local services", "all cabs", "three tabs", "different tabs")):
+            pref_provs = ["Uber", "Ola", "Rapido"]
 
         ride_updates = {
             "city": eff_city if eff_city.lower() != "all" else None,
@@ -1523,7 +1562,7 @@ def orchestrate_voice_turn(user_message, language="en-IN", session_id="default",
             "travel_time": rf.get("travel_time") or ride_state.get("travel_time"),
             "preferred_vehicle_type": rf.get("preferred_vehicle_type") or ride_state.get("preferred_vehicle_type"),
             "budget_preference": rf.get("budget_preference") or ride_state.get("budget_preference") or "lowest_price",
-            "preferred_providers": rf.get("preferred_providers") or ride_state.get("preferred_providers") or ["Uber", "Ola", "Rapido"],
+            "preferred_providers": pref_provs,
         }
         ride_state = update_ride_state(ride_updates, session_id=session_id, memory_path=memory_path)
 
@@ -1906,19 +1945,22 @@ def orchestrate_voice_turn(user_message, language="en-IN", session_id="default",
         speech_parts.append(r_speech)
         cards.append(r_card)
 
-        wants_ride_launch = any(w in low_raw for w in ("search", "book", "open", "launch"))
+        wants_ride_launch = any(
+            re.search(rf"\b{re.escape(w)}\b", low_raw)
+            for w in ("search", "book", "open", "launch", "service", "services", "cabs", "cab", "rapido", "uber", "ola", "compare", "tabs", "show")
+        )
         if wants_ride_launch:
             ride_urls = r_card.get("compare_urls") or [it["book_url"] for it in r_card.get("items", []) if it.get("book_url")]
             lowest = r_card.get("lowest_pick") or {}
             client_action = {
                 "type": "open_ride",
-                "label": f"Opening lowest feasible {lowest.get('provider', 'Rapido')} {lowest.get('vehicle', '')} ({lowest.get('price', '')})",
+                "label": f"Opening {', '.join(t['provider'] for t in (r_card.get('launch_tabs') or [])[:3]) or 'Rapido, Uber, Ola'} in separate tabs",
                 "best_url": lowest.get("book_url") or (ride_urls[0] if ride_urls else r_card.get("maps_url")),
                 "urls": ride_urls[:3],
                 "maps_url": r_card.get("maps_url"),
                 "pickup": ride_pk,
                 "dropoff": ride_dp,
-                "delay_ms": 900,
+                "delay_ms": 0,
             }
 
     # Optional comparison when user asked "three or four days"

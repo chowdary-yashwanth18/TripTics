@@ -923,12 +923,16 @@ def generate_ride_options(location, pickup="Current Location / Hotel", dropoff=N
     rate = currency_info.get('rate', 1.0)
     
     clean_pickup = (pickup or "Current Location / Hotel").strip()
-    clean_dropoff = (dropoff or f"Top Tourist Spot in {location.title()}").strip()
+    has_real_dropoff = bool(dropoff and not str(dropoff).strip().lower().startswith("top tourist spot"))
+    clean_dropoff = str(dropoff).strip() if has_real_dropoff else f"Top Tourist Spot in {location.title()}"
 
     # Pre-encode URL parameters for deep linking
     encoded_dropoff = urllib.parse.quote_plus(f"{clean_dropoff}, {location}")
     encoded_pickup = urllib.parse.quote_plus(f"{clean_pickup}, {location}")
-    google_maps_url = f"https://www.google.com/maps/dir/?api=1&origin={encoded_pickup}&destination={encoded_dropoff}&travelmode=driving"
+    if has_real_dropoff:
+        google_maps_url = f"https://www.google.com/maps/dir/?api=1&origin={encoded_pickup}&destination={encoded_dropoff}&travelmode=driving"
+    else:
+        google_maps_url = f"https://www.google.com/maps/search/?api=1&query={urllib.parse.quote_plus(f'cabs near {location}')}"
 
     # Compute genuine road distance via OpenStreetMap Nominatim + OSRM (never fabricate MD5 fake distances)
     if distance_km is not None and float(distance_km) > 0:
@@ -961,7 +965,9 @@ def generate_ride_options(location, pickup="Current Location / Hotel", dropoff=N
         # Dynamic App Deep Link / Official Booking Redirection
         prov = s.get('provider', '').lower()
         if 'uber' in prov:
-            if clean_pickup.lower().startswith("current location"):
+            if not has_real_dropoff:
+                ride_book_url = "https://m.uber.com/ul/?action=setPickup&client_id=triptics&pickup=my_location"
+            elif clean_pickup.lower().startswith("current location"):
                 ride_book_url = f"https://m.uber.com/ul/?action=setPickup&client_id=triptics&pickup=my_location&dropoff[formatted_address]={encoded_dropoff}"
             else:
                 ride_book_url = f"https://m.uber.com/ul/?action=setPickup&client_id=triptics&pickup[formatted_address]={encoded_pickup}&dropoff[formatted_address]={encoded_dropoff}"

@@ -968,6 +968,26 @@ class TestStage4LuxuryConciergeAndMutations(unittest.TestCase):
             self.assertFalse(any(c["type"] == "rides" for c in t_amb["cards"]))
             self.assertIn("bengaluru", t_amb["reply"].lower())
 
+    def test_direct_cab_services_launch_three_tabs(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            mem_path = os.path.join(tmpdir, "mem.json")
+            for prompt in (
+                "Open cab services",
+                "Show me cab services in Hyderabad",
+                "Open rapido uber and ola in three different tabs",
+            ):
+                res = orchestrate_voice_turn(prompt, session_id=f"direct-{hash(prompt)}", memory_path=mem_path)
+                self.assertTrue(res["success"])
+                ride_cards = [c for c in res.get("cards", []) if c.get("type") == "rides"]
+                self.assertTrue(ride_cards, f"Expected rides card for: {prompt}")
+                card = ride_cards[0]
+                self.assertEqual(len(card.get("launch_tabs", [])), 3)
+                provs = {t["provider"].lower() for t in card["launch_tabs"]}
+                self.assertEqual(provs, {"rapido", "ola", "uber"})
+                self.assertIsNotNone(res.get("client_action"))
+                self.assertEqual(res["client_action"]["type"], "open_ride")
+                self.assertEqual(len(res["client_action"]["urls"]), 3)
+
 
 if __name__ == "__main__":
     unittest.main()

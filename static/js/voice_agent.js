@@ -367,17 +367,50 @@
                         row.appendChild(link);
                         el.appendChild(row);
                     });
+                    var launchTabs = (card.launch_tabs && card.launch_tabs.length) ? card.launch_tabs : [];
+                    if (!launchTabs.length && card.items) {
+                        var seenProv = {};
+                        card.items.forEach(function (rd) {
+                            var pn = String(rd.provider || "").trim();
+                            if (pn && rd.book_url && !seenProv[pn.toLowerCase()] && launchTabs.length < 3) {
+                                seenProv[pn.toLowerCase()] = true;
+                                launchTabs.push({ provider: pn, url: rd.book_url });
+                            }
+                        });
+                    }
+                    if (launchTabs.length) {
+                        var provRow = document.createElement("div");
+                        provRow.className = "vt2-card-actions mt-2";
+                        launchTabs.forEach(function (tb) {
+                            var pBtn = document.createElement("a");
+                            pBtn.className = "vt2-card-btn is-outline";
+                            pBtn.href = tb.url;
+                            pBtn.target = "_blank";
+                            pBtn.rel = "noopener noreferrer";
+                            pBtn.innerHTML = "<i class='bi bi-taxi-front'></i> " + escapeHtml(tb.provider) + " ↗";
+                            provRow.appendChild(pBtn);
+                        });
+                        el.appendChild(provRow);
+                    }
                     var actionsWrap = document.createElement("div");
                     actionsWrap.className = "vt2-card-actions mt-2";
                     if (card.compare_urls && card.compare_urls.length > 1) {
                         var openAllBtn = document.createElement("button");
                         openAllBtn.type = "button";
                         openAllBtn.className = "vt2-card-btn";
-                        openAllBtn.innerHTML = "<i class='bi bi-box-arrow-up-right'></i> Open All Cabs";
+                        var provLabel = launchTabs.length ? launchTabs.map(function (t) { return t.provider; }).join(" · ") : "All Cabs";
+                        openAllBtn.innerHTML = "<i class='bi bi-box-arrow-up-right'></i> Open All " + card.compare_urls.length + " (" + escapeHtml(provLabel) + ")";
                         openAllBtn.addEventListener("click", function () {
+                            var opened = 0;
                             card.compare_urls.forEach(function (u) {
-                                if (u) window.open(u, "_blank", "noopener,noreferrer");
+                                if (u) {
+                                    var w = window.open(u, "_blank", "noopener,noreferrer");
+                                    if (w) opened += 1;
+                                }
                             });
+                            if (opened < card.compare_urls.length) {
+                                setStatus("", "Opened " + opened + "/" + card.compare_urls.length + " tabs — allow pop-ups in address bar once or tap Rapido/Uber/Ola above");
+                            }
                         });
                         actionsWrap.appendChild(openAllBtn);
                     }
@@ -743,7 +776,7 @@
                 if (!resItem || !resItem.length) return { text: "", conf: 1.0 };
                 var bestAlt = resItem[0];
                 var bestScore = -1;
-                var domainRe = /\b(?:four|three|two|five|iskcon|planetarium|bangalore|bengaluru|visakhapatnam|hyderabad|amritsar|palace|temple|cab|ride|rapido|uber|ola|days|budget)\b/i;
+                var domainRe = /\b(?:four|three|two|five|iskcon|planetarium|bangalore|bengaluru|visakhapatnam|hyderabad|amritsar|palace|temple|cab|cabs|services|service|local|tabs|ride|rapido|uber|ola|days|budget)\b/i;
                 for (var a = 0; a < resItem.length; a++) {
                     var cand = resItem[a];
                     var txt = (cand && cand.transcript) ? cand.transcript.trim() : "";
@@ -850,7 +883,7 @@
             } else if (action.type === "open_ride") {
                 var urls = (action.urls && action.urls.length) ? action.urls : (action.best_url ? [action.best_url] : []);
                 if (!urls.length) return;
-                pendingNavTimer = setTimeout(function () {
+                var launchRideTabs = function () {
                     var opened = 0;
                     urls.forEach(function (u) {
                         if (!u) return;
@@ -859,12 +892,17 @@
                             if (w) opened += 1;
                         } catch (e) {}
                     });
-                    if (!opened) {
-                        setStatus("", "Popup blocked — tap 'Open All Cabs' or 'Book Lowest' above");
+                    if (opened < urls.length) {
+                        setStatus("", "Opened " + opened + "/" + urls.length + " tabs (browser blocked extra pop-ups) — allow pop-ups for localhost once, or tap Open All / individual links above");
                     } else {
-                        setStatus("", "Opened lowest cab & ride comparison in new tab");
+                        setStatus("", "Opened all " + opened + " local cab services in separate tabs");
                     }
-                }, delay);
+                };
+                if (Number(action.delay_ms || 0) === 0) {
+                    launchRideTabs();
+                } else {
+                    pendingNavTimer = setTimeout(launchRideTabs, Math.max(200, Number(action.delay_ms)));
+                }
             }
         }
 

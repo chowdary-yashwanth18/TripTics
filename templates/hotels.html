@@ -3,9 +3,13 @@
 {% block content %}
 <div class="row justify-content-center my-4">
     <div class="col-lg-10 col-xl-9">
-        <div class="glass-card p-4 p-md-5 border-0 shadow-lg position-relative overflow-hidden text-center">
-            <span class="dashboard-badge mb-2"><i class="bi bi-buildings-fill text-primary me-1"></i> Global & Regional Accommodation Finder</span>
-            <h2 class="display-5 gradient-text fw-extrabold mb-2">Find a Place to Stay</h2>
+        <div class="glass-card rb-hotels-hero rb-border-glow p-4 p-md-5 border-0 shadow-lg position-relative overflow-hidden text-center" data-rb-bg="particles-dark">
+            <span class="badge rb-shiny-badge rounded-pill px-3 py-2 mb-3 d-inline-flex align-items-center gap-2" style="background: rgba(255,255,255,0.08); border: 1px solid rgba(229,190,115,0.35); color: #F5D799; font-size: 0.72rem; letter-spacing: 0.1em; text-transform: uppercase;">
+                <i class="bi bi-buildings-fill"></i> Global &amp; Regional Accommodation Finder
+            </span>
+            <h2 class="display-5 fw-extrabold text-white mb-2" style="font-family: 'Playfair Display', Georgia, serif;">
+                Find a Place to Stay in <span class="rb-rotate-wrap"><span class="rb-rotate-word" data-rb-rotate-words="Goa|Tokyo|Paris|Udaipur|Dubai|Munnar">Goa</span></span>
+            </h2>
             <p class="text-muted mb-4 fs-6" style="max-width: 680px; margin: 0 auto;">
                 Search any destination to discover verified hotels, resorts, and homestays with complete facilities, paired directly with that country's leading hotel booking apps (e.g. <strong>MakeMyTrip & Goibibo</strong> for India, <strong>Rakuten Travel & Jalan</strong> for Japan, <strong>Agoda</strong> for Southeast Asia, <strong>Expedia</strong> for North America).
             </p>
@@ -21,7 +25,7 @@
                 <div class="input-group input-group-lg shadow-md rounded-pill overflow-hidden border bg-white p-1">
                     <span class="input-group-text bg-white border-0 ps-3 text-muted"><i class="bi bi-search fs-5 text-primary"></i></span>
                     <input type="text" class="form-control border-0 py-3 ps-2 fs-6" name="location" id="locationInput" placeholder="Enter country or city (e.g. Japan, Goa, Araku, Tokyo, New York, Phuket)" required value="{{ location if location else '' }}">
-                    <button class="btn btn-primary px-4 py-2 font-semibold rounded-pill shadow-sm" type="submit">
+                    <button class="btn btn-primary px-4 py-2 font-semibold rounded-pill shadow-sm" type="submit" data-rb-magnetic>
                         <i class="bi bi-search me-1"></i> Search Hotels
                     </button>
                 </div>
@@ -60,7 +64,7 @@
                 </div>
                 <div>
                     <span class="badge bg-success-subtle text-success fs-6 px-3 py-2 rounded-pill border border-success-subtle shadow-xs">
-                        <i class="bi bi-shield-check me-1"></i> {{ hotels|length }} Verified Stays Found
+                        <i class="bi bi-shield-check me-1"></i> <span data-rb-countup>{{ hotels|length }}</span> Verified Stays Found
                     </span>
                 </div>
             </div>
@@ -114,8 +118,8 @@
 {# ── Hotel Listings Grid ── #}
 <div class="row g-4 mb-5" id="hotelCardsGrid">
     {% for hotel in hotels %}
-    <div class="col-md-6 col-lg-4 hotel-card-item" data-app="{{ hotel.primary_app.app_name if hotel.primary_app else '' }}">
-        <div class="glass-card h-100 border-0 shadow-sm overflow-hidden d-flex flex-column" style="transition: transform 0.3s ease, box-shadow 0.3s ease; border-radius: 1.25rem;">
+    <div class="col-md-6 col-lg-4 hotel-card-item" data-app="{{ hotel.primary_app.app_name if hotel.primary_app else '' }}" data-rb-reveal>
+        <div class="glass-card h-100 border-0 shadow-sm overflow-hidden d-flex flex-column" data-rb-tilt data-rb-tilt-max="3.5" style="transition: transform 0.3s ease, box-shadow 0.3s ease; border-radius: 1.25rem;">
             
             {# ── Image Carousel ── #}
             <div id="carousel-{{ loop.index }}" class="carousel slide position-relative" data-bs-ride="carousel">

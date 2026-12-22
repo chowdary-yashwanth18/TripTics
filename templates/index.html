@@ -3,17 +3,17 @@
 {% block content %}
 <div class="row text-center hero-section mx-2 mx-md-0 my-4 shadow-lg border-0 position-relative">
     <div class="col-lg-9 mx-auto py-3">
-        <span class="dashboard-badge mb-3"><i class="bi bi-stars text-warning"></i> Smart Travel Recommendation Engine</span>
-        <h1 class="display-3 fw-extrabold gradient-text mb-3 tracking-tight">TripTics</h1>
+        <span class="dashboard-badge rb-shiny-badge mb-3"><i class="bi bi-stars text-warning"></i> Smart Travel Recommendation Engine</span>
+        <h1 class="display-3 fw-extrabold gradient-text mb-3 tracking-tight" data-rb-blur-text>TripTics</h1>
         <p class="fs-4 text-muted mb-4 font-normal">A Data-Driven Budget Trip Planner for Smart Travelers</p>
         <p class="lead text-secondary mb-4 mx-auto" style="max-width: 680px; line-height: 1.7;">
             Planning a trip on a strict budget? We combine real-time cost data for transport, food, stays, and attractions to dynamically find your perfect destination.
         </p>
         <div class="d-flex flex-wrap justify-content-center gap-3 mt-4">
-            <a class="btn btn-primary btn-lg px-5 py-3 rounded-pill shadow-lg" href="{{ url_for('planner') }}" role="button">
+            <a class="btn btn-primary btn-lg px-5 py-3 rounded-pill shadow-lg" href="{{ url_for('planner') }}" role="button" data-rb-magnetic>
                 Start Planning Now <i class="bi bi-arrow-right-short ms-1 fs-5"></i>
             </a>
-            <a class="btn btn-outline-primary btn-lg px-4 py-3 rounded-pill" href="{{ url_for('hotels') }}" role="button">
+            <a class="btn btn-outline-primary btn-lg px-4 py-3 rounded-pill" href="{{ url_for('hotels') }}" role="button" data-rb-magnetic>
                 <i class="bi bi-buildings me-1"></i> Search Hotels
             </a>
         </div>
@@ -21,7 +21,7 @@
 </div>
 
 <div class="row mt-5 g-4">
-    <div class="col-md-4">
+    <div class="col-md-4" data-rb-reveal>
         <div class="glass-card p-4 h-100 border-0 shadow-sm">
             <div class="d-inline-flex align-items-center justify-content-center bg-primary bg-opacity-10 text-primary rounded-4 p-3 mb-3" style="width: 54px; height: 54px;">
                 <i class="bi bi-graph-up-arrow fs-3"></i>
@@ -30,7 +30,7 @@
             <p class="text-muted mb-0">Every trip recommendation is calculated using multi-variable cost data for travel, stays, food, and local transit.</p>
         </div>
     </div>
-    <div class="col-md-4">
+    <div class="col-md-4" data-rb-reveal>
         <div class="glass-card p-4 h-100 border-0 shadow-sm">
             <div class="d-inline-flex align-items-center justify-content-center bg-info bg-opacity-10 text-info rounded-4 p-3 mb-3" style="width: 54px; height: 54px;">
                 <i class="bi bi-piggy-bank-fill fs-3"></i>
@@ -39,7 +39,7 @@
             <p class="text-muted mb-0">Specify your budget in INR, USD, EUR, or AED. We automatically calculate budget utilization so you never overspend.</p>
         </div>
     </div>
-    <div class="col-md-4">
+    <div class="col-md-4" data-rb-reveal>
         <div class="glass-card p-4 h-100 border-0 shadow-sm">
             <div class="d-inline-flex align-items-center justify-content-center bg-success bg-opacity-10 text-success rounded-4 p-3 mb-3" style="width: 54px; height: 54px;">
                 <i class="bi bi-camera-reels-fill fs-3"></i>
