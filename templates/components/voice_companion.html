@@ -105,6 +105,23 @@
                 <canvas id="vt2-waveform" class="vt2-waveform-canvas" width="320" height="32"></canvas>
                 <button
                     type="button"
+                    id="vt2-stop-rec-btn"
+                    class="vt2-speak-mini d-none"
+                    style="background:#DC2626;color:#fff;border-color:#DC2626;font-weight:700;"
+                    title="Stop recording and send to Groq Whisper"
+                >
+                    <i class="bi bi-stop-fill"></i> <span id="vt2-rec-timer">REC 00:00</span> · Stop
+                </button>
+                <button
+                    type="button"
+                    id="vt2-pause-speech-btn"
+                    class="vt2-speak-mini d-none"
+                    title="Pause or resume concierge voice"
+                >
+                    <i class="bi bi-pause-fill"></i> Pause
+                </button>
+                <button
+                    type="button"
                     id="vt2-stop-speech-btn"
                     class="vt2-speak-mini d-none"
                     title="Interrupt concierge speech"

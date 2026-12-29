@@ -10,6 +10,7 @@ Real-dataset geographic autocomplete engine for TripTics:
 - Never invents/fabricates locations not grounded in TripTics datasets.
 """
 
+import difflib
 import re
 from utils.data_loader import load_destinations
 from utils.places_api import VERIFIED_ATTRACTIONS_REGISTRY
@@ -19,13 +20,24 @@ from utils.state_info import STATE_INFO
 
 _SPELLING_ALIASES = {
     "vizag": "visakhapatnam",
+    "vizak": "visakhapatnam",
     "waltair": "visakhapatnam",
+    "vishakhapatnam": "visakhapatnam",
+    "vishakapatnam": "visakhapatnam",
+    "visakapatnam": "visakhapatnam",
     "aruku": "araku",
+    "araku valley": "araku",
+    "rajamandri": "rajahmundry",
+    "rajamahendri": "rajahmundry",
+    "rajahmundri": "rajahmundry",
+    "rajamundry": "rajahmundry",
+    "rajamahendravaram": "rajahmundry",
     "bangalore": "bengaluru",
     "banglore": "bengaluru",
     "blr": "bengaluru",
     "trivandrum": "thiruvananthapuram",
     "cochin": "kochi",
+    "kochin": "kochi",
     "pondicherry": "puducherry",
     "pondy": "puducherry",
     "mysore": "mysuru",
@@ -42,6 +54,7 @@ _SPELLING_ALIASES = {
     "simla": "shimla",
     "cuddapah": "kadapa",
     "hyd": "hyderabad",
+    "hyderbad": "hyderabad",
     "del": "delhi",
     "new delhi": "delhi",
     "bom": "mumbai",
@@ -190,3 +203,36 @@ def search_locations(query, kind="all", limit=10):
         }
         for _, _, it in scored[:lim]
     ]
+
+
+def resolve_canonical_place(place_name):
+    """
+    Resolves STT phonetic variations and common aliases (e.g. 'Rajamandri' -> 'Rajahmundry',
+    'Vishakhapatnam' -> 'Visakhapatnam') against verified TripTics destinations & states.
+    """
+    raw = re.sub(r"\s+", " ", str(place_name or "").strip())
+    if not raw:
+        return ""
+    low = raw.lower()
+    if low in ("all", "anywhere", "anywhere in the world", "worldwide"):
+        return raw
+
+    if low in _SPELLING_ALIASES:
+        target = _SPELLING_ALIASES[low]
+        idx = _build_location_index()
+        exact_target = next((it["name"] for it in idx if it["name"].lower() == target and it["kind"] != "Attraction"), None)
+        return exact_target or target.title()
+
+    idx = _build_location_index()
+    city_items = [it for it in idx if it["kind"] in ("Tourist Destination", "State / Region", "City / District")]
+    exact = next((it["name"] for it in city_items if it["name"].lower() == low), None)
+    if exact:
+        return exact
+
+    if len(low) >= 5:
+        by_low = {it["name"].lower(): it["name"] for it in city_items}
+        matches = difflib.get_close_matches(low, list(by_low.keys()), n=1, cutoff=0.75)
+        if matches:
+            return by_low[matches[0]]
+
+    return raw

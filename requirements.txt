@@ -7,3 +7,6 @@ razorpay
 google-genai
 groq
 edge-tts
+playwright
+beautifulsoup4
+requests

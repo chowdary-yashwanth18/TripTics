@@ -28,7 +28,13 @@
                 </div>
                 <div class="col-md-3">
                     <label class="form-label small fw-bold text-dark">Pickup Location</label>
-                    <input type="text" name="pickup" class="form-control form-control-sm" data-autocomplete="all" value="{{ comparison.pickup }}" placeholder="e.g. Railway Station, RK Beach" required>
+                    <div class="input-group input-group-sm">
+                        <input type="text" name="pickup" id="cabPickupInput" class="form-control" data-autocomplete="all" value="{{ comparison.pickup }}" placeholder="e.g. Railway Station, RK Beach" required>
+                        <button type="button" class="btn btn-outline-primary" id="cabUseGpsBtn" title="Use my current location (browser permission required)" onclick="detectPickupWithGeolocation()">
+                            <i class="bi bi-crosshair"></i>
+                        </button>
+                    </div>
+                    <div id="cabGpsStatus" class="form-text small text-muted" style="font-size: 0.7rem;"></div>
                 </div>
                 <div class="col-md-3">
                     <label class="form-label small fw-bold text-dark">Drop-off Location</label>
@@ -46,17 +52,19 @@
                     <label class="form-label small fw-bold text-dark">Preferred Vehicle</label>
                     <select name="vehicle_type" class="form-select form-select-sm">
                         <option value="" {% if not vehicle_type %}selected{% endif %}>Any Suitable Vehicle</option>
+                        <option value="bike" {% if vehicle_type == 'bike' %}selected{% endif %}>Bike Taxi (1 Seat)</option>
+                        <option value="auto" {% if vehicle_type == 'auto' %}selected{% endif %}>Auto Rickshaw (up to 3)</option>
                         <option value="cab" {% if vehicle_type == 'cab' %}selected{% endif %}>Cab / Sedan (4+ Seats)</option>
                         <option value="xl" {% if vehicle_type == 'xl' %}selected{% endif %}>XL / SUV / Van (6+ Seats)</option>
-                        <option value="auto" {% if vehicle_type == 'auto' %}selected{% endif %}>Auto Rickshaw (up to 3)</option>
                     </select>
                 </div>
                 <div class="col-md-3">
                     <label class="form-label small fw-bold text-dark">Sort Options By</label>
                     <select name="sort_by" class="form-select form-select-sm">
-                        <option value="lowest_price" {% if sort_by == 'lowest_price' %}selected{% endif %}>Lowest Price</option>
+                        <option value="lowest_price" {% if sort_by in ('lowest_price', 'lowest_fare') %}selected{% endif %}>Lowest Price</option>
                         <option value="best_suitable" {% if sort_by == 'best_suitable' %}selected{% endif %}>Best Suitable Option</option>
-                        <option value="pickup_time" {% if sort_by == 'pickup_time' %}selected{% endif %}>Pickup Time (ETA)</option>
+                        <option value="pickup_time" {% if sort_by in ('pickup_time', 'fastest_pickup') %}selected{% endif %}>Fastest Pickup (ETA)</option>
+                        <option value="shortest_journey" {% if sort_by == 'shortest_journey' %}selected{% endif %}>Shortest Journey</option>
                         <option value="capacity" {% if sort_by == 'capacity' %}selected{% endif %}>Vehicle Capacity</option>
                     </select>
                 </div>
@@ -98,6 +106,27 @@
         </div>
         {% endif %}
 
+        {% if comparison.provider_registry %}
+        <div class="glass-card p-3 border-0 shadow-xs rounded-4 mb-4">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                <span class="small fw-bold text-dark"><i class="bi bi-plug-fill text-primary me-1"></i> Provider Integration Registry (Honest Live Status)</span>
+                {% if comparison.retrieved_at %}
+                <span class="text-muted" style="font-size: 0.75rem;">Checked: {{ comparison.retrieved_at[:19].replace('T', ' ') }} UTC</span>
+                {% endif %}
+            </div>
+            <div class="d-flex flex-wrap gap-2">
+                {% for p in comparison.provider_registry %}
+                <span class="badge {% if p.is_live_connected %}bg-success-subtle text-success border border-success-subtle{% else %}bg-light text-dark border{% endif %} rounded-pill px-3 py-2 fw-normal" title="{{ p.limitation }}">
+                    <strong>{{ p.provider }}</strong>: {{ p.integration_status.replace('_', ' ') }}
+                </span>
+                {% endfor %}
+            </div>
+            <div class="text-muted mt-2" style="font-size: 0.75rem;">
+                Live provider fares are shown ONLY when authorized API/partner credentials return verified quotes; distance-based estimates below are explicitly labeled <strong>Estimated Fare</strong>.
+            </div>
+        </div>
+        {% endif %}
+
         {# ── Ride Comparison Cards ── #}
         <div class="row g-3">
             {% for opt in comparison.options %}
@@ -130,14 +159,17 @@
                             <i class="bi bi-clock me-1"></i> Pickup ETA: {{ opt.pickup_eta }}
                         </small>
                         <small class="text-muted d-block">
+                            <i class="bi bi-shield-check me-1"></i> Source: {{ 'Official Provider API' if opt.pricing_state == 'live_quote' else 'Distance Estimator + Official Provider Link' }}
+                        </small>
+                        <small class="text-muted d-block">
                             <i class="bi bi-info-circle me-1"></i> {{ opt.availability_status }}
                         </small>
                     </div>
 
                     <div class="mt-auto pt-2">
-                        <a href="{{ opt.book_url }}" target="_blank" rel="noopener noreferrer" class="btn {% if opt.is_recommended %}btn-primary{% else %}btn-outline-dark{% endif %} w-100 rounded-pill fw-bold py-2" onclick="return confirm('Open {{ opt.provider }} official booking link in a new tab? TripTics does not charge or pre-book directly.');">
+                        <button type="button" class="btn {% if opt.is_recommended %}btn-primary{% else %}btn-outline-dark{% endif %} w-100 rounded-pill fw-bold py-2" onclick="confirmProviderBooking('{{ opt.provider }}', '{{ opt.vehicle_category }}', '{{ opt.book_url }}')">
                             Open {{ opt.provider }} Booking ↗
-                        </a>
+                        </button>
                     </div>
                 </div>
             </div>
@@ -145,4 +177,76 @@
         </div>
     </div>
 </div>
+
+<!-- Explicit User Confirmation Modal before external provider redirect -->
+<div class="modal fade" id="providerConfirmModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content rounded-4 border-0 shadow">
+            <div class="modal-header border-0">
+                <h5 class="modal-title fw-bold"><i class="bi bi-shield-check text-primary me-2"></i>Confirm Opening Official Provider</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body small text-muted" id="providerConfirmBody">
+                You are about to open the official provider page to review live availability, surge, and final fare before confirming your ride. TripTics does not take payments or book automatically.
+            </div>
+            <div class="modal-footer border-0">
+                <button type="button" class="btn btn-light rounded-pill px-3" data-bs-dismiss="modal">Cancel</button>
+                <a href="#" id="providerConfirmProceedLink" target="_blank" rel="noopener noreferrer" class="btn btn-primary rounded-pill px-4 fw-bold" onclick="bootstrap.Modal.getInstance(document.getElementById('providerConfirmModal'))?.hide();">
+                    Continue to Official Site ↗
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function confirmProviderBooking(provider, vehicle, url) {
+    var body = document.getElementById('providerConfirmBody');
+    var link = document.getElementById('providerConfirmProceedLink');
+    if (body) {
+        body.textContent = 'Continue to official ' + provider + ' (' + vehicle + ') booking page? Please verify the final live fare and availability directly on ' + provider + ' before confirming.';
+    }
+    if (link) link.href = url || 'https://m.uber.com/';
+    if (window.bootstrap && document.getElementById('providerConfirmModal')) {
+        new bootstrap.Modal(document.getElementById('providerConfirmModal')).show();
+    } else if (window.confirm('Open official ' + provider + ' booking page?')) {
+        window.open(url, '_blank', 'noopener');
+    }
+}
+
+function detectPickupWithGeolocation() {
+    var statusEl = document.getElementById('cabGpsStatus');
+    var inputEl = document.getElementById('cabPickupInput');
+    if (!navigator.geolocation) {
+        if (statusEl) statusEl.textContent = 'Browser geolocation unavailable — please type your pickup landmark.';
+        return;
+    }
+    if (statusEl) statusEl.textContent = 'Requesting location permission...';
+    navigator.geolocation.getCurrentPosition(
+        function (pos) {
+            fetch('/api/voice-agent/location', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({action: 'reverse', lat: pos.coords.latitude, lon: pos.coords.longitude})
+            }).then(function (r) { return r.json(); }).then(function (d) {
+                if (d && d.pickup_label && inputEl) {
+                    inputEl.value = d.pickup_label;
+                    if (statusEl) statusEl.textContent = 'Detected via GPS: ' + d.pickup_label;
+                }
+            }).catch(function () {
+                if (statusEl) statusEl.textContent = 'Could not resolve GPS address — enter pickup manually.';
+            });
+        },
+        function () {
+            fetch('/api/voice-agent/location', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({permission_denied: true})
+            });
+            if (statusEl) statusEl.textContent = 'Location permission denied — please type your pickup location manually.';
+        },
+        {timeout: 7000}
+    );
+}
+</script>
 {% endblock %}

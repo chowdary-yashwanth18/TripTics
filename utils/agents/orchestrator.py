@@ -1457,6 +1457,14 @@ def orchestrate_voice_turn(user_message, language="en-IN", session_id="default",
         awaiting_slot=awaiting_slot,
         stt_confidence=stt_confidence,
     )
+    try:
+        from utils.location_autocomplete import resolve_canonical_place
+        if parsed.get("destination"):
+            parsed["destination"] = resolve_canonical_place(parsed["destination"])
+        if parsed.get("starting_city"):
+            parsed["starting_city"] = resolve_canonical_place(parsed["starting_city"])
+    except Exception:
+        pass
     raw_clean = parsed["raw"]
     low_raw = parsed["normalized"].lower()
     pax_info = parsed["pax_info"]

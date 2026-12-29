@@ -132,6 +132,9 @@
         var closeBtn = document.getElementById("vt2-close-btn");
         var resetBtn = document.getElementById("vt2-reset-btn");
         var autoSpeakBtn = document.getElementById("vt2-autospeak-btn");
+        var stopRecBtn = document.getElementById("vt2-stop-rec-btn");
+        var recTimerEl = document.getElementById("vt2-rec-timer");
+        var pauseSpeechBtn = document.getElementById("vt2-pause-speech-btn");
         var stopSpeechBtn = document.getElementById("vt2-stop-speech-btn");
         var resumeBtn = document.getElementById("vt2-resume-btn");
         var planBar = document.getElementById("vt2-plan-bar");
@@ -155,6 +158,11 @@
         var currentAbortCtrl = null;
         var currentAudioEl = null;
         var currentAudioUrl = null;
+        var micAudioCtx = null;
+        var micAnalyser = null;
+        var micDataArr = null;
+        var recTimerHandle = null;
+        var recStartedAt = 0;
         var capabilities = { groq_stt_configured: false, edge_tts_available: false };
         var sessionId = getSessionId();
         var currentLang = "en-IN";
@@ -171,6 +179,9 @@
         var sentForCurrentMic = false;
         var micSessionError = null;
         var silenceSendTimer = null;
+        var isSpeechPaused = false;
+        var lastSubmittedText = "";
+        var lastSubmittedAt = 0;
         var speechQueueToken = 0;
         var pendingNavTimer = null;
 
@@ -532,59 +543,27 @@
                     bubble.appendChild(cardsEl);
                 }
 
-                var tasksList = (meta && meta.tasks) ? meta.tasks : [];
                 var hasSpeech = Boolean(meta && meta.speech_text);
-                if (hasSpeech || tasksList.length) {
+                if (hasSpeech) {
                     var footer = document.createElement("div");
                     footer.className = "vt2-msg-footer";
 
                     var actionsLeft = document.createElement("div");
                     actionsLeft.className = "vt2-footer-actions";
-
-                    var tracePanel = null;
-                    if (tasksList.length) {
-                        var traceBtn = document.createElement("button");
-                        traceBtn.type = "button";
-                        traceBtn.className = "vt2-trace-toggle";
-                        traceBtn.innerHTML = "<i class='bi bi-diagram-3'></i> How AI solved this (" + tasksList.length + " step" + (tasksList.length > 1 ? "s" : "") + ")";
-
-                        tracePanel = document.createElement("div");
-                        tracePanel.className = "vt2-trace-panel d-none";
-                        tasksList.forEach(function (t) {
-                            var row = document.createElement("div");
-                            row.className = "vt2-trace-step";
-                            var friendlyAgent = AGENT_LABELS[t.agent] || t.agent || "AI Step";
-                            var stepText = t.step || "Completed task";
-                            row.innerHTML = "<span class='vt2-trace-check'><i class='bi bi-check-circle-fill'></i></span>" +
-                                "<div><span class='vt2-trace-agent'>" + escapeHtml(friendlyAgent) + ":</span> " + escapeHtml(stepText) + "</div>";
-                            tracePanel.appendChild(row);
-                        });
-
-                        traceBtn.addEventListener("click", function () {
-                            tracePanel.classList.toggle("d-none");
-                        });
-                        actionsLeft.appendChild(traceBtn);
-                    } else {
-                        var hint = document.createElement("span");
-                        hint.textContent = "TripTics Concierge";
-                        actionsLeft.appendChild(hint);
-                    }
+                    var hint = document.createElement("span");
+                    hint.textContent = "Groq Voice · Google Gemini";
+                    actionsLeft.appendChild(hint);
                     footer.appendChild(actionsLeft);
 
-                    if (hasSpeech) {
-                        var replayBtn = document.createElement("button");
-                        replayBtn.type = "button";
-                        replayBtn.className = "vt2-speak-mini";
-                        replayBtn.innerHTML = "<i class='bi bi-volume-up'></i> Listen";
-                        replayBtn.addEventListener("click", function () {
-                            speakText(meta.speech_text, meta.lang || currentLang);
-                        });
-                        footer.appendChild(replayBtn);
-                    }
+                    var replayBtn = document.createElement("button");
+                    replayBtn.type = "button";
+                    replayBtn.className = "vt2-speak-mini";
+                    replayBtn.innerHTML = "<i class='bi bi-volume-up'></i> Listen";
+                    replayBtn.addEventListener("click", function () {
+                        speakText(meta.speech_text, meta.lang || currentLang);
+                    });
+                    footer.appendChild(replayBtn);
                     bubble.appendChild(footer);
-                    if (tracePanel) {
-                        bubble.appendChild(tracePanel);
-                    }
                 }
             }
             messagesBox.appendChild(bubble);
@@ -593,6 +572,7 @@
 
         function stopSpeaking() {
             speechQueueToken += 1;
+            isSpeechPaused = false;
             if (currentAudioEl) {
                 try {
                     currentAudioEl.pause();
@@ -609,9 +589,44 @@
             }
             isSpeaking = false;
             triggerBtn.classList.remove("is-speaking");
+            if (pauseSpeechBtn) {
+                pauseSpeechBtn.classList.add("d-none");
+                pauseSpeechBtn.innerHTML = "<i class='bi bi-pause-fill'></i> Pause";
+            }
             stopSpeechBtn.classList.add("d-none");
             if (!isListening && !isBusy) {
                 setStatus("", "Ready · " + (LANG_CONFIG[currentLang] || LANG_CONFIG["en-IN"]).label);
+            }
+        }
+
+        function togglePauseSpeaking() {
+            if (!isSpeaking) return;
+            if (currentAudioEl) {
+                if (isSpeechPaused) {
+                    isSpeechPaused = false;
+                    currentAudioEl.play().catch(function () {});
+                    if (pauseSpeechBtn) pauseSpeechBtn.innerHTML = "<i class='bi bi-pause-fill'></i> Pause";
+                    setStatus("speaking", "Speaking response...");
+                } else {
+                    isSpeechPaused = true;
+                    currentAudioEl.pause();
+                    if (pauseSpeechBtn) pauseSpeechBtn.innerHTML = "<i class='bi bi-play-fill'></i> Resume";
+                    setStatus("", "Voice paused — tap Resume or Interrupt");
+                }
+                return;
+            }
+            if (window.speechSynthesis) {
+                if (isSpeechPaused) {
+                    isSpeechPaused = false;
+                    window.speechSynthesis.resume();
+                    if (pauseSpeechBtn) pauseSpeechBtn.innerHTML = "<i class='bi bi-pause-fill'></i> Pause";
+                    setStatus("speaking", "Speaking response...");
+                } else {
+                    isSpeechPaused = true;
+                    window.speechSynthesis.pause();
+                    if (pauseSpeechBtn) pauseSpeechBtn.innerHTML = "<i class='bi bi-play-fill'></i> Resume";
+                    setStatus("", "Voice paused — tap Resume or Interrupt");
+                }
             }
         }
 
@@ -692,7 +707,12 @@
                     currentAudioUrl = URL.createObjectURL(blob);
                     currentAudioEl = new Audio(currentAudioUrl);
                     isSpeaking = true;
+                    isSpeechPaused = false;
                     triggerBtn.classList.add("is-speaking");
+                    if (pauseSpeechBtn) {
+                        pauseSpeechBtn.classList.remove("d-none");
+                        pauseSpeechBtn.innerHTML = "<i class='bi bi-pause-fill'></i> Pause";
+                    }
                     stopSpeechBtn.classList.remove("d-none");
                     setStatus("speaking", "Speaking response via Edge Neural TTS...");
                     currentAudioEl.onended = function () {
@@ -730,9 +750,17 @@
             speechBoost = Math.max(0, speechBoost * 0.92);
             wavePhase += isListening ? (0.16 + speechBoost * 0.14) : (isBusy || isSpeaking ? 0.12 : 0.035);
 
+            if (isListening && micAnalyser && micDataArr) {
+                micAnalyser.getByteFrequencyData(micDataArr);
+            }
+
             for (var i = 0; i < barCount; i++) {
                 var norm = 0.10;
-                if (isListening) {
+                if (isListening && micAnalyser && micDataArr) {
+                    var binIdx = Math.min(micDataArr.length - 1, Math.floor(i * (micDataArr.length / barCount)));
+                    var level = micDataArr[binIdx] / 255.0;
+                    norm = 0.10 + level * 0.90;
+                } else if (isListening) {
                     var amp = 0.34 + speechBoost * 0.48;
                     norm = 0.16 + amp * Math.abs(Math.sin(wavePhase + i * 0.46));
                 } else if (isBusy || isSpeaking) {
@@ -746,7 +774,7 @@
                 var y = (h - barH) / 2;
 
                 if (isListening) {
-                    ctx.fillStyle = "#15803D";
+                    ctx.fillStyle = "#DC2626";
                 } else if (isBusy) {
                     ctx.fillStyle = "#131B2E";
                 } else if (isSpeaking) {
@@ -771,6 +799,17 @@
                 clearTimeout(silenceSendTimer);
                 silenceSendTimer = null;
             }
+            if (recTimerHandle) {
+                clearInterval(recTimerHandle);
+                recTimerHandle = null;
+            }
+            micAnalyser = null;
+            micDataArr = null;
+            if (micAudioCtx) {
+                try { micAudioCtx.close(); } catch (e) {}
+                micAudioCtx = null;
+            }
+            if (stopRecBtn) stopRecBtn.classList.add("d-none");
             isListening = false;
             speechBoost = 0;
             micBtn.classList.remove("is-listening");
@@ -821,68 +860,156 @@
                 return;
             }
 
-            var SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
-            if (!SpeechRec) {
-                setStatus("error", "Voice mic unavailable — please type below");
-                textInput.focus();
-                return;
-            }
+            startBrowserSpeechRec();
 
             function startGroqRecorder() {
                 navigator.mediaDevices.getUserMedia({ audio: true }).then(function (stream) {
                     var recChunks = [];
-                    var recorder = new MediaRecorder(stream);
+                    var candidates = ["audio/webm;codecs=opus", "audio/webm", "audio/ogg;codecs=opus", "audio/mp4"];
+                    var chosenMime = "";
+                    if (typeof MediaRecorder.isTypeSupported === "function") {
+                        for (var c = 0; c < candidates.length; c++) {
+                            if (MediaRecorder.isTypeSupported(candidates[c])) { chosenMime = candidates[c]; break; }
+                        }
+                    }
+                    var recorder = chosenMime ? new MediaRecorder(stream, { mimeType: chosenMime }) : new MediaRecorder(stream);
+                    var actualMime = (recorder.mimeType || chosenMime || "audio/webm").toLowerCase();
+                    var uploadExt = actualMime.indexOf("mp4") !== -1 ? "m4a" : (actualMime.indexOf("ogg") !== -1 ? "ogg" : "webm");
+                    var stopped = false;
+                    var speechDetected = false;
+                    var peakLevel = 0;
+                    var lastSpeechAt = Date.now();
+
+                    // Connect real-time microphone audio analyser for live waveform + endpoint VAD
+                    try {
+                        var AudioCtx = window.AudioContext || window.webkitAudioContext;
+                        if (AudioCtx) {
+                            micAudioCtx = new AudioCtx();
+                            var srcNode = micAudioCtx.createMediaStreamSource(stream);
+                            micAnalyser = micAudioCtx.createAnalyser();
+                            micAnalyser.fftSize = 64;
+                            micDataArr = new Uint8Array(micAnalyser.frequencyBinCount);
+                            srcNode.connect(micAnalyser);
+                        }
+                    } catch (e) {}
+
                     isListening = true;
                     micBtn.classList.add("is-listening");
                     triggerBtn.classList.add("is-listening");
                     micIcon.className = "bi bi-stop-fill";
-                    setStatus("listening", "Recording via Groq Whisper (" + (LANG_CONFIG[currentLang] || LANG_CONFIG["en-IN"]).label + ") — tap Stop when done");
+                    recStartedAt = Date.now();
+                    function updateRecTimer() {
+                        var nowMs = Date.now();
+                        var elapsedMs = nowMs - recStartedAt;
+                        var sec = Math.max(0, Math.floor(elapsedMs / 1000));
+                        var mm = String(Math.floor(sec / 60)).padStart(2, "0");
+                        var ss = String(sec % 60).padStart(2, "0");
+                        if (recTimerEl) recTimerEl.textContent = "REC " + mm + ":" + ss;
+
+                        // Sample real microphone volume for VAD endpointing
+                        if (micAnalyser && micDataArr) {
+                            var sumSq = 0;
+                            for (var k = 0; k < micDataArr.length; k++) {
+                                var v = micDataArr[k] / 255.0;
+                                sumSq += v * v;
+                            }
+                            var rms = Math.sqrt(sumSq / Math.max(1, micDataArr.length));
+                            if (rms > peakLevel) peakLevel = rms;
+                            if (rms > 0.045) {
+                                speechDetected = true;
+                                lastSpeechAt = nowMs;
+                                if (liveTranscriptEl) liveTranscriptEl.textContent = "Voice detected (" + mm + ":" + ss + ") — keep speaking, pauses auto-send cleanly";
+                            }
+                        } else if (elapsedMs > 800) {
+                            // If AudioContext unavailable, allow clean manual stop / 12s timer
+                            speechDetected = true;
+                        }
+
+                        // Auto-endpoint ONLY after genuine speech followed by 2.0s trailing silence (never cut off mid-sentence!)
+                        if (speechDetected && elapsedMs >= 2000 && (nowMs - lastSpeechAt) >= 2000) {
+                            stopNow();
+                        } else if (!speechDetected && elapsedMs >= 8500) {
+                            stopNow();
+                        }
+                    }
+                    updateRecTimer();
+                    recTimerHandle = setInterval(updateRecTimer, 200);
+                    if (stopRecBtn) stopRecBtn.classList.remove("d-none");
+                    setStatus("listening", "MIC RECORDING (" + (LANG_CONFIG[currentLang] || LANG_CONFIG["en-IN"]).label + ") — Speak full sentence, then pause or tap Stop");
 
                     recorder.ondataavailable = function (ev) {
                         if (ev.data && ev.data.size > 0) recChunks.push(ev.data);
                     };
                     recorder.onstop = function () {
+                        if (silenceSendTimer) { clearTimeout(silenceSendTimer); silenceSendTimer = null; }
                         stream.getTracks().forEach(function (t) { try { t.stop(); } catch (e) {} });
                         resetMicUi();
-                        var blob = new Blob(recChunks, { type: "audio/webm" });
-                        if (blob.size < 64) {
-                            setStatus("", "No audio recorded — tap Mic or type below");
+                        var blob = new Blob(recChunks, { type: actualMime || "audio/webm" });
+                        if (blob.size < 256 || (micAnalyser && !speechDetected && peakLevel < 0.035 && blob.size < 3500)) {
+                            setStatus("", "No speech detected — hold mic closer or type below");
+                            if (liveTranscriptEl) liveTranscriptEl.textContent = "No clear voice heard — tap Mic again or type below";
                             return;
                         }
-                        setStatus("thinking", "Transcribing with Groq Whisper...");
+                        setStatus("thinking", "Transcribing your speech via Groq Whisper...");
                         var fd = new FormData();
-                        fd.append("audio", blob, "voice.webm");
+                        fd.append("audio", blob, "voice." + uploadExt);
                         fd.append("language", currentLang);
                         fetch("/api/voice-agent/stt", { method: "POST", body: fd })
                             .then(function (r) { return r.json(); })
                             .then(function (d) {
                                 if (d && d.success && d.transcript) {
                                     activeTranscript = d.transcript;
-                                    if (liveTranscriptEl) liveTranscriptEl.textContent = "Heard: \"" + d.transcript + "\"";
+                                    var recLang = d.detected_language || currentLang;
+                                    if (LANG_CONFIG[recLang]) currentLang = recLang;
+                                    var langTag = (LANG_CONFIG[currentLang] || LANG_CONFIG["en-IN"]).label;
+                                    if (liveTranscriptEl) liveTranscriptEl.textContent = "Heard (" + langTag + "): \"" + d.transcript + "\"";
+                                    setStatus("executing", "Heard: \"" + d.transcript + "\" — reasoning with Google Gemini...");
                                     submitTurn(d.transcript, d.confidence || 0.94);
+                                } else if (d && d.fallback === "browser_speech" && (window.SpeechRecognition || window.webkitSpeechRecognition)) {
+                                    setStatus("listening", "Using browser voice fallback — speak now or type below");
+                                    startBrowserSpeechRec();
                                 } else {
-                                    setStatus("error", (d && d.error) || "Speech fallback: type or tap Mic again");
+                                    setStatus("error", (d && d.error) || "Could not hear clear speech — type below");
                                 }
                             })
                             .catch(function () {
-                                setStatus("error", "Groq Whisper unreachable — please type below");
+                                if (window.SpeechRecognition || window.webkitSpeechRecognition) {
+                                    setStatus("listening", "Using browser voice fallback — speak now");
+                                    startBrowserSpeechRec();
+                                } else {
+                                    setStatus("error", "Groq Whisper unreachable — please type below");
+                                }
                             });
                     };
 
-                    var prevOnClick = micBtn.onclick;
                     var stopNow = function (ev) {
                         if (ev) ev.stopImmediatePropagation();
+                        if (stopped) return;
+                        stopped = true;
                         micBtn.removeEventListener("click", stopNow, true);
-                        try { recorder.stop(); } catch (e) {}
+                        if (stopRecBtn) stopRecBtn.removeEventListener("click", stopNow, false);
+                        if (silenceSendTimer) { clearTimeout(silenceSendTimer); silenceSendTimer = null; }
+                        try {
+                            if (recorder.state !== "inactive") recorder.stop();
+                        } catch (e) {}
                     };
                     micBtn.addEventListener("click", stopNow, true);
-                    recorder.start();
+                    if (stopRecBtn) stopRecBtn.addEventListener("click", stopNow, false);
+                    recorder.start(250);
                     silenceSendTimer = setTimeout(function () {
                         if (recorder.state === "recording") stopNow();
-                    }, 9000);
+                    }, 25000);
                 }).catch(function () {
                     setStatus("error", "Microphone permission denied — allow mic or type below");
                 });
+            }
+
+            function startBrowserSpeechRec() {
+            var SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+            if (!SpeechRec) {
+                setStatus("error", "Voice mic unavailable — please type below");
+                textInput.focus();
+                return;
             }
 
             activeTranscript = "";
@@ -989,6 +1116,7 @@
                 resetMicUi();
                 setStatus("", "Could not start microphone — please type below");
             }
+            }
         }
 
         function handleClientAction(action) {
@@ -1042,6 +1170,10 @@
         function submitTurn(messageText, confOverride) {
             var clean = (messageText || "").trim();
             if (!clean || isBusy) return;
+            var nowMs = Date.now();
+            if (clean === lastSubmittedText && (nowMs - lastSubmittedAt) < 1800) return;
+            lastSubmittedText = clean;
+            lastSubmittedAt = nowMs;
             var sendConf = (typeof confOverride === "number") ? confOverride : (sentForCurrentMic ? lastSttConfidence : 1.0);
             lastSttConfidence = 1.0;
 
@@ -1170,6 +1302,7 @@
 
         triggerBtn.addEventListener("click", function () { togglePanel(); });
         closeBtn.addEventListener("click", function () { togglePanel(false); });
+        if (pauseSpeechBtn) pauseSpeechBtn.addEventListener("click", togglePauseSpeaking);
         stopSpeechBtn.addEventListener("click", stopSpeaking);
 
         autoSpeakBtn.addEventListener("click", function () {

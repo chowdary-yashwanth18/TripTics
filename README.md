@@ -268,3 +268,39 @@ python -m unittest tests.test_accuracy_validation -v
 
 This project is submitted as an academic semester project.
 Feel free to fork and build upon it with attribution.
+
+---
+
+## 🤖 Running with Embedded NOVA Voice Agent & Autonomous Platform (Windows PowerShell)
+
+Start **NOVA** (`http://127.0.0.1:8000`) and **TripTics** (`http://127.0.0.1:5000`) in two PowerShell terminals:
+
+```powershell
+# Terminal 1: Start NOVA FastAPI backend (allowing TripTics localhost:5000 origin via CORS)
+$env:NOVA_ALLOWED_ORIGINS = "http://127.0.0.1:5000,http://localhost:5000"
+Set-Location "C:\Users\chowd\OneDrive\Desktop\NOVA_Integration"
+python -m uvicorn server.app:app --host 127.0.0.1 --port 8000
+
+# Terminal 2: Start TripTics Flask backend
+Set-Location "c:\Users\chowd\OneDrive\Desktop\TRIP TICS NEW VERSION\TripTics"
+python app.py
+```
+
+Open **http://127.0.0.1:5000** in Chrome or Edge — the floating **NOVA** voice orb appears across every TripTics page via `http://127.0.0.1:8000/widget/voice-agent.js` and [nova_triptics_bridge.js](static/js/nova_triptics_bridge.js).
+
+### Autonomous Modules, Free Local AI & Ride Providers
+- **Modular Architecture:**
+  - `integrations/`: Centralized `ProviderRegistry`, `RapidoAdapter`, `UberAdapter`, `OlaAdapter`, `HotelProviderAdapter`, and rate-limited/cached OSM `LocationService` (`Nominatim` + `Photon` + `OSRM`).
+  - `automation/`: Reusable Playwright Chromium `BrowserAutomationController`, `BrowserSessionManager`, and `SafePageInteractor` (strict domain allowlist; detects CAPTCHA/anti-bot walls cleanly without bypassing).
+  - `services/`: `RideSearchService`, `RideComparisonEngine` (`LIVE_VERIFIED` vs `ESTIMATED` vs `UNAVAILABLE`), `TaskExecutorService`, optional free local **Ollama** (`qwen2.5:3b` / `qwen3`), optional **Faster-Whisper** local STT, and **Piper TTS** / **Edge TTS**.
+  - `utils/agents/intent_agent.py`: Multilingual (`EN` / `TE` / `HI` / `Tenglish`) `IntentUnderstandingAgent` converting natural commands into structured JSON schemas.
+- **Playwright Browser Setup (Windows PowerShell):**
+  ```powershell
+  pip install -r requirements.txt
+  python -m playwright install chromium
+  ```
+- **Free Local AI Mode via Ollama (Optional):**
+  Install from https://ollama.com/ and run `ollama pull qwen2.5:3b` (configure `OLLAMA_BASE_URL` / `OLLAMA_MODEL` in `.env`).
+- **Provider Integration Limitations:**
+  - **Rapido:** No public self-serve fare API exists; defaults to `OFFICIAL_LINK_ONLY` (`https://rapido.bike/`) with separate distance estimates.
+  - **Uber / Ola:** Live fares require authorized developer/partner credentials (`UBER_OAUTH_TOKEN` + `UBER_ALLOW_PRICE_API=1`, `OLA_APP_TOKEN`); otherwise official booking deep links and separate estimates are shown honestly without fake live quotes.

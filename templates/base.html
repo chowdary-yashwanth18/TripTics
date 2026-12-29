@@ -180,11 +180,17 @@
     <!-- HTML5 QR Code Scanner Library for Live Camera & Merchant QR Scanning -->
     <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
 
-    <!-- TripTics 2.0 Autonomous AI Voice Companion (Additive Overlay) -->
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/voice_agent.css', v='5.0') }}">
-    {% include 'components/voice_companion.html' %}
     <script src="{{ url_for('static', filename='js/location_autocomplete.js', v='1.0') }}"></script>
-    <script src="{{ url_for('static', filename='js/voice_agent.js', v='5.0') }}"></script>
+    <!-- NOVA Autonomous Multilingual Voice Agent (Single Active Voice Assistant) -->
+    <script src="http://127.0.0.1:8000/widget/voice-agent.js"
+            data-nova-api="http://127.0.0.1:8000"
+            data-nova-name="NOVA"
+            data-nova-lang="auto"
+            data-nova-gender="female"
+            data-nova-speed="1.0"
+            data-nova-mode="auto"
+            data-nova-wake="true"></script>
+    <script src="{{ url_for('static', filename='js/nova_triptics_bridge.js', v='1.0') }}"></script>
     <script>
         (function () {
             var btn = document.getElementById('ttThemeToggle');

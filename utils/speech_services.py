@@ -61,6 +61,31 @@ def read_env_secret(name, default=""):
 
 def get_speech_and_ai_capabilities():
     """Returns safe non-secret readiness flags for frontend UI state."""
+    ollama_status = {"available": False, "models": []}
+    try:
+        from services.ollama_service import probe_ollama_status
+        ollama_status = probe_ollama_status(timeout_sec=0.4)
+    except Exception:
+        pass
+    fw_avail = False
+    try:
+        from services.speech_recognition import is_faster_whisper_ready
+        fw_avail = is_faster_whisper_ready()
+    except Exception:
+        pass
+    piper_avail = False
+    try:
+        from services.speech_synthesis import is_piper_configured
+        piper_avail = is_piper_configured()
+    except Exception:
+        pass
+    pw_avail = False
+    try:
+        from automation.browser_controller import BrowserAutomationController
+        pw_avail = BrowserAutomationController.is_runtime_available()
+    except Exception:
+        pass
+
     return {
         "groq_stt_configured": bool(read_env_secret("GROQ_API_KEY") and Groq is not None),
         "groq_whisper_model": read_env_secret("GROQ_WHISPER_MODEL", "whisper-large-v3-turbo"),
@@ -68,11 +93,18 @@ def get_speech_and_ai_capabilities():
         "gemini_model": read_env_secret("GEMINI_MODEL", "gemini-3.5-flash-lite"),
         "edge_tts_available": bool(edge_tts is not None and read_env_secret("EDGE_TTS_ENABLED", "1") != "0"),
         "browser_fallback_available": True,
+        "ollama_available": bool(ollama_status.get("available")),
+        "ollama_models": ollama_status.get("models") or [],
+        "faster_whisper_available": fw_avail,
+        "piper_tts_available": piper_avail,
+        "playwright_available": pw_avail,
     }
 
 
 def _whisper_lang_hint(lang_code):
     low = str(lang_code or "").strip().lower()
+    if low in ("", "auto", "detect"):
+        return None
     if low.startswith("te"):
         return "te"
     if low.startswith("hi"):
@@ -82,16 +114,35 @@ def _whisper_lang_hint(lang_code):
     return None
 
 
+def _normalize_whisper_detected_lang(raw_lang, fallback_lang="en-IN"):
+    low = str(raw_lang or "").strip().lower()
+    if low in ("te", "telugu"):
+        return "te-IN"
+    if low in ("hi", "hindi"):
+        return "hi-IN"
+    if low in ("en", "english"):
+        return "en-IN"
+    return fallback_lang
+
+
+_WHISPER_HALLUCINATION_EXACT = {
+    "thank you", "thank you.", "thanks for watching", "thanks for watching.",
+    "you", "bye", "bye.", ".", "...", "mbc", "subscribe",
+}
+
+
 def transcribe_audio_groq(audio_bytes, filename="speech.webm", language="en-IN", stt_client=None):
     """
     Transcribes recorded microphone audio using Groq Whisper when configured.
-    Returns a clean dict with explicit `fallback` hint on missing key or error.
+    - Supports English (including Indian English accents), Telugu, Hindi, or auto-detection.
+    - Filters Whisper silence hallucinations via `verbose_json` segments & no_speech_prob.
+    - Returns `transcript`, `detected_language`, and explicit `fallback` hint on error/silence.
     """
-    if not audio_bytes or len(audio_bytes) < 64:
+    if not audio_bytes or len(audio_bytes) < 128:
         return {
             "success": False,
             "fallback": "browser_speech",
-            "error": "No speech audio captured.",
+            "error": "No speech audio captured — speak clearly into the mic or type below.",
         }
 
     api_key = read_env_secret("GROQ_API_KEY")
@@ -112,34 +163,71 @@ def transcribe_audio_groq(audio_bytes, filename="speech.webm", language="en-IN",
     hint = _whisper_lang_hint(language)
 
     try:
-        client = stt_client or Groq(api_key=api_key, timeout=12.0)
+        client = stt_client or Groq(api_key=api_key, timeout=20.0)
         buf = io.BytesIO(audio_bytes)
         buf.name = filename or "speech.webm"
+        ext = os.path.splitext(buf.name)[1].lower()
+        mime_map = {
+            ".webm": "audio/webm",
+            ".m4a": "audio/mp4",
+            ".mp4": "audio/mp4",
+            ".ogg": "audio/ogg",
+            ".wav": "audio/wav",
+            ".mp3": "audio/mpeg",
+        }
+        mime_type = mime_map.get(ext, "audio/webm")
         kwargs = {
-            "file": (buf.name, buf.getvalue()),
+            "file": (buf.name, buf.getvalue(), mime_type),
             "model": model,
             "response_format": "verbose_json",
             "temperature": 0.0,
-            "prompt": "TripTics travel planning in English, Telugu, Tenglish, and Hindi: Visakhapatnam, Vizag, Araku, Hyderabad, Goa, Rapido, Uber, Ola, budget rupees.",
+            "prompt": (
+                "TripTics AI travel assistant conversation in Indian English, Telugu, and Hindi. "
+                "Common words: Trip Tics, Goa, Visakhapatnam, Vizag, Rajahmundry, Araku, Hyderabad, Bengaluru, Tirupati, "
+                "rupees, budget, three days, four friends, travellers, affordable hotels, restaurants, trip diary, "
+                "add expense for food, how much money have I spent so far, tell me about this website."
+            ),
         }
-        if hint and hint != "en":
+        if hint:
             kwargs["language"] = hint
         resp = client.audio.transcriptions.create(**kwargs)
         text = (getattr(resp, "text", None) or (resp.get("text") if isinstance(resp, dict) else "") or "").strip()
+        resp_lang = getattr(resp, "language", None) or (resp.get("language") if isinstance(resp, dict) else None)
+        segments = getattr(resp, "segments", None) or (resp.get("segments") if isinstance(resp, dict) else None) or []
+
+        # Reject obvious silence hallucinations when Groq reports high no_speech_prob on short generic phrases
+        if text:
+            low_t = text.strip().lower()
+            if low_t in _WHISPER_HALLUCINATION_EXACT or low_t.startswith("www."):
+                return {
+                    "success": False,
+                    "fallback": "browser_speech",
+                    "error": "Only silence or background noise was heard — please tap Mic and speak clearly, or type below.",
+                }
+            if segments and all(float((s.get("no_speech_prob") if isinstance(s, dict) else getattr(s, "no_speech_prob", 0.0)) or 0.0) > 0.85 for s in segments):
+                return {
+                    "success": False,
+                    "fallback": "browser_speech",
+                    "error": "Background noise detected instead of clear speech — please speak closer to the mic or type below.",
+                }
+
         if not text:
             return {
                 "success": False,
                 "fallback": "browser_speech",
-                "error": "Groq Whisper returned an empty transcript.",
+                "error": "Could not hear clear speech — tap Mic and try again or type below.",
             }
+        detected_lang = _normalize_whisper_detected_lang(resp_lang, fallback_lang=language or "en-IN")
         return {
             "success": True,
             "provider": "groq_whisper",
             "model": model,
             "transcript": text,
+            "detected_language": detected_lang,
             "confidence": 0.94,
         }
-    except Exception:
+    except Exception as exc:
+        print(f"[Groq STT fallback] {type(exc).__name__} (file={filename}, bytes={len(audio_bytes)})")
         return {
             "success": False,
             "fallback": "browser_speech",

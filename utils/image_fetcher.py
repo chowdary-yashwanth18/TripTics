@@ -658,11 +658,9 @@ THEME_FALLBACK_IMAGES = {
         "https://images.unsplash.com/photo-1593693397690-362cb9666fc2?auto=format&fit=crop&w=1200&q=80"
     ],
     "temple": [
-        "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/31/Temple_tanjore.jpg/1920px-Temple_tanjore.jpg",
-        "https://images.unsplash.com/photo-1524492412937-b28074a5d7da?auto=format&fit=crop&w=1400&q=85"
+        "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/31/Temple_tanjore.jpg/1920px-Temple_tanjore.jpg"
     ],
     "heritage": [
-        "https://images.unsplash.com/photo-1524492412937-b28074a5d7da?auto=format&fit=crop&w=1200&q=80",
         "https://images.unsplash.com/photo-1599661046289-e31897846e41?auto=format&fit=crop&w=1200&q=80"
     ],
     "hill": [
@@ -678,7 +676,7 @@ THEME_FALLBACK_IMAGES = {
         "https://images.unsplash.com/photo-1590490360182-c33d57733427?auto=format&fit=crop&w=1200&q=80"
     ],
     "default": [
-        "https://images.unsplash.com/photo-1524492412937-b28074a5d7da?auto=format&fit=crop&w=1200&q=80"
+        "https://images.unsplash.com/photo-1587061949409-02df41d5e562?auto=format&fit=crop&w=1200&q=80"
     ]
 }
 

@@ -137,11 +137,15 @@ def planner():
         budget_style = 'all'
         target_state = request.form.get('target_state', '').strip()
         from utils.hotel_generator import normalize_location
+        from utils.location_autocomplete import resolve_canonical_place
         if target_state and target_state.lower() not in ['all', 'anywhere in the world']:
             norm_ts = normalize_location(target_state)
             if norm_ts and norm_ts != target_state.lower():
                 target_state = norm_ts.title()
+            target_state = resolve_canonical_place(target_state) or target_state
         starting_city = request.form.get('starting_city', '').strip()
+        if starting_city:
+            starting_city = resolve_canonical_place(starting_city) or starting_city
         travel_date = request.form.get('travel_date', '').strip()
         outbound_transport = (request.form.get('outbound_transport') or 'any').strip() or 'any'
         return_transport = (request.form.get('return_transport') or 'any').strip() or 'any'
@@ -204,10 +208,9 @@ def planner():
                         state_info['title'] = f"Explore {target_state.title()}"
                         state_info['description'] = f"Discover the unique culture, heritage, and scenic beauty of {target_state.title()}, a wonderful destination located in {actual_state}."
                         state_info['must_visit'] = {}
-                        from utils.image_fetcher import fetch_image
-                        img_urls = fetch_image(f"{target_state} {actual_state}")
-                        if img_urls:
-                            state_info['image_url'] = img_urls[0] if isinstance(img_urls, list) else img_urls
+                        from utils.image_fetcher import fetch_image_meta
+                        img_meta = fetch_image_meta(f"{target_state} {actual_state}", limit=1, allow_network=True)
+                        state_info['image_url'] = img_meta['urls'][0] if img_meta and img_meta.get('is_exact') and img_meta.get('urls') else ""
                         if top_rec_for_info and top_rec_for_info.get('Attractions'):
                             att = top_rec_for_info.get('Attractions')
                             state_info['must_visit'] = categorize_places([a.strip() for a in att.split(',') if a.strip()])
@@ -449,9 +452,9 @@ def api_locations_autocomplete():
 
 @app.route('/api/rides')
 def api_rides():
-    """Intelligent Ride & Cab Comparison API supporting 3 pricing states & capacity filtering."""
+    """Intelligent Ride & Cab Comparison API supporting 3 pricing states, provider registry & capacity filtering."""
     from utils.rides import generate_ride_options
-    from utils.agents.tool_registry import compute_cab_comparison
+    from services.live_ride_service import RideSearchService
 
     location = (request.args.get('location') or request.args.get('destination') or '').strip()
     pickup = request.args.get('pickup', 'Current Location / Hotel')
@@ -475,22 +478,29 @@ def api_rides():
         return {'rides': [], 'options': [], 'error': 'No location provided'}, 400
 
     base_res = generate_ride_options(location or 'India', pickup=pickup, dropoff=dropoff, distance_km=distance_km)
-    comp = compute_cab_comparison(
-        destination=location,
+    search_res = RideSearchService().search_and_compare(
         pickup=pickup,
         dropoff=dropoff,
+        city=location,
         passengers=passengers,
         luggage=luggage,
-        vehicle_type=vehicle_type,
-        budget_preference=budget_pref,
-        sort_by=sort_by,
         providers=providers,
+        vehicle_type=vehicle_type,
+        sort_by=sort_by,
+        allow_browser=False,
     )
+    comp = search_res['legacy_comparison']
     base_res['comparison'] = comp
     base_res['options'] = comp['options']
     base_res['recommendation_label'] = comp['recommendation_label']
     base_res['potential_savings_inr'] = comp['potential_savings_inr']
     base_res['excluded_reasons'] = comp['excluded_reasons']
+    base_res['provider_registry'] = search_res['provider_registry']
+    base_res['verified_options'] = search_res['verified_options']
+    base_res['unavailable_providers'] = search_res['unavailable_providers']
+    base_res['estimated_alternatives'] = search_res['estimated_alternatives']
+    base_res['verdict_scope'] = search_res['verdict_scope']
+    base_res['retrieved_at'] = search_res['retrieved_at']
     return base_res
 
 
@@ -498,7 +508,7 @@ def api_rides():
 @app.route('/rides')
 def travel_cabs_page():
     """Dedicated Intelligent Low-Cost Cab Comparison workspace."""
-    from utils.agents.tool_registry import compute_cab_comparison
+    from services.live_ride_service import RideSearchService
     location = (request.args.get('location') or 'Visakhapatnam').strip()
     pickup = (request.args.get('pickup') or f'{location} Railway Station').strip()
     dropoff = (request.args.get('dropoff') or f'{location} City Center').strip()
@@ -513,15 +523,22 @@ def travel_cabs_page():
     vehicle_type = (request.args.get('vehicle_type') or '').strip().lower()
     sort_by = (request.args.get('sort_by') or 'lowest_price').strip().lower()
 
-    comp = compute_cab_comparison(
-        destination=location,
+    search_res = RideSearchService().search_and_compare(
         pickup=pickup,
         dropoff=dropoff,
+        city=location,
         passengers=passengers,
         luggage=luggage,
         vehicle_type=vehicle_type,
         sort_by=sort_by,
+        allow_browser=False,
     )
+    comp = search_res['legacy_comparison']
+    comp['provider_registry'] = search_res['provider_registry']
+    comp['verdict_scope'] = search_res['verdict_scope']
+    comp['retrieved_at'] = search_res['retrieved_at']
+    comp['verified_options'] = search_res['verified_options']
+    comp['unavailable_providers'] = search_res['unavailable_providers']
     return render_template('cabs.html', comparison=comp, sort_by=sort_by, vehicle_type=vehicle_type)
 
 
@@ -657,6 +674,14 @@ def voice_agent_tts():
     return jsonify({'success': False, **meta}), 200
 
 
+@app.after_request
+def _disable_stale_html_cache(response):
+    if request.endpoint in ('planner', 'results_page', 'hotels', 'travel_cabs_page', 'trip_diary', 'dashboard'):
+        response.headers['Cache-Control'] = 'no-store, no-cache, must-revalidate, max-age=0'
+        response.headers['Pragma'] = 'no-cache'
+    return response
+
+
 @app.route('/api/voice-agent/tools', methods=['GET'])
 def voice_agent_tools():
     from utils.agents.tool_registry import TOOL_SCHEMAS
@@ -755,8 +780,8 @@ def voice_agent_turn():
             'reply': 'Please speak or type a travel request!'
         }, 400
 
-    from utils.agents.orchestrator import orchestrate_voice_turn
-    return orchestrate_voice_turn(
+    from utils.agents.tool_registry import run_gemini_concierge_turn
+    return run_gemini_concierge_turn(
         user_message=user_message,
         language=language,
         session_id=session_id,
@@ -808,6 +833,290 @@ def voice_agent_reset():
         'session_id': session_id,
         **fresh
     }
+
+
+@app.route('/api/voice-agent/providers', methods=['GET'])
+def voice_agent_providers():
+    """Returns centralized provider integration registry capabilities & live readiness."""
+    from integrations import build_default_provider_registry
+    service_type = (request.args.get('service_type') or '').strip().lower() or None
+    providers = build_default_provider_registry().describe_all(service_type=service_type)
+    return jsonify({'success': True, 'providers': providers})
+
+
+@app.route('/api/voice-agent/ride-search', methods=['POST'])
+@app.route('/api/voice-agent/ride-compare', methods=['POST'])
+def voice_agent_ride_search():
+    """
+    Autonomous ride search & comparison endpoint supporting natural text queries or structured params,
+    IntentUnderstandingAgent extraction, OSM/Google routing, provider registry checks, and optional async task mode.
+    """
+    from services.live_ride_service import RideSearchService
+    from services.task_executor import DEFAULT_TASK_EXECUTOR
+    from utils.agents.intent_agent import IntentUnderstandingAgent
+    from utils.travel_memory import load_memory, update_ride_state
+
+    data = request.get_json(silent=True) or {}
+    raw_sid = data.get('session_id') or 'default'
+    sid = _scoped_voice_session_id(raw_sid)
+    mem = load_memory(session_id=sid)
+    active = mem.get('active_plan') or {}
+    rstate = mem.get('ride_state') or {}
+
+    query = (data.get('query') or data.get('message') or '').strip()
+    parsed = (
+        IntentUnderstandingAgent.extract(
+            query,
+            active_plan=active,
+            ride_state=rstate,
+            language=data.get('language') or 'en-IN',
+            use_local_ollama=bool(data.get('use_local_ollama', True)),
+        )
+        if query
+        else {}
+    )
+
+    pickup = (data.get('pickup') or parsed.get('pickup') or rstate.get('pickup_location') or '').strip()
+    dropoff = (data.get('dropoff') or data.get('destination') or parsed.get('destination') or rstate.get('destination') or '').strip()
+    city = (data.get('city') or data.get('location') or parsed.get('city') or rstate.get('city') or active.get('destination') or '').strip()
+
+    if pickup == 'CURRENT_LOCATION' and not (data.get('pickup_lat') is not None and data.get('pickup_lon') is not None):
+        return jsonify({
+            'success': False,
+            'task_status': 'needs_location',
+            'missing_fields': ['pickup'],
+            'message': 'Please enable location access or tell me your pickup landmark manually.',
+            'intent_extracted': parsed,
+        }), 400
+
+    if not pickup or not dropoff:
+        missing = []
+        if not pickup:
+            missing.append('pickup')
+        if not dropoff:
+            missing.append('dropoff')
+        return jsonify({
+            'success': False,
+            'task_status': 'needs_input',
+            'missing_fields': missing,
+            'message': f"Please share your {' and '.join(missing)} so I can check ride options accurately.",
+            'intent_extracted': parsed,
+        }), 400
+
+    try:
+        passengers = max(1, min(50, int(data.get('passengers') or parsed.get('travelers') or rstate.get('passenger_count') or active.get('travelers') or 2)))
+    except (TypeError, ValueError):
+        passengers = 2
+    try:
+        luggage = max(0, min(30, int(data.get('luggage') if data.get('luggage') is not None else 1)))
+    except (TypeError, ValueError):
+        luggage = 1
+
+    providers = data.get('providers') or parsed.get('providers') or None
+    vehicle_type = (data.get('vehicle_type') or parsed.get('vehicle_type') or '').strip()
+    sort_by = (data.get('sort_by') or ('fastest_pickup' if 'fast' in query.lower() else 'lowest_fare')).strip()
+    p_coords = (
+        (float(data['pickup_lat']), float(data['pickup_lon']))
+        if (data.get('pickup_lat') is not None and data.get('pickup_lon') is not None)
+        else None
+    )
+    allow_browser = bool(data.get('allow_browser', False))
+
+    def _run_search(progress_cb=None):
+        if progress_cb:
+            progress_cb('UNDERSTANDING', f'Understanding route {pickup} to {dropoff}...')
+        if progress_cb:
+            progress_cb('EXECUTING', 'Checking authorized ride providers and route distance...')
+        res = RideSearchService().search_and_compare(
+            pickup=pickup,
+            dropoff=dropoff,
+            city=city,
+            passengers=passengers,
+            luggage=luggage,
+            providers=providers if isinstance(providers, list) else None,
+            vehicle_type=vehicle_type,
+            sort_by=sort_by,
+            pickup_coords=p_coords,
+            allow_browser=allow_browser,
+        )
+        update_ride_state(
+            {
+                'city': res.get('destination') or city,
+                'pickup_location': pickup,
+                'destination': dropoff,
+                'passenger_count': passengers,
+                'passenger_confirmed': True,
+            },
+            session_id=sid,
+        )
+        return {
+            'success': True,
+            'intent': parsed.get('intent') or 'compare_rides',
+            'task_status': 'completed',
+            'message': res.get('recommendation_label') or 'Ride comparison completed.',
+            'comparison': res,
+            'results': res.get('verified_options') or [],
+            'estimated_alternatives': res.get('estimated_alternatives') or [],
+            'unavailable_providers': res.get('unavailable_providers') or [],
+            'provider_registry': res.get('provider_registry') or [],
+        }
+
+    if data.get('async_mode'):
+        rec = DEFAULT_TASK_EXECUTOR.submit_background(
+            session_id=sid,
+            intent=parsed.get('intent') or 'compare_rides',
+            worker_fn=_run_search,
+            initial_message=f'Searching rides from {pickup} to {dropoff}...',
+        )
+        return jsonify({'success': True, 'task_status': rec.state, 'task_id': rec.task_id, 'task': rec.to_dict()}), 202
+
+    out = _run_search()
+    out['intent_extracted'] = parsed
+    return jsonify(out), 200
+
+
+@app.route('/api/voice-agent/task-status/<task_id>', methods=['GET'])
+def voice_agent_task_status(task_id):
+    from services.task_executor import DEFAULT_TASK_EXECUTOR
+    sid = _scoped_voice_session_id(request.args.get('session_id') or 'default')
+    task = DEFAULT_TASK_EXECUTOR.get_task(task_id, session_id=sid)
+    if not task:
+        return jsonify({'success': False, 'error': 'Task not found for this session.'}), 404
+    return jsonify({'success': True, 'task': task})
+
+
+@app.route('/api/voice-agent/task-confirm', methods=['POST'])
+def voice_agent_task_confirm():
+    from services.task_executor import DEFAULT_TASK_EXECUTOR
+    data = request.get_json(silent=True) or {}
+    sid = _scoped_voice_session_id(data.get('session_id') or 'default')
+    task_id = (data.get('task_id') or '').strip()
+    if task_id:
+        confirmed = DEFAULT_TASK_EXECUTOR.confirm_task(task_id, session_id=sid)
+        if not confirmed:
+            return jsonify({'success': False, 'error': 'Task not found for confirmation.'}), 404
+        return jsonify({'success': True, 'task': confirmed, 'message': 'Confirmed by user.'})
+
+    # Fallback: confirm pending action in travel_memory (e.g., Trip Diary or booking launch)
+    from utils.agents.tool_registry import run_gemini_concierge_turn
+    return jsonify(run_gemini_concierge_turn('yes confirm', session_id=sid))
+
+
+@app.route('/api/voice-agent/task-cancel', methods=['POST'])
+def voice_agent_task_cancel():
+    from services.task_executor import DEFAULT_TASK_EXECUTOR
+    data = request.get_json(silent=True) or {}
+    sid = _scoped_voice_session_id(data.get('session_id') or 'default')
+    task_id = (data.get('task_id') or '').strip()
+    if task_id:
+        cancelled = DEFAULT_TASK_EXECUTOR.cancel_task(task_id, session_id=sid)
+        if not cancelled:
+            return jsonify({'success': False, 'error': 'Task not found.'}), 404
+        return jsonify({'success': True, 'task': cancelled, 'message': 'Task cancelled.'})
+
+    from utils.travel_memory import set_session_fields
+    set_session_fields({'pending_confirmation': None, 'pending_question': None}, session_id=sid)
+    return jsonify({'success': True, 'message': 'Pending voice action cancelled.'})
+
+
+@app.route('/api/voice-agent/location', methods=['POST'])
+def voice_agent_location():
+    """Handles explicit user geolocation coordinates, geocoding, reverse geocoding, and route calculation."""
+    from integrations.location_service import LocationService
+    from utils.travel_memory import update_ride_state
+
+    data = request.get_json(silent=True) or {}
+    sid = _scoped_voice_session_id(data.get('session_id') or 'default')
+    action = (data.get('action') or '').strip().lower()
+
+    if data.get('permission_denied'):
+        return jsonify({
+            'success': False,
+            'permission_denied': True,
+            'message': 'Location permission denied. Please tell me or type your pickup location manually.',
+        }), 200
+
+    if action == 'reverse' or (data.get('lat') is not None and data.get('lon') is not None and not data.get('dropoff')):
+        try:
+            lat = float(data['lat'])
+            lon = float(data['lon'])
+        except (KeyError, TypeError, ValueError):
+            return jsonify({'success': False, 'error': 'Valid numeric lat and lon are required.'}), 400
+        geo = LocationService.reverse_geocode(lat, lon)
+        if geo.get('pickup_label'):
+            update_ride_state(
+                {'pickup_location': geo['pickup_label'], 'city': geo.get('city') or ''},
+                session_id=sid,
+            )
+        return jsonify(geo), 200
+
+    if action == 'route' or (data.get('pickup') and data.get('dropoff')):
+        rt = LocationService.calculate_route(
+            pickup=str(data.get('pickup') or ''),
+            dropoff=str(data.get('dropoff') or ''),
+            city=str(data.get('city') or ''),
+        )
+        return jsonify({'success': True, **rt}), 200
+
+    q = (data.get('query') or data.get('address') or '').strip()
+    if not q:
+        return jsonify({'success': False, 'error': 'Location query or coordinates required.'}), 400
+    resolved = LocationService.geocode(q, city_hint=str(data.get('city') or ''))
+    if not resolved:
+        return jsonify({'success': False, 'error': f"Could not resolve location '{q}'. Please provide a clearer address."}), 404
+    return jsonify({'success': True, 'location': resolved}), 200
+
+
+@app.route('/api/voice-agent/trip-action', methods=['POST'])
+def voice_agent_trip_action():
+    """Structured intent + registered tool dispatch endpoint with intent extraction."""
+    from utils.agents.intent_agent import IntentUnderstandingAgent
+    from utils.agents.tool_registry import execute_registered_tool
+    from utils.travel_memory import load_memory
+
+    data = request.get_json(silent=True) or {}
+    sid = _scoped_voice_session_id(data.get('session_id') or 'default')
+    tool_name = (data.get('tool') or '').strip()
+    args = data.get('args') if isinstance(data.get('args'), dict) else {}
+
+    if not tool_name and data.get('message'):
+        mem = load_memory(session_id=sid)
+        parsed = IntentUnderstandingAgent.extract(
+            str(data.get('message')),
+            active_plan=mem.get('active_plan'),
+            ride_state=mem.get('ride_state'),
+            language=data.get('language') or 'en-IN',
+            use_local_ollama=bool(data.get('use_local_ollama', True)),
+        )
+        intent_to_tool = {
+            'plan_trip': 'create_trip_plan',
+            'search_hotels': 'compare_hotels',
+            'search_rides': 'compare_cabs',
+            'compare_rides': 'compare_cabs',
+            'check_weather': 'get_weather_info',
+            'add_expense': 'record_expense',
+            'expense_summary': 'show_expense_summary',
+            'save_trip_to_diary': 'save_trip_to_diary',
+            'discover_attractions': 'search_destinations',
+            'compare_transport': 'show_travel_options',
+            'modify_trip': 'regenerate_itinerary',
+        }
+        tool_name = intent_to_tool.get(parsed.get('intent'), '')
+        if parsed.get('destination'):
+            args.setdefault('destination', parsed['destination'])
+        if parsed.get('pickup') and parsed.get('pickup') != 'CURRENT_LOCATION':
+            args.setdefault('pickup', parsed['pickup'])
+        if parsed.get('days'):
+            args.setdefault('days', parsed['days'])
+        if parsed.get('travelers'):
+            args.setdefault('travelers', parsed['travelers'])
+        if parsed.get('budget'):
+            args.setdefault('budget', parsed['budget'])
+        if not tool_name:
+            return jsonify({'success': True, 'intent': parsed, 'message': 'Structured intent extracted.', 'executed': False}), 200
+
+    res = execute_registered_tool(tool_name, args, session_id=sid)
+    return jsonify(res), (200 if res.get('success') else 400)
 
 
 # ==============================================================================
