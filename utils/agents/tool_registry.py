@@ -59,6 +59,11 @@ ALLOWED_INTERNAL_ROUTES = {
     "/trip-rescue",
     "/guide",
     "/account",
+    "/login",
+    "/register",
+    "/forgot-password",
+    "/admin",
+    "/book",
 }
 
 ALLOWED_HOTEL_MODES = {"lowest_price", "highest_rating", "best_value"}
@@ -256,32 +261,57 @@ TOOL_SCHEMAS = {
 
 NAV_ROUTE_ALIASES = {
     "home": "/planner",
+    "main page": "/planner",
     "planner": "/planner",
+    "trip planner": "/planner",
+    "ai trip planner": "/planner",
     "plan": "/planner",
     "create trip": "/planner",
     "results": "/results",
     "itinerary": "/results",
+    "suggested trip": "/results",
     "hotels": "/hotels",
     "hotel": "/hotels",
     "stays": "/hotels",
+    "budget hotels": "/hotels?mode=lowest_price",
+    "top rated hotels": "/hotels?mode=highest_rating",
+    "best value hotels": "/hotels?mode=best_value",
     "cabs": "/travel/cabs",
     "cab": "/travel/cabs",
     "rides": "/travel/cabs",
     "ride": "/travel/cabs",
-    "travel": "/travel/cabs",
+    "transport": "/travel/cabs",
+    "cab comparison": "/travel/cabs",
     "diary": "/trip-diary",
     "trip diary": "/trip-diary",
     "my trip diary": "/trip-diary",
     "expense tracker": "/trip-diary",
     "expenses": "/trip-diary",
-    "trip rescue": "/trip-rescue",
-    "rescue": "/trip-rescue",
-    "health monitor": "/trip-rescue",
-    "trip health": "/trip-rescue",
+    "payment": "/trip-diary#razorpay-checkout-card",
+    "payments": "/trip-diary#razorpay-checkout-card",
+    "razorpay": "/trip-diary#razorpay-checkout-card",
+    "upi": "/trip-diary#razorpay-checkout-card",
+    "official statement": "/trip-diary",
+    "statement": "/trip-diary",
     "dashboard": "/dashboard",
     "analytics": "/dashboard",
+    "analytics dashboard": "/dashboard",
     "account": "/account",
     "profile": "/account",
+    "login": "/login",
+    "sign in": "/login",
+    "signin": "/login",
+    "register": "/register",
+    "sign up": "/register",
+    "signup": "/register",
+    "forgot password": "/forgot-password",
+    "reset password": "/forgot-password",
+    "admin": "/admin",
+    "admin console": "/admin",
+    "admin dashboard": "/admin",
+    "admin login": "/login?tab=admin",
+    "book": "/book",
+    "booking": "/book",
 }
 
 
@@ -1702,11 +1732,11 @@ def _extract_followup_slots(raw_msg):
 
 
 _EXPLICIT_NAV_RE = re.compile(
-    r"\b(take me to|go to|open|navigate to|visit|redirect to|launch|show me the)\s+(?:my\s+|the\s+)?(planner|home|hotels|stays|cabs|rides|trip diary|diary|trip rescue|rescue|dashboard|analytics|results|account|profile|expenses)\b",
+    r"\b(take me to|go to|open|navigate to|direct me to|redirect me to|send me to|bring me to|visit|redirect to|launch|show me|switch to)\s+(?:my\s+|the\s+)?(home|main page|ai trip planner|trip planner|planner|hotels|stays|budget hotels|top rated hotels|best value hotels|cabs|rides|transport|cab comparison|trip diary|diary|expense tracker|expenses|razorpay|payments|payment|official statement|statement|analytics dashboard|analytics|dashboard|results|itinerary|account|profile|sign in|signin|login|sign up|signup|register|forgot password|reset password|admin console|admin dashboard|admin login|admin|booking|book)(?:\s+page|\s+section|\s+tab)?\b",
     re.IGNORECASE,
 )
 _TENGLISH_NAV_RE = re.compile(
-    r"\b(planner|home|hotels|stays|cabs|rides|trip diary|diary|trip rescue|rescue|dashboard|analytics|results|account|profile|expenses)\b.*\b(?:open chey|navigate|vellu|vellali|chupinchu|pettu|ki\s+po)\b",
+    r"\b(home|main page|ai trip planner|trip planner|planner|hotels|stays|cabs|rides|transport|trip diary|diary|expenses|razorpay|payment|dashboard|analytics|results|itinerary|account|profile|sign in|login|register|admin console|admin|booking)\b(?:\s+page|\s+tab)?.*\b(?:open chey|open karo|navigate|vellu|vellali|chupinchu|pettu|ki\s+po|dikhao|chalo|kholo)\b",
     re.IGNORECASE,
 )
 
@@ -1841,7 +1871,7 @@ def run_gemini_concierge_turn(
                 "RULES:\n"
                 "1. Understand full sentence meaning across English (including Indian English), Telugu, Tenglish ('nunchi', 'ki', 'rojulu', 'mandi', 'cheyyi', 'chupinchu'), and Hindi.\n"
                 "2. Classify intent accurately among: general conversation, website_info, destination_discovery (search_destinations), hotel_recommendations (compare_hotels), restaurant_recommendations (find_restaurants), itinerary_generation (create_trip_plan), budget_planning (update_trip_budget), expense_tracking (record_expense / show_expense_summary / get_trip_health), trip_rescue (optimize_trip), trip_modifications (change_trip_duration / change_traveler_count / add_attraction / lock_attraction / remove_attraction), booking_assistance (compare_cabs / show_travel_options), weather_info (get_weather_info), or website_navigation (navigate_to_page).\n"
-                "3. CRITICAL: NEVER use navigate_to_page for questions like 'Tell me about this website' or 'What is Trip Tics?'. Use tool='website_info' or tool=null instead. ONLY use navigate_to_page when user explicitly asks to go to or open an app page ('/planner', '/hotels', '/travel/cabs', '/trip-diary', '/dashboard', '/results', '/account').\n"
+                "3. CRITICAL: NEVER use navigate_to_page for questions like 'Tell me about this website', 'What is Trip Tics?', or 'How does Razorpay work?'. Use tool='website_info' or tool=null instead. ONLY use navigate_to_page when user explicitly asks to go to, open, or be directed to an app page ('/planner', '/results', '/hotels', '/travel/cabs', '/trip-diary', '/trip-diary#razorpay-checkout-card', '/dashboard', '/account', '/login', '/register', '/forgot-password', '/admin', '/book').\n"
                 "4. Multi-turn memory: ALWAYS merge pending_question.partial_args and recent_history with the user's reply. Never re-ask a slot already answered. For a brand-new trip plan missing destination, days, or travelers (and not already in pending_question.partial_args), set awaiting_slot ('destination' | 'days' | 'travelers'), preserve known args in `args`, and ask for that one missing item concisely.\n"
                 "5. Corrections like 'Actually, make it five travellers' must call change_traveler_count (preserving other active_plan details).\n"
                 "6. Correct phonetic speech typos for Indian places ('Rajamandri'->'Rajahmundry', 'Vishakhapatnam'->'Visakhapatnam', 'Aruku'->'Araku').\n"
@@ -1960,10 +1990,17 @@ def run_gemini_concierge_turn(
     raw_args = dict(gem_decision.get("args") or {})
     awaiting_slot = gem_decision.get("awaiting_slot") or gem_decision.get("missing_slot")
 
-    # 3) Safety guard against false navigation (Part 4)
+    # 3) Safety guard against false navigation (Part 4) + universal explicit route binding
     nav_match = _EXPLICIT_NAV_RE.search(low_raw)
     te_nav_match = _TENGLISH_NAV_RE.search(low_raw)
+    matched_nav_alias = (nav_match.group(2).lower() if nav_match else (te_nav_match.group(1).lower() if te_nav_match else ""))
     explicit_nav_intent = bool(nav_match or te_nav_match or ("navigate" in low_raw and is_safe_internal_url(NAV_ROUTE_ALIASES.get(str(raw_args.get("page") or "").strip().lower(), str(raw_args.get("page") or "").strip().lower()))))
+    is_info_question = bool(re.search(r"\b(about|explain|what is|how does|features)\b", low_raw) and not explicit_nav_intent)
+
+    if matched_nav_alias and not is_info_question and tool_name in (None, "", "navigate_to_page", "website_info"):
+        tool_name = "navigate_to_page"
+        raw_args["page"] = NAV_ROUTE_ALIASES.get(matched_nav_alias, "/planner")
+
     if tool_name == "navigate_to_page":
         req_page = str(raw_args.get("page") or "").strip().lower()
         mapped_page = NAV_ROUTE_ALIASES.get(req_page, req_page)
@@ -1977,7 +2014,7 @@ def run_gemini_concierge_turn(
             elif te_nav_match:
                 raw_args["page"] = NAV_ROUTE_ALIASES.get(te_nav_match.group(1).lower(), "/planner")
             else:
-                # Never error with 'Navigation target about blocked' on ordinary conversation
+                # Never error with 'Navigation target blocked' on ordinary conversation
                 tool_name = None
         else:
             raw_args["page"] = mapped_page
@@ -2107,8 +2144,19 @@ def run_gemini_concierge_turn(
     executed_tools = []
     cards = []
     client_action = None
+    exec_res = None
     active_after = active
     reply_text = str(gem_decision.get("reply") or "").strip()
+
+    # Handle explicit theme toggle voice commands cleanly
+    if re.search(r"\b(dark\s*mode|dark\s*theme)\b", low_raw) and not re.search(r"\b(stay|hotel|trip)\b", low_raw):
+        client_action = {"type": "set_theme", "theme": "dark", "label": "Switched TripTics to Dark Mode"}
+        reply_text = "Switched TripTics to **Dark Mode**."
+        tool_name = None
+    elif re.search(r"\b(light\s*mode|light\s*theme)\b", low_raw) and not re.search(r"\b(dark\s*mode|dark\s*theme)\b", low_raw):
+        client_action = {"type": "set_theme", "theme": "light", "label": "Switched TripTics to Light Mode"}
+        reply_text = "Switched TripTics to **Light Mode**."
+        tool_name = None
 
     if tool_name and tool_name in TOOL_SCHEMAS:
         set_session_fields({"pending_question": None}, session_id=session_id, memory_path=memory_path)

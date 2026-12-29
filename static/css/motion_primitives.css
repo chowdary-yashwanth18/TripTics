@@ -1,0 +1,290 @@
+/* ==========================================================================
+   TripTics MotionPrimitives & Layered Glass Design Tokens (motion_primitives.css)
+   - GPU-accelerated 60fps transitions (transform & opacity)
+   - Tactile spring press physics, staggered list reveals (50ms step)
+   - Layered light/dark glassmorphism, ambient glows & shimmer skeletons
+   ========================================================================== */
+
+:root {
+    --tt-ease-expo: cubic-bezier(0.22, 1, 0.36, 1);
+    --tt-ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+    --tt-stagger-step: 50ms;
+}
+
+/* ── Typography Tight Tracking & Smooth Headlines ── */
+h1, h2, .tt-dest-title, .display-5 {
+    letter-spacing: -0.025em;
+}
+
+.tt-gradient-heading {
+    background: linear-gradient(135deg, #0F172A 0%, #4F46E5 55%, #0EA5E9 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+}
+
+html[data-theme="dark"] .tt-gradient-heading,
+body.editorial-front-page .tt-gradient-heading {
+    background: linear-gradient(135deg, #FFFFFF 0%, #E2E8F0 52%, #94A3B8 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+}
+
+/* ── Layered Glassmorphism Surfaces & Ultra-Thin Borders ── */
+.tt-glass-surface,
+.glass-card {
+    background: rgba(255, 255, 255, 0.78);
+    backdrop-filter: blur(16px) saturate(150%);
+    -webkit-backdrop-filter: blur(16px) saturate(150%);
+    border: 1px solid rgba(15, 23, 42, 0.08) !important;
+}
+
+html[data-theme="dark"] .tt-glass-surface,
+html[data-theme="dark"] .glass-card,
+html[data-theme="dark"] .card.shadow-sm {
+    background: rgba(255, 255, 255, 0.05) !important;
+    backdrop-filter: blur(22px) saturate(160%);
+    -webkit-backdrop-filter: blur(22px) saturate(160%);
+    border: 1px solid rgba(255, 255, 255, 0.11) !important;
+}
+
+/* ── Non-Distracting Ambient Radial Lighting Glows ── */
+.tt-ambient-host {
+    position: relative;
+}
+
+.tt-ambient-layer {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    border-radius: inherit;
+    pointer-events: none;
+    z-index: 0;
+}
+
+.tt-ambient-host > :not(.tt-ambient-layer) {
+    position: relative;
+    z-index: 1;
+}
+
+.tt-glide-host > .btn,
+.tt-glide-host > button {
+    position: relative;
+    z-index: 1;
+}
+
+.tt-ambient-glow {
+    position: absolute;
+    width: 340px;
+    height: 340px;
+    border-radius: 50%;
+    pointer-events: none;
+    filter: blur(64px);
+    opacity: 0.18;
+    z-index: 0;
+    transform: translateZ(0);
+}
+
+.tt-ambient-glow.is-indigo {
+    top: -120px;
+    right: -80px;
+    background: radial-gradient(circle, rgba(99, 102, 241, 0.85), rgba(14, 165, 233, 0.35), transparent 72%);
+}
+
+.tt-ambient-glow.is-cyan {
+    bottom: -140px;
+    left: -90px;
+    background: radial-gradient(circle, rgba(34, 211, 238, 0.75), rgba(139, 92, 246, 0.3), transparent 72%);
+}
+
+/* ── FadeIn & StaggerContainer GPU Primitives ── */
+.tt-fade-item {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0);
+    will-change: transform, opacity;
+}
+
+.tt-fade-item.is-visible {
+    animation: ttFadeUp 0.44s var(--tt-ease-expo) var(--tt-delay, 0ms) both;
+}
+
+@keyframes ttFadeUp {
+    from {
+        opacity: 0;
+        transform: translate3d(0, 12px, 0);
+    }
+    to {
+        opacity: 1;
+        transform: translate3d(0, 0, 0);
+    }
+}
+
+/* ── AnimatedCard: Hover Elevation (-4px) + Border Highlight + Shadow Bloom ── */
+.tt-animated-card {
+    transition:
+        transform 0.28s var(--tt-ease-expo),
+        box-shadow 0.28s var(--tt-ease-expo),
+        border-color 0.25s ease !important;
+    will-change: transform;
+}
+
+.tt-animated-card:hover {
+    transform: translate3d(0, -4px, 0);
+    border-color: rgba(99, 102, 241, 0.35) !important;
+    box-shadow:
+        0 18px 36px -12px rgba(15, 23, 42, 0.16),
+        0 0 0 1px rgba(99, 102, 241, 0.14) !important;
+}
+
+html[data-theme="dark"] .tt-animated-card:hover {
+    border-color: rgba(165, 180, 252, 0.32) !important;
+    box-shadow:
+        0 20px 40px -12px rgba(2, 6, 23, 0.65),
+        0 0 24px -6px rgba(99, 102, 241, 0.28) !important;
+}
+
+/* ── Tactile Spring Buttons (Hover 1.02, Tap 0.97) ── */
+.btn:not(.btn-close),
+.vt2-prompt-chip,
+.vt2-seg-btn,
+.attr-toggle-chip {
+    transition:
+        transform 0.2s var(--tt-ease-spring),
+        background-color 0.2s ease,
+        border-color 0.2s ease,
+        box-shadow 0.2s ease,
+        color 0.2s ease;
+    will-change: transform;
+}
+
+.btn:not(.btn-close):not(:disabled):hover,
+.vt2-prompt-chip:hover {
+    transform: scale(1.02);
+}
+
+.btn:not(.btn-close):not(:disabled):active,
+.vt2-prompt-chip:active,
+.vt2-seg-btn:active {
+    transform: scale(0.97) !important;
+}
+
+/* ── SharedLayoutIndicator (Gliding Active Highlight) ── */
+.tt-glide-host {
+    position: relative;
+}
+
+.tt-glide-indicator {
+    position: absolute;
+    top: 0;
+    left: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    z-index: 0;
+    background: linear-gradient(135deg, rgba(99, 102, 241, 0.18), rgba(14, 165, 233, 0.18));
+    border: 1px solid rgba(99, 102, 241, 0.32);
+    transition:
+        transform 0.32s var(--tt-ease-expo),
+        width 0.32s var(--tt-ease-expo),
+        height 0.32s var(--tt-ease-expo),
+        opacity 0.2s ease;
+    will-change: transform, width, height;
+}
+
+/* ── Smooth Modals (AnimatePresence-style Entry Curve) ── */
+.modal.fade .modal-dialog {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0) scale(0.96);
+    transition:
+        transform 0.32s var(--tt-ease-expo),
+        opacity 0.26s ease-out !important;
+}
+
+.modal.show .modal-dialog {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+}
+
+/* ── Animated Shimmer Skeleton Loaders ── */
+.tt-skeleton-box {
+    position: relative;
+    overflow: hidden;
+    background: rgba(148, 163, 184, 0.16);
+    border-radius: 10px;
+}
+
+html[data-theme="dark"] .tt-skeleton-box {
+    background: rgba(255, 255, 255, 0.07);
+}
+
+.tt-skeleton-box::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    transform: translate3d(-100%, 0, 0);
+    background: linear-gradient(
+        90deg,
+        transparent 0%,
+        rgba(255, 255, 255, 0.42) 50%,
+        transparent 100%
+    );
+    animation: ttShimmer 1.35s infinite linear;
+}
+
+html[data-theme="dark"] .tt-skeleton-box::after {
+    background: linear-gradient(
+        90deg,
+        transparent 0%,
+        rgba(255, 255, 255, 0.12) 50%,
+        transparent 100%
+    );
+}
+
+@keyframes ttShimmer {
+    100% {
+        transform: translate3d(100%, 0, 0);
+    }
+}
+
+/* ── Sliding Motion Toast Container ── */
+.tt-motion-toast {
+    position: fixed;
+    top: 76px;
+    right: 20px;
+    z-index: 2250;
+    min-width: 240px;
+    max-width: 360px;
+    padding: 11px 16px;
+    border-radius: 14px;
+    background: rgba(15, 23, 42, 0.92);
+    color: #F8FAFC;
+    border: 1px solid rgba(129, 140, 248, 0.35);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    box-shadow: 0 18px 42px rgba(2, 6, 23, 0.38);
+    font-size: 0.84rem;
+    font-weight: 600;
+    transform: translate3d(24px, 0, 0) scale(0.96);
+    opacity: 0;
+    transition: transform 0.3s var(--tt-ease-expo), opacity 0.25s ease;
+}
+
+.tt-motion-toast.is-shown {
+    transform: translate3d(0, 0, 0) scale(1);
+    opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .tt-fade-item,
+    .tt-fade-item.is-visible,
+    .tt-animated-card,
+    .btn,
+    .tt-glide-indicator,
+    .tt-skeleton-box::after,
+    .tt-motion-toast {
+        animation: none !important;
+        transition: none !important;
+        opacity: 1 !important;
+        transform: none !important;
+    }
+}

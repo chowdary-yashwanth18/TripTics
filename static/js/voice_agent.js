@@ -1237,14 +1237,33 @@
         function handleClientAction(action) {
             if (!action || !action.type) return;
             var delay = Math.max(400, Number(action.delay_ms || 1200));
-            if (action.type === "navigate_planner" && action.params) {
+            if (action.type === "set_theme" && action.theme) {
+                var tVal = action.theme === "dark" ? "dark" : "light";
+                document.documentElement.setAttribute("data-theme", tVal);
+                try { window.localStorage.setItem("triptics_theme", tVal); } catch (e) {}
+                var tIcon = document.getElementById("ttThemeIcon");
+                var tLbl = document.getElementById("ttThemeLabel");
+                if (tIcon) tIcon.className = tVal === "dark" ? "bi bi-sun-fill text-warning" : "bi bi-moon-stars-fill";
+                if (tLbl) tLbl.textContent = tVal === "dark" ? "Light" : "Dark";
+                setStatus("", tVal === "dark" ? "Dark Mode active" : "Light Mode active");
+            } else if (action.type === "navigate_planner" && action.params) {
                 pendingNavTimer = setTimeout(function () {
                     submitPlannerForm(action.params);
                 }, delay);
             } else if (action.type === "navigate_url" && action.url) {
                 try { window.sessionStorage.setItem("vt2_panel_open", "1"); } catch (e) {}
                 pendingNavTimer = setTimeout(function () {
-                    window.location.href = action.url;
+                    var targetUrl = String(action.url || "");
+                    var hashIdx = targetUrl.indexOf("#");
+                    if (hashIdx >= 0) {
+                        var targetPath = targetUrl.slice(0, hashIdx) || window.location.pathname;
+                        var targetHash = targetUrl.slice(hashIdx);
+                        if (targetPath === window.location.pathname && document.querySelector(targetHash)) {
+                            document.querySelector(targetHash).scrollIntoView({ behavior: "smooth", block: "center" });
+                            return;
+                        }
+                    }
+                    window.location.href = targetUrl;
                 }, delay);
             } else if (action.type === "open_url" && action.url) {
                 pendingNavTimer = setTimeout(function () {

@@ -84,7 +84,8 @@
     height: min(670px, calc(100vh - 108px));
     display: flex;
     flex-direction: column;
-    background: radial-gradient(circle at 50% 18%, rgba(79, 70, 229, 0.14) 0%, #0B0F1A 56%);
+    background-color: #0B0F1A;
+    background-image: radial-gradient(circle at 50% 18%, rgba(79, 70, 229, 0.22) 0%, #0B0F1A 58%);
     color: var(--vt2-text);
     border: 1px solid rgba(129, 140, 248, 0.24);
     border-radius: 20px;
@@ -248,9 +249,9 @@
 }
 
 .vt2-seg-btn {
-    border: 1px solid rgba(148, 163, 184, 0.2);
-    background: rgba(255, 255, 255, 0.04);
-    color: #94A3B8;
+    border: 1px solid rgba(148, 163, 184, 0.28);
+    background: rgba(255, 255, 255, 0.08);
+    color: #CBD5E1;
     font-size: 0.72rem;
     font-weight: 600;
     padding: 4px 12px;

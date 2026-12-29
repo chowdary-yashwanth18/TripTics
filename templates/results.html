@@ -2662,6 +2662,9 @@ currency_info.rate)|int }}){% endif %}
             btnEl.className = 'btn btn-primary';
         }
         const listEl = document.getElementById('smartStaysList');
+        if (listEl && window.TripTicsMotion && typeof window.TripTicsMotion.ShimmerSkeleton === 'function') {
+            listEl.innerHTML = window.TripTicsMotion.ShimmerSkeleton(3);
+        }
         const destQ = encodeURIComponent(TT_RESULTS_META.destination);
         fetch(`/api/hotels/recommend?location=${destQ}&mode=${encodeURIComponent(mode)}&guests=${TT_RESULTS_META.travelers}&days=${TT_RESULTS_META.days}&budget=${TT_RESULTS_META.budget}`)
             .then(r => r.json())
@@ -2728,6 +2731,10 @@ currency_info.rate)|int }}){% endif %}
             `;
                 }).join('');
                 if (typeof window.hydrateStayLivePhotos === 'function') window.hydrateStayLivePhotos(listEl);
+                if (window.TripTicsMotion && typeof window.TripTicsMotion.StaggerContainer === 'function') {
+                    window.TripTicsMotion.StaggerContainer(listEl, '.col', 50);
+                    Array.from(listEl.querySelectorAll('.col > div')).forEach(window.TripTicsMotion.AnimatedCard);
+                }
             })
             .catch(() => {
                 if (listEl && !listEl.children.length) {

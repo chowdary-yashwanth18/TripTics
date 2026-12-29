@@ -23,10 +23,11 @@
     <!-- Custom CSS -->
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
     {% if not enable_external_nova %}
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/voice_agent.css', v='2.4') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/voice_agent.css', v='2.5') }}">
     {% endif %}
     <!-- React Bits Visual & Motion System -->
     <link rel="stylesheet" href="{{ url_for('static', filename='css/reactbits_ui.css', v='1.3') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/motion_primitives.css', v='1.0') }}">
 </head>
 {% set is_front_hero = (request.endpoint == 'planner' and recommendations is not defined) %}
 <body class="{% block body_class %}{% endblock %}">
@@ -203,7 +204,7 @@
     {% else %}
     <!-- Built-in Standalone Flask Multilingual Voice Concierge (Zero external server required) -->
     {% include 'components/voice_companion.html' %}
-    <script src="{{ url_for('static', filename='js/voice_agent.js', v='2.4') }}"></script>
+    <script src="{{ url_for('static', filename='js/voice_agent.js', v='2.6') }}"></script>
     {% endif %}
     <script>
         (function () {
@@ -244,7 +245,8 @@
         </div>
     </div>
 
-    <!-- React Bits Motion & Background Engine -->
+    <!-- React Bits Motion & Background Engine + Reusable MotionPrimitives -->
     <script src="{{ url_for('static', filename='js/reactbits_motion.js', v='1.2') }}"></script>
+    <script src="{{ url_for('static', filename='js/motion_primitives.js', v='1.0') }}"></script>
 </body>
 </html>
