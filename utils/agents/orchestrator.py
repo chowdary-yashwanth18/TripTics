@@ -1513,6 +1513,34 @@ def orchestrate_voice_turn(user_message, language="en-IN", session_id="default",
                     "cards": [], "active_plan": active or None, "preferences": prefs,
                     "saved_plans": list_saved_plans(session_id=session_id, memory_path=memory_path),
                 }
+            if pending_conf.get("action") == "apply_trip_rescue":
+                from utils.agents.trip_rescue import apply_trip_rescue
+                from utils.agents.tool_registry import _build_cards_from_tool_result
+                prop = pending_conf.get("proposal")
+                applied = apply_trip_rescue(prop, session_id=session_id, memory_path=memory_path)
+                if not applied.get("success"):
+                    msg = applied.get("error") or "Could not apply Trip Rescue."
+                    return {"success": False, "language": lang, "reply": msg, "speech_text": msg, "agents_used": ["TripRescue"], "tasks": [], "cards": []}
+                h_after = applied.get("health") or {}
+                prot = applied.get("protected_attractions") or []
+                msg = (
+                    f"Applied Trip Rescue for **{active.get('destination', 'your trip')}**! "
+                    f"Revised projected total is **₹{int(round(applied.get('revised_estimated_cost') or 0)):,}** "
+                    f"(Savings: **₹{int(round(applied.get('estimated_savings') or 0)):,}**, "
+                    f"Trip Health: **{h_after.get('status', 'GREEN')}**)."
+                    + (f" Protected must-visit spots preserved: **{', '.join(prot)}**." if prot else "")
+                )
+                cards = _build_cards_from_tool_result("get_trip_health", {}, {"success": True, "health": h_after}, applied.get("active_plan"))
+                append_turn("user", raw_clean, lang=lang, session_id=session_id, memory_path=memory_path)
+                append_turn("assistant", msg, lang=lang, agents_used=["TripRescue"], cards=cards, session_id=session_id, memory_path=memory_path)
+                return {
+                    "success": True, "language": lang, "reply": msg, "speech_text": strip_markdown_for_speech(msg),
+                    "agents_used": ["TripRescue"], "executed_tools": ["optimize_trip"],
+                    "tasks": [{"agent": "TripRescue", "step": "Applied confirmed Trip Rescue optimization", "status": "done"}],
+                    "cards": cards, "active_plan": applied.get("active_plan"), "health": h_after,
+                    "preferences": prefs, "saved_plans": list_saved_plans(session_id=session_id, memory_path=memory_path),
+                }
+
             if pending_conf.get("action") == "save_diary":
                 p_args = pending_conf.get("params", {})
                 saved_res = save_plan_to_diary_verified(
@@ -1556,6 +1584,121 @@ def orchestrate_voice_turn(user_message, language="en-IN", session_id="default",
                 "agents_used": ["TravelMemory"], "tasks": [{"agent": "TravelMemory", "step": "Checked saved plans", "status": "done"}],
                 "cards": [], "active_plan": None, "preferences": prefs,
                 "saved_plans": list_saved_plans(session_id=session_id, memory_path=memory_path),
+            }
+
+    # ── 2B. Fast Action Routing for Lock Attraction, Expenses, Trip Health & Trip Rescue ──
+    from utils.agents.tool_registry import execute_registered_tool, _build_cards_from_tool_result
+
+    # Expense recording ("I spent 3000 rupees", "I spent 800 rupees on food today", "Add 500 for food")
+    m_spent = re.search(
+        r"\b(?:spent|spend|paid|add\s+expense|record\s+expense|kharchu)\b[^0-9]{0,28}(?:₹|rs\.?|inr)?\s*(\d[\d,]{1,7})\b",
+        low_raw,
+    ) or re.search(
+        r"(?:₹|rs\.?|inr)\s*(\d[\d,]{1,7})\s*(?:spent|spend|for\s+food|for\s+cab|on\s+food|on\s+transport|expense)",
+        low_raw,
+    )
+    if m_spent and not any(w in low_raw for w in ("plan", "trip", "budget", "destination")):
+        amt = float(m_spent.group(1).replace(",", ""))
+        cat = "misc"
+        title = "Unexpected Travel Expense" if "unexpected" in low_raw else "Travel Expense"
+        if any(w in low_raw for w in ("food", "lunch", "dinner", "breakfast", "tiffin", "meal", "coffee", "chai")):
+            cat, title = "food", "Food & Dining"
+        elif any(w in low_raw for w in ("cab", "auto", "taxi", "bus", "train", "uber", "ola", "rapido", "transport", "fuel")):
+            cat, title = "transport", "Local Transport"
+        elif any(w in low_raw for w in ("hotel", "stay", "room", "lodge")):
+            cat, title = "stay_lounge", "Accommodation Expense"
+        res_exp = execute_registered_tool("record_expense", {"amount": amt, "title": title, "category": cat}, session_id=session_id, memory_path=memory_path)
+        if res_exp.get("success"):
+            h = res_exp.get("health") or {}
+            cards = _build_cards_from_tool_result("record_expense", {"amount": amt, "title": title}, res_exp, active)
+            msg = (
+                f"Recorded **₹{int(round(amt)):,}** for **{title}** in your Trip Diary. "
+                f"Actual spend is now **₹{int(round(h.get('actual_expenses', amt))):,}**, "
+                f"projected total is **₹{int(round(h.get('projected_total_expenditure', amt))):,}** "
+                f"vs ₹{int(round(h.get('total_budget', 15000))):,} budget — **Trip Health: {h.get('status', 'ORANGE')}**."
+            )
+            if h.get("rescue_recommended"):
+                msg += " Your trip exceeds budget; say **Optimize my trip** to run Trip Rescue."
+            append_turn("user", raw_clean, lang=lang, session_id=session_id, memory_path=memory_path)
+            append_turn("assistant", msg, lang=lang, agents_used=["TripHealthMonitor"], cards=cards, session_id=session_id, memory_path=memory_path)
+            return {
+                "success": True, "language": lang, "reply": msg, "speech_text": strip_markdown_for_speech(msg),
+                "agents_used": ["TripHealthMonitor"], "executed_tools": ["record_expense"],
+                "tasks": [{"agent": "TripHealthMonitor", "step": f"Logged ₹{int(amt):,} & checked budget health ({h.get('status')})", "status": "done"}],
+                "cards": cards, "active_plan": load_memory(session_id, memory_path).get("active_plan"), "health": h,
+                "preferences": prefs, "saved_plans": list_saved_plans(session_id=session_id, memory_path=memory_path),
+            }
+
+    # Add & Lock Attraction ("Add Borra Caves and don't remove it", "Lock Borra Caves")
+    is_lock_cmd = any(w in low_raw for w in ("don't remove", "dont remove", "do not remove", "lock ", "keep ", "protect ", "must visit", "must-visit"))
+    is_rescue_cmd = any(w in low_raw for w in ("optimize my trip", "optimize trip", "trip rescue", "rescue my trip", "save my budget", "fit in budget"))
+    if is_rescue_cmd:
+        prot_list = []
+        m_prot = re.search(r"(?:without removing|keep|protect(?:ing)?|don't remove)\s+([a-zA-Z0-9\s.'\-]{3,45}?)(?:$|[,.;])", low_raw)
+        if m_prot:
+            prot_name = re.sub(r"^(?:the|my)\s+", "", m_prot.group(1).strip()).title()
+            if prot_name:
+                prot_list.append(prot_name)
+                if active.get("destination"):
+                    execute_registered_tool("lock_attraction", {"attraction_name": prot_name}, session_id=session_id, memory_path=memory_path)
+        res_opt = execute_registered_tool("optimize_trip", {"protected_attractions": prot_list}, session_id=session_id, memory_path=memory_path)
+        if res_opt.get("success"):
+            prop = res_opt.get("proposal") or {}
+            msg = prop.get("summary") or "Trip Rescue proposal ready."
+            msg += "\n\nSay **Yes, confirm** or click **Apply Trip Rescue** to apply these updates."
+            cards = _build_cards_from_tool_result("optimize_trip", {}, res_opt, active)
+            append_turn("user", raw_clean, lang=lang, session_id=session_id, memory_path=memory_path)
+            append_turn("assistant", msg, lang=lang, agents_used=["TripRescue"], cards=cards, session_id=session_id, memory_path=memory_path)
+            return {
+                "success": True, "language": lang, "reply": msg, "speech_text": strip_markdown_for_speech(msg),
+                "agents_used": ["TripRescue"], "executed_tools": ["optimize_trip"],
+                "tasks": [{"agent": "TripRescue", "step": "Calculated verified Trip Rescue alternatives", "status": "done"}],
+                "cards": cards, "active_plan": load_memory(session_id, memory_path).get("active_plan"),
+                "preferences": prefs, "saved_plans": list_saved_plans(session_id=session_id, memory_path=memory_path),
+            }
+
+    if (is_lock_cmd or parsed["named_add_attraction"]) and active.get("destination") and not parsed["is_plan"]:
+        target_attr = parsed["named_add_attraction"]
+        if not target_attr:
+            m_attr_lock = re.search(r"(?:don't remove|dont remove|do not remove|lock|keep|protect|add)\s+([a-zA-Z0-9\s.'\-]{3,45}?)(?:\s+(?:and|on|to)\b|[,.!?]|$)", low_raw)
+            if m_attr_lock:
+                target_attr = re.sub(r"^(?:the|my)\s+", "", m_attr_lock.group(1).strip()).title()
+        if target_attr and target_attr.lower() not in ("it", "this", "trip", "plan"):
+            target_attr = re.sub(r"\s+(?:And|To|On|Day\s*\d+)$", "", target_attr, flags=re.I).strip()
+            t_res = execute_registered_tool("add_attraction", {"attraction_name": target_attr, "lock": is_lock_cmd}, session_id=session_id, memory_path=memory_path)
+            if t_res.get("success"):
+                msg = t_res.get("what_changed") or f"Updated {target_attr} in your itinerary."
+                cards = _build_cards_from_tool_result("add_attraction", {"attraction_name": target_attr}, t_res, t_res.get("active_plan"))
+                append_turn("user", raw_clean, lang=lang, session_id=session_id, memory_path=memory_path)
+                append_turn("assistant", msg, lang=lang, agents_used=["TripPlanner"], cards=cards, session_id=session_id, memory_path=memory_path)
+                return {
+                    "success": True, "language": lang, "reply": msg, "speech_text": strip_markdown_for_speech(msg),
+                    "agents_used": ["TripPlanner"], "executed_tools": ["add_attraction", "lock_attraction"] if is_lock_cmd else ["add_attraction"],
+                    "tasks": [{"agent": "TripPlanner", "step": msg, "status": "done"}],
+                    "cards": cards, "active_plan": t_res.get("active_plan"),
+                    "preferences": prefs, "saved_plans": list_saved_plans(session_id=session_id, memory_path=memory_path),
+                }
+
+    # Trip Health Monitor / Remaining Budget summary
+    if parsed["is_expense_summary"] or any(w in low_raw for w in ("trip health", "health monitor", "remaining budget", "budget status")):
+        h_res = execute_registered_tool("get_trip_health", {}, session_id=session_id, memory_path=memory_path)
+        if h_res.get("success"):
+            h = h_res["health"]
+            cards = _build_cards_from_tool_result("get_trip_health", {}, h_res, active)
+            msg = (
+                f"Trip Health Status for **{h.get('destination')}**: **{h.get('status')}** ({h.get('status_label')}). "
+                f"Actual Spent: **₹{int(round(h.get('actual_expenses', 0))):,}** · "
+                f"Estimated Remaining: **₹{int(round(h.get('estimated_remaining_costs', 0))):,}** · "
+                f"Projected Total: **₹{int(round(h.get('projected_total_expenditure', 0))):,}** vs ₹{int(round(h.get('total_budget', 0))):,} budget."
+            )
+            append_turn("user", raw_clean, lang=lang, session_id=session_id, memory_path=memory_path)
+            append_turn("assistant", msg, lang=lang, agents_used=["TripHealthMonitor"], cards=cards, session_id=session_id, memory_path=memory_path)
+            return {
+                "success": True, "language": lang, "reply": msg, "speech_text": strip_markdown_for_speech(msg),
+                "agents_used": ["TripHealthMonitor"], "executed_tools": ["get_trip_health"],
+                "tasks": [{"agent": "TripHealthMonitor", "step": f"Evaluated Trip Health ({h.get('status')})", "status": "done"}],
+                "cards": cards, "active_plan": active or None, "health": h,
+                "preferences": prefs, "saved_plans": list_saved_plans(session_id=session_id, memory_path=memory_path),
             }
 
     # ── 3. Merge Clarified Pending Question if User Answered It ──

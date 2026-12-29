@@ -330,6 +330,12 @@ def get_trip_details(trip_id):
 
     travelers = max(1, int(trip.get("travelers", 1)))
     per_person_share = round(grand_total / travelers, 2)
+    transport_total = round(cat_totals.get("transport", 0.0), 2)
+    estimated_transport_selections = list(trip.get("estimated_transport_selections") or [])
+    estimated_transport_total = round(
+        sum(float(sel.get("estimated_total_cost") or 0.0) for sel in estimated_transport_selections),
+        2,
+    )
     trip_budget = round(float(trip.get("budget") or 0.0), 2)
     if trip_budget <= 0 and trip.get("id") == "tirupati-nov24":
         trip_budget = 15000.0
@@ -357,6 +363,9 @@ def get_trip_details(trip_id):
         "all_expenses": sorted_exps,
         "prebooked_total": round(prebooked_total, 2),
         "on_trip_total": round(on_trip_total, 2),
+        "transport_total": transport_total,
+        "estimated_transport_total": estimated_transport_total,
+        "estimated_transport_selections": estimated_transport_selections,
         "grand_total": round(grand_total, 2),
         "budget": trip_budget,
         "remaining_balance": remaining_balance,
@@ -367,6 +376,60 @@ def get_trip_details(trip_id):
         "category_breakdown": category_breakdown,
         "categories_meta": DEFAULT_CATEGORIES
     }
+
+
+def add_estimated_transport(
+    trip_id,
+    transport_name,
+    estimated_total_cost,
+    estimated_min_fare=None,
+    estimated_max_fare=None,
+    pickup="",
+    dropoff="",
+    distance_km=None,
+    price_source="",
+    is_live=False,
+):
+    """
+    Records a selected indicative transport estimate into the trip's planned budget
+    WITHOUT adding an actual paid expense into `expenses` or `grand_total`.
+    """
+    data = _load_data()
+    trip = next((t for t in data.get("trips", []) if t["id"] == trip_id), None)
+    if not trip and data.get("trips"):
+        trip = data["trips"][0]
+    if not trip:
+        return None
+    if estimated_total_cost is None:
+        return None
+    cost_val = round(max(0.0, float(estimated_total_cost)), 2)
+    entry = {
+        "id": str(uuid.uuid4())[:8],
+        "transport_name": str(transport_name or "Local Transport").strip(),
+        "pickup": str(pickup or "").strip(),
+        "dropoff": str(dropoff or "").strip(),
+        "distance_km": distance_km,
+        "estimated_min_fare": round(float(estimated_min_fare), 2) if estimated_min_fare is not None else cost_val,
+        "estimated_max_fare": round(float(estimated_max_fare), 2) if estimated_max_fare is not None else cost_val,
+        "estimated_total_cost": cost_val,
+        "price_source": str(price_source or "Indicative City Tariff Estimator"),
+        "is_live": bool(is_live),
+        "added_at": datetime.now().isoformat(),
+    }
+    selections = list(trip.get("estimated_transport_selections") or [])
+    # Replace existing identical corridor+mode entry so repeated clicks don't duplicate
+    selections = [
+        s for s in selections
+        if not (
+            str(s.get("transport_name", "")).lower() == entry["transport_name"].lower()
+            and str(s.get("pickup", "")).lower() == entry["pickup"].lower()
+            and str(s.get("dropoff", "")).lower() == entry["dropoff"].lower()
+        )
+    ]
+    selections.append(entry)
+    trip["estimated_transport_selections"] = selections
+    _save_data(data)
+    return entry
 
 
 def create_or_update_trip(destination, start_date, end_date, origin="", travelers=1, notes="", budget=0.0):

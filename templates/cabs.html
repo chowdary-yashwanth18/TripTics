@@ -1,6 +1,30 @@
 {% extends "base.html" %}
 
 {% block content %}
+<style>
+.tt-est-badge {
+    background-color: #fef3c7 !important;
+    color: #92400e !important;
+    border: 1px solid #f59e0b !important;
+}
+[data-theme="dark"] .tt-est-badge {
+    background-color: rgba(245, 158, 11, 0.22) !important;
+    color: #fde68a !important;
+    border-color: rgba(251, 191, 36, 0.55) !important;
+}
+[data-theme="dark"] .tt-provider-pill {
+    background-color: rgba(255, 255, 255, 0.08) !important;
+    color: #e2e8f0 !important;
+    border-color: rgba(255, 255, 255, 0.18) !important;
+}
+[data-theme="dark"] #compare .btn-outline-dark {
+    color: #e2e8f0 !important;
+    border-color: rgba(226, 232, 240, 0.35) !important;
+}
+[data-theme="dark"] #compare .btn-outline-dark:hover {
+    background-color: rgba(255, 255, 255, 0.12) !important;
+}
+</style>
 <div class="row justify-content-center my-4" id="compare">
     <div class="col-lg-11">
         <div class="glass-card p-4 p-md-5 border-0 shadow-sm rounded-4 mb-4">
@@ -51,11 +75,14 @@
                 <div class="col-md-3">
                     <label class="form-label small fw-bold text-dark">Preferred Vehicle</label>
                     <select name="vehicle_type" class="form-select form-select-sm">
-                        <option value="" {% if not vehicle_type %}selected{% endif %}>Any Suitable Vehicle</option>
+                        <option value="" {% if not vehicle_type %}selected{% endif %}>All Suitable Modes</option>
+                        <option value="bus" {% if vehicle_type == 'bus' %}selected{% endif %}>Local Bus (APSRTC / TSRTC / BMTC)</option>
                         <option value="bike" {% if vehicle_type == 'bike' %}selected{% endif %}>Bike Taxi (1 Seat)</option>
                         <option value="auto" {% if vehicle_type == 'auto' %}selected{% endif %}>Auto Rickshaw (up to 3)</option>
-                        <option value="cab" {% if vehicle_type == 'cab' %}selected{% endif %}>Cab / Sedan (4+ Seats)</option>
+                        <option value="local_taxi" {% if vehicle_type == 'local_taxi' %}selected{% endif %}>Local / Airport / Station Taxi</option>
+                        <option value="cab" {% if vehicle_type == 'cab' %}selected{% endif %}>App Cab / Sedan (4+ Seats)</option>
                         <option value="xl" {% if vehicle_type == 'xl' %}selected{% endif %}>XL / SUV / Van (6+ Seats)</option>
+                        <option value="rental" {% if vehicle_type == 'rental' %}selected{% endif %}>Rental Car Package</option>
                     </select>
                 </div>
                 <div class="col-md-3">
@@ -68,9 +95,16 @@
                         <option value="capacity" {% if sort_by == 'capacity' %}selected{% endif %}>Vehicle Capacity</option>
                     </select>
                 </div>
-                <div class="col-md-6 d-flex align-items-end justify-content-md-end gap-2">
-                    <button type="submit" class="btn btn-primary btn-sm rounded-pill px-4 py-2 fw-bold">
-                        <i class="bi bi-search me-1"></i> Compare Cabs
+                <div class="col-md-3">
+                    <label class="form-label small fw-bold text-dark">Travel Time Window</label>
+                    <select name="time_of_day" class="form-select form-select-sm">
+                        <option value="day" {% if time_of_day != 'night' %}selected{% endif %}>Daytime (Standard Tariff)</option>
+                        <option value="night" {% if time_of_day == 'night' %}selected{% endif %}>Night (10 PM–5 AM Surcharge)</option>
+                    </select>
+                </div>
+                <div class="col-md-3 d-flex align-items-end justify-content-md-end gap-2">
+                    <button type="submit" class="btn btn-primary btn-sm rounded-pill px-4 py-2 fw-bold w-100">
+                        <i class="bi bi-search me-1"></i> Compare Transport
                     </button>
                 </div>
             </form>
@@ -116,16 +150,41 @@
             </div>
             <div class="d-flex flex-wrap gap-2">
                 {% for p in comparison.provider_registry %}
-                <span class="badge {% if p.is_live_connected %}bg-success-subtle text-success border border-success-subtle{% else %}bg-light text-dark border{% endif %} rounded-pill px-3 py-2 fw-normal" title="{{ p.limitation }}">
+                <span class="badge tt-provider-pill {% if p.is_live_connected %}bg-success-subtle text-success border border-success-subtle{% else %}bg-light text-dark border{% endif %} rounded-pill px-3 py-2 fw-normal" title="{{ p.limitation }}">
                     <strong>{{ p.provider }}</strong>: {{ p.integration_status.replace('_', ' ') }}
                 </span>
                 {% endfor %}
             </div>
-            <div class="text-muted mt-2" style="font-size: 0.75rem;">
-                Live provider fares are shown ONLY when authorized API/partner credentials return verified quotes; distance-based estimates below are explicitly labeled <strong>Estimated Fare</strong>.
+            <div class="text-muted mt-2" style="font-size: 0.78rem;">
+                {% if comparison.tariff_source %}
+                <div class="mb-1">
+                    <strong>Tariff Profile:</strong> {{ comparison.tariff_city or comparison.destination }} ·
+                    <span class="text-primary">{{ comparison.tariff_source }}</span>
+                    {% if comparison.tariff_last_updated %}(Updated: {{ comparison.tariff_last_updated }}){% endif %}
+                    {% if not comparison.is_exact_city_tariff %}
+                    <span class="badge bg-warning-subtle text-warning-emphasis border ms-1">Regional Benchmark Fallback</span>
+                    {% endif %}
+                    {% if time_of_day == 'night' %}
+                    <span class="badge bg-dark text-white ms-1">Night Meter Window Active</span>
+                    {% endif %}
+                </div>
+                {% endif %}
+                {% if comparison.provider_notice %}
+                <div class="fw-semibold text-info-emphasis mb-1"><i class="bi bi-geo-alt-fill me-1"></i>{{ comparison.provider_notice }}</div>
+                {% endif %}
+                Live provider fares are shown ONLY when authorized API/partner credentials return verified quotes; distance-based estimates below use verified road distance &amp; realistic {{ 'night-time' if time_of_day == 'night' else 'daytime' }} ranges (labeled <strong>Indicative Estimate</strong>).
+                {% if comparison.google_grounding_benchmark and comparison.google_grounding_benchmark.available %}
+                <span class="text-success fw-semibold ms-1">
+                    · {{ comparison.google_grounding_benchmark.source }}: ~{{ comparison.google_grounding_benchmark.distance_km }} km ({{ comparison.google_grounding_benchmark.duration_mins }} mins), Auto benchmark ₹{{ comparison.google_grounding_benchmark.auto_range[0] }}–₹{{ comparison.google_grounding_benchmark.auto_range[1] }}
+                </span>
+                {% elif comparison.google_grounding_benchmark and comparison.google_grounding_benchmark.reason %}
+                <span class="text-warning-emphasis ms-1">· {{ comparison.google_grounding_benchmark.reason }}</span>
+                {% endif %}
             </div>
         </div>
         {% endif %}
+
+        <div id="cabBudgetSyncAlert" class="alert alert-success border-0 rounded-4 small d-none mb-3"></div>
 
         {# ── Ride Comparison Cards ── #}
         <div class="row g-3">
@@ -134,17 +193,17 @@
                 <div class="glass-card h-100 p-4 border {% if opt.is_recommended %}border-primary shadow{% endif %} rounded-4 d-flex flex-column">
                     <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
                         <div>
-                            <h5 class="fw-bold text-dark mb-0">{{ opt.provider }}</h5>
-                            <small class="text-muted fw-semibold">{{ opt.vehicle_category }}</small>
+                            <h5 class="fw-bold text-dark mb-0">{{ opt.transport_name or opt.provider }}</h5>
+                            <small class="text-muted fw-semibold">{{ opt.category or opt.vehicle_category }}</small>
                         </div>
-                        <span class="badge rounded-pill {% if opt.pricing_state == 'live_quote' %}bg-success text-white{% elif opt.pricing_state == 'estimated_fare' %}bg-warning-subtle text-dark border border-warning{% else %}bg-secondary-subtle text-secondary border{% endif %}">
+                        <span class="badge rounded-pill flex-shrink-0 {% if opt.pricing_state == 'live_quote' %}bg-success text-white{% elif opt.pricing_state == 'estimated_fare' %}tt-est-badge{% else %}bg-secondary text-white{% endif %}">
                             {{ opt.pricing_badge }}
                         </span>
                     </div>
 
                     {% if opt.is_recommended %}
                     <div class="mb-2">
-                        <span class="badge bg-primary text-white rounded-pill px-2 py-1" style="font-size: 0.7rem;">
+                        <span class="badge bg-primary text-white rounded-pill px-2 py-1" style="font-size: 0.72rem;">
                             <i class="bi bi-award-fill me-1"></i> {{ opt.recommendation_badge }}
                         </span>
                     </div>
@@ -152,21 +211,47 @@
 
                     <div class="p-3 rounded-3 bg-light border my-2">
                         <div class="fw-extrabold fs-6 text-dark">{{ opt.fare_label }}</div>
+                        {% if opt.estimated_min_fare is not none %}
+                        <div class="d-flex flex-wrap gap-2 mt-1 small text-muted" style="font-size: 0.78rem;">
+                            <span>Min: <strong>₹{{ "{:,}".format(opt.estimated_min_fare) }}</strong></span>
+                            <span>· Max: <strong>₹{{ "{:,}".format(opt.estimated_max_fare) }}</strong></span>
+                            <span>· Avg Total: <strong class="text-primary">₹{{ "{:,}".format(opt.estimated_total_cost) }}</strong></span>
+                        </div>
+                        {% endif %}
                         <small class="text-muted d-block mt-1">
-                            <i class="bi bi-people-fill text-primary me-1"></i> Capacity: {{ opt.passenger_capacity }} Seats · {{ opt.luggage_capacity }} Bags
+                            <i class="bi bi-geo-alt text-danger me-1"></i> {{ comparison.pickup }} → {{ comparison.dropoff or comparison.destination }}
+                            {% if comparison.distance_km %}({{ comparison.distance_km }} km · ~{{ comparison.duration_mins }} mins){% endif %}
+                        </small>
+                        <small class="text-muted d-block mt-1">
+                            <i class="bi bi-people-fill text-primary me-1"></i> Capacity: {{ opt.passenger_capacity }} Seats · {{ opt.luggage_capacity }} Bags · ETA: {{ opt.pickup_eta }}
+                        </small>
+                        <small class="text-muted d-block mt-1">
+                            <i class="bi bi-shield-check me-1"></i> Source: {{ opt.price_source or ('Official Provider API' if opt.pricing_state == 'live_quote' else 'Distance Estimator + Official Provider Link') }}
+                            {% if opt.last_updated %}<span class="text-muted">({{ opt.last_updated }})</span>{% endif %}
                         </small>
                         <small class="text-muted d-block">
-                            <i class="bi bi-clock me-1"></i> Pickup ETA: {{ opt.pickup_eta }}
+                            <i class="bi bi-info-circle me-1"></i> {{ opt.additional_charges or opt.availability_status }}
                         </small>
-                        <small class="text-muted d-block">
-                            <i class="bi bi-shield-check me-1"></i> Source: {{ 'Official Provider API' if opt.pricing_state == 'live_quote' else 'Distance Estimator + Official Provider Link' }}
-                        </small>
-                        <small class="text-muted d-block">
-                            <i class="bi bi-info-circle me-1"></i> {{ opt.availability_status }}
-                        </small>
+                        {% if opt.fare_breakdown %}
+                        <details class="mt-2 pt-2 border-top small text-muted" style="font-size: 0.75rem;">
+                            <summary class="fw-semibold text-primary" style="cursor: pointer;">View Fare Breakdown</summary>
+                            <div class="mt-1 d-flex flex-column gap-1">
+                                <span>Base Fare (incl. {{ opt.fare_breakdown.base_km_included }} km): ₹{{ opt.fare_breakdown.base_fare }}</span>
+                                <span>Distance ({{ opt.fare_breakdown.billable_extra_km }} km × ₹{{ opt.fare_breakdown.per_km_rate }}/km): ₹{{ opt.fare_breakdown.distance_charge }}</span>
+                                {% if opt.fare_breakdown.waiting_charge > 0 %}<span>Traffic/Waiting (~{{ opt.fare_breakdown.delay_mins_estimated }}m): ₹{{ opt.fare_breakdown.waiting_charge }}</span>{% endif %}
+                                {% if opt.fare_breakdown.additional_fee > 0 %}<span>Counter/Airport/Toll Fee: ₹{{ opt.fare_breakdown.additional_fee }}</span>{% endif %}
+                                {% if opt.fare_breakdown.night_surcharge > 0 %}<span>Night Surcharge (+{{ opt.fare_breakdown.night_surcharge_pct|int }}%): ₹{{ opt.fare_breakdown.night_surcharge }}</span>{% endif %}
+                            </div>
+                        </details>
+                        {% endif %}
                     </div>
 
-                    <div class="mt-auto pt-2">
+                    <div class="mt-auto pt-2 d-flex flex-column gap-2">
+                        {% if opt.estimated_total_cost is not none and active_trip %}
+                        <button type="button" class="btn btn-sm btn-outline-success rounded-pill fw-semibold w-100" onclick="selectTransportForBudget({{ active_trip.id | tojson }}, {{ (opt.transport_name or opt.provider) | tojson }}, {{ opt.estimated_total_cost }}, {{ opt.estimated_min_fare }}, {{ opt.estimated_max_fare }}, {{ comparison.pickup | tojson }}, {{ (comparison.dropoff or comparison.destination) | tojson }}, {{ comparison.distance_km or 'null' }}, {{ (opt.price_source or '') | tojson }})">
+                            <i class="bi bi-piggy-bank me-1"></i> Include Estimate in Trip Budget
+                        </button>
+                        {% endif %}
                         <button type="button" class="btn {% if opt.is_recommended %}btn-primary{% else %}btn-outline-dark{% endif %} w-100 rounded-pill fw-bold py-2" onclick="confirmProviderBooking('{{ opt.provider }}', '{{ opt.vehicle_category }}', '{{ opt.book_url }}')">
                             Open {{ opt.provider }} Booking ↗
                         </button>
@@ -247,6 +332,40 @@ function detectPickupWithGeolocation() {
         },
         {timeout: 7000}
     );
+}
+
+function selectTransportForBudget(tripId, transportName, totalCost, minFare, maxFare, pickup, dropoff, distKm, priceSource) {
+    var box = document.getElementById('cabBudgetSyncAlert');
+    fetch('/api/trip-diary/estimate-transport', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({
+            trip_id: tripId,
+            transport_name: transportName,
+            estimated_total_cost: totalCost,
+            estimated_min_fare: minFare,
+            estimated_max_fare: maxFare,
+            pickup: pickup,
+            dropoff: dropoff,
+            distance_km: distKm,
+            price_source: priceSource,
+            is_live: false
+        })
+    })
+    .then(function (r) { return r.json(); })
+    .then(function (d) {
+        if (box) {
+            if (d && d.success) {
+                box.className = 'alert alert-success border-0 rounded-4 small mb-3';
+                box.innerHTML = '<strong><i class="bi bi-check-circle-fill me-1"></i>Estimated Transport Added to Trip Budget Plan:</strong> ' + transportName + ' (~₹' + Number(totalCost).toLocaleString('en-IN') + '). <em>Planned estimates are kept separate from paid expenses (Total Estimated Transport: ₹' + Number(d.estimated_transport_total || totalCost).toLocaleString('en-IN') + ').</em>';
+            } else {
+                box.className = 'alert alert-warning border-0 rounded-4 small mb-3';
+                box.textContent = (d && d.error) || 'Could not update estimated budget.';
+            }
+            box.scrollIntoView({behavior: 'smooth', block: 'nearest'});
+        }
+    })
+    .catch(function () {});
 }
 </script>
 {% endblock %}

@@ -56,6 +56,7 @@ ALLOWED_INTERNAL_ROUTES = {
     "/rides",
     "/dashboard",
     "/trip-diary",
+    "/trip-rescue",
     "/guide",
     "/account",
 }
@@ -116,11 +117,19 @@ TOOL_SCHEMAS = {
         },
     },
     "add_attraction": {
-        "description": "Add a named attraction to the active itinerary and recalculate entry fees, transit, and budget.",
+        "description": "Add a named attraction to the active itinerary and optionally lock it as must-visit.",
         "required": ["attraction_name"],
         "properties": {
             "attraction_name": {"type": "string", "max_len": 100},
             "day_number": {"type": "integer", "min": 1, "max": 30},
+            "lock": {"type": "boolean"},
+        },
+    },
+    "lock_attraction": {
+        "description": "Lock a must-visit attraction so Trip Rescue and itinerary edits never remove it.",
+        "required": ["attraction_name"],
+        "properties": {
+            "attraction_name": {"type": "string", "max_len": 100},
         },
     },
     "remove_attraction": {
@@ -128,6 +137,21 @@ TOOL_SCHEMAS = {
         "required": ["attraction_name"],
         "properties": {
             "attraction_name": {"type": "string", "max_len": 100},
+        },
+    },
+    "optimize_trip": {
+        "description": "Run Trip Rescue to optimize an over-budget or disrupted trip while preserving locked must-visit attractions.",
+        "required": [],
+        "properties": {
+            "protected_attractions": {"type": "list"},
+            "confirm": {"type": "boolean"},
+        },
+    },
+    "get_trip_health": {
+        "description": "Check live Trip Health Monitor status (GREEN, ORANGE, RED), actual spend, projected total, and remaining budget.",
+        "required": [],
+        "properties": {
+            "trip_id": {"type": "string", "max_len": 64},
         },
     },
     "regenerate_itinerary": {
@@ -189,8 +213,8 @@ TOOL_SCHEMAS = {
         },
     },
     "record_expense": {
-        "description": "Record an actual expense (e.g., food, transport, shopping, hotel) in the Trip Diary database and update remaining budget.",
-        "required": ["amount", "title"],
+        "description": "Record an actual expense (e.g., food, transport, shopping, hotel, unexpected expense) in the Trip Diary database and update remaining budget. Default title to 'Unexpected Expense' if omitted.",
+        "required": ["amount"],
         "properties": {
             "amount": {"type": "number", "min": 1, "max": 5000000},
             "title": {"type": "string", "max_len": 100},
@@ -250,6 +274,10 @@ NAV_ROUTE_ALIASES = {
     "my trip diary": "/trip-diary",
     "expense tracker": "/trip-diary",
     "expenses": "/trip-diary",
+    "trip rescue": "/trip-rescue",
+    "rescue": "/trip-rescue",
+    "health monitor": "/trip-rescue",
+    "trip health": "/trip-rescue",
     "dashboard": "/dashboard",
     "analytics": "/dashboard",
     "account": "/account",
@@ -394,7 +422,7 @@ def _collect_attraction_catalog(destination, state=""):
     return catalog, guide
 
 
-def build_structured_itinerary(destination, days, travelers, budget, state="", selected_attractions=None, custom_hotel_nightly=None):
+def build_structured_itinerary(destination, days, travelers, budget, state="", selected_attractions=None, custom_hotel_nightly=None, locked_attractions=None):
     """
     Constructs an interactive Day-by-Day timeline with Morning/Afternoon/Evening slots,
     verified/unknown entry fees, daily food & local transport budget, and over-budget checks.
@@ -403,12 +431,17 @@ def build_structured_itinerary(destination, days, travelers, budget, state="", s
     travelers = max(1, min(100, int(travelers or 2)))
     budget = max(500, int(budget or 15000))
     dest_clean = canonical_place_name(destination or "Araku")
+    locked_list = [str(x).strip() for x in (locked_attractions or []) if str(x).strip()]
+    locked_low = {x.lower() for x in locked_list}
 
     catalog, guide = _collect_attraction_catalog(dest_clean, state)
     if selected_attractions is None:
         selected = [c["name"] for c in catalog[: max(4, min(len(catalog), days * 3))]]
     else:
         selected = [str(x).strip() for x in selected_attractions if str(x).strip()]
+    for lk in locked_list:
+        if lk.lower() not in {s.lower() for s in selected}:
+            selected.append(lk)
 
     # Pull baseline cost row for the destination
     df = load_destinations()
@@ -491,6 +524,7 @@ def build_structured_itinerary(destination, days, travelers, budget, state="", s
                     "entry_fee_label": fee_lbl or "Unknown",
                     "entry_fee_per_person_inr": fee_val,
                     "fee_source": fee_src,
+                    "is_locked": spot_name.lower() in locked_low,
                 })
             else:
                 rest_title = {
@@ -551,6 +585,7 @@ def build_structured_itinerary(destination, days, travelers, budget, state="", s
         "travelers": travelers,
         "budget": budget,
         "selected_attractions": selected,
+        "locked_attractions": locked_list,
         "available_attractions": catalog,
         "day_cards": day_cards,
         "schedule_conflicts": schedule_conflicts,
@@ -572,7 +607,12 @@ def build_structured_itinerary(destination, days, travelers, budget, state="", s
 
 
 def _compute_hotel_recommendations(destination, mode="best_value", max_price=None, guests=2, min_rating=0.0, budget=20000, days=3):
-    raw_stays = [s for s in generate_hotels(destination) if not s.get("is_synthetic")]
+    from utils.location_autocomplete import resolve_canonical_place
+    canon_dest = resolve_canonical_place(destination) or str(destination or "").strip()
+    raw_stays = [s for s in generate_hotels(canon_dest) if not s.get("is_synthetic")]
+    if not raw_stays and canon_dest.lower() != str(destination or "").strip().lower():
+        raw_stays = [s for s in generate_hotels(destination) if not s.get("is_synthetic")]
+    destination = canon_dest or destination
     nights = max(1, int(days or 3) - 1)
     rooms = math.ceil(max(1, int(guests or 2)) / 2.0)
 
@@ -649,20 +689,32 @@ def compute_cab_comparison(
     budget_preference="lowest_price",
     sort_by="lowest_price",
     providers=None,
+    time_of_day="day",
 ):
     """
-    Intelligent Cab Comparison Engine supporting 3 explicit pricing states:
+    Intelligent Cab & Local Transport Comparison Engine supporting 3 explicit pricing states:
     - live_quote (from real authorized provider API when configured)
-    - estimated_fare (explicitly labeled distance/tier calculation + range)
+    - estimated_fare (city-specific distance/waiting/night/toll calculation + range)
     - price_unavailable (when route distance or provider rate is unknown)
     """
     pax = max(1, min(100, int(passengers or 2)))
     lug = max(0, min(50, int(luggage or 0)))
     clean_dest = "" if str(destination or "").strip().lower() in ("india", "local area", "all", "worldwide", "") else str(destination).strip()
-    pk = (pickup or (f"{clean_dest} City Center" if clean_dest else "Current Location")).strip()
-    dp = (dropoff or (f"{clean_dest} Sightseeing" if clean_dest else "")).strip()
+    try:
+        from utils.rides import get_realistic_default_route, infer_city_for_route
+        clean_dest = infer_city_for_route(pickup, dropoff, clean_dest) or clean_dest
+        if clean_dest:
+            def_pk, def_dp = get_realistic_default_route(clean_dest)
+            pk = (pickup or def_pk).strip()
+            dp = (dropoff or def_dp).strip()
+        else:
+            pk = (pickup or "Current Location").strip()
+            dp = (dropoff or "").strip()
+    except Exception:
+        pk = (pickup or (f"{clean_dest} Junction" if clean_dest else "Current Location")).strip()
+        dp = (dropoff or clean_dest or "").strip()
 
-    rides_info = generate_ride_options(clean_dest, pickup=pk, dropoff=dp or None)
+    rides_info = generate_ride_options(clean_dest, pickup=pk, dropoff=dp or None, time_of_day=time_of_day)
     all_rides = rides_info.get("rides") or []
     dist_verified = bool(rides_info.get("distance_verified"))
     dist_km = rides_info.get("distance_km")
@@ -682,29 +734,45 @@ def compute_cab_comparison(
         m_cap = re.search(r"\b(\d+)\s*Seats?\b", feats, re.I)
         rtype = str(r.get("type") or "")
         rcat = str(r.get("category") or "").lower()
-        if m_cap:
+        if r.get("passenger_capacity"):
+            cap = max(1, int(r["passenger_capacity"]))
+        elif m_cap:
             cap = max(1, int(m_cap.group(1)))
-        elif "bike" in rtype.lower() or rcat == "bike":
+        elif "bike" in rtype.lower() or "bike" in rcat:
             cap = 1
-        elif "auto" in rtype.lower() or rcat == "auto":
+        elif "auto" in rtype.lower() or "auto" in rcat:
             cap = 3
+        elif "bus" in rtype.lower() or "bus" in rcat:
+            cap = 45
         elif any(k in rtype.lower() for k in ("xl", "suv", "van", "alphard")) or rcat == "xl":
             cap = 6
         else:
             cap = 4
 
-        lug_cap = 0 if cap == 1 else (1 if cap <= 3 else (2 if cap == 4 else 4))
+        lug_cap = int(r["luggage_capacity"]) if r.get("luggage_capacity") is not None else (
+            0 if cap == 1 else (1 if cap <= 3 else (2 if cap == 4 else 4))
+        )
 
-        # Strictly reject undersized 1-2 seat or 3-seat vehicles for larger groups (e.g. 4 pax!)
+        # Strictly reject undersized vehicles
         if pax > cap and cap < 3:
             excluded_reasons.append(f"{prov} {rtype} excluded ({cap}-seat cannot carry {pax} passengers)")
             continue
         if pax == 4 and cap < 4:
             excluded_reasons.append(f"{prov} {rtype} excluded ({cap}-seat cannot carry 4 passengers)")
             continue
-        if vehicle_type == "cab" and cap < 4:
+        if vehicle_type == "bike" and cap > 2:
             continue
-        if vehicle_type == "xl" and cap < 6 and pax <= 6:
+        if vehicle_type == "auto" and "auto" not in rcat and "auto" not in rtype.lower():
+            continue
+        if vehicle_type == "cab" and (cap < 4 or "bus" in rcat or "rental" in rcat):
+            continue
+        if vehicle_type == "local_taxi" and rcat not in ("local taxi", "airport cab", "railway station transport"):
+            continue
+        if vehicle_type == "bus" and "bus" not in rcat:
+            continue
+        if vehicle_type == "rental" and "rental" not in rcat:
+            continue
+        if vehicle_type == "xl" and (cap < 6 or "bus" in rcat) and pax <= 6:
             continue
 
         units = max(1, math.ceil(pax / cap))
@@ -714,52 +782,67 @@ def compute_cab_comparison(
             continue
         total_units = max(units, lug_units)
 
-        base_inr = int(r.get("price_inr") or 0)
-        base_local = int(r.get("price_local") or base_inr)
+        base_inr = r.get("estimated_total_cost") if r.get("estimated_total_cost") is not None else r.get("price_inr")
+        r_state = r.get("pricing_state") or ("estimated_fare" if (dist_verified and dist_km is not None and base_inr) else "price_unavailable")
 
-        # Honest 3-state pricing classification (never invent live API quotes!)
-        if dist_verified and dist_km is not None and base_inr > 0:
+        if dist_verified and dist_km is not None and r_state == "estimated_fare" and base_inr is not None:
             pricing_state = "estimated_fare"
-            est_inr = base_inr * total_units
-            est_low = int(round(est_inr * 0.90))
-            est_high = int(round(est_inr * 1.18))
-            est_local = base_local * total_units
-            fare_label = f"Estimated: {curr_sym}{int(round(est_local * 0.9)):,} – {curr_sym}{int(round(est_local * 1.18)):,}"
-            if curr_code != "INR":
-                fare_label += f" (~₹{est_low:,}–₹{est_high:,})"
+            est_inr = int(base_inr) * total_units
+            raw_range = r.get("fare_range_inr") or [int(round(est_inr * 0.92)), int(round(est_inr * 1.25))]
+            est_low = int(raw_range[0]) * total_units
+            est_high = int(raw_range[1]) * total_units
+            fare_label = (
+                f"Estimated: {curr_sym}{est_low:,}–{curr_sym}{est_high:,} (avg {curr_sym}{est_inr:,})"
+                if curr_code == "INR"
+                else r.get("fare_label") or f"Estimated: ~₹{est_low:,}–₹{est_high:,}"
+            )
+            if total_units > 1 and curr_code != "INR":
+                fare_label += f" ({total_units}× units)"
         else:
             pricing_state = "price_unavailable"
             est_inr = None
             est_low = None
             est_high = None
-            fare_label = "Price Unavailable (check live fare in provider app)"
+            fare_label = r.get("fare_label") or "Price Unavailable (check live fare in provider app)"
 
         eta_digits = re.findall(r"\d+", str(r.get("eta") or ""))
         pickup_mins = int(eta_digits[0]) if eta_digits else 8
 
-        # Reliability weight: live_quote (3) > estimated_fare (2) > price_unavailable (1)
         rel_score = 3 if pricing_state == "live_quote" else (2 if pricing_state == "estimated_fare" else 1)
         suitability_score = (10 if total_units == 1 else max(1, 7 - total_units)) + (2 if cap * total_units >= pax and lug_cap * total_units >= lug else 0)
 
         options.append({
+            "transport_name": r.get("transport_name") or f"{prov} {rtype}",
             "provider": prov,
+            "category": r.get("category") or rtype,
             "vehicle_category": f"{total_units}× {rtype}" if total_units > 1 else rtype,
             "vehicle_raw": rtype,
             "passenger_capacity": cap * total_units,
             "luggage_capacity": lug_cap * total_units,
             "units_needed": total_units,
             "pricing_state": pricing_state,
+            "is_live": False,
             "pricing_badge": (
                 "Live Quote" if pricing_state == "live_quote"
-                else ("Estimated Fare" if pricing_state == "estimated_fare" else "Price Unavailable")
+                else ("Indicative Estimate" if pricing_state == "estimated_fare" else "Price Unavailable")
             ),
+            "estimated_min_fare": est_low,
+            "estimated_max_fare": est_high,
+            "estimated_total_cost": est_inr,
             "estimated_fare_inr": est_inr,
             "fare_range_inr": [est_low, est_high] if est_low is not None else None,
+            "fare_breakdown": r.get("fare_breakdown"),
             "fare_label": fare_label,
-            "quote_timestamp": None,  # Only populated when live_quote from authorized provider API
+            "price_source": r.get("price_source") or rides_info.get("tariff_source") or "Regional Benchmark",
+            "last_updated": r.get("last_updated") or rides_info.get("tariff_last_updated") or "2026-12-01",
+            "additional_charges": r.get("additional_charges") or "",
+            "night_surcharge_applied": bool(r.get("night_surcharge_applied", False)),
+            "night_surcharge_pct": r.get("night_surcharge_pct", 0),
+            "is_rental_package": bool(r.get("is_rental_package", False)),
+            "quote_timestamp": None,
             "pickup_eta": r.get("eta") or "Varies by nearby drivers",
             "pickup_mins": pickup_mins,
-            "availability_status": "Open in provider app for real-time confirmation",
+            "availability_status": r.get("features") or "Open in provider app for real-time confirmation",
             "book_url": r.get("book_url") or rides_info.get("google_maps_url"),
             "suitability_score": suitability_score,
             "reliability_score": rel_score,
@@ -772,7 +855,6 @@ def compute_cab_comparison(
     elif sort_by == "best_suitable":
         options.sort(key=lambda o: (-o["suitability_score"], o["estimated_fare_inr"] or 999999, o["pickup_mins"], -o["reliability_score"]))
     else:
-        # Rank by suitability -> comparable price -> pickup -> reliability
         options.sort(key=lambda o: (
             0 if o["units_needed"] == 1 else 1,
             o["estimated_fare_inr"] if o["estimated_fare_inr"] is not None else 999999,
@@ -780,8 +862,7 @@ def compute_cab_comparison(
             -o["reliability_score"],
         ))
 
-    # Comparable savings & Lowest Expected / Estimated Cost label
-    comparable_fares = [o["estimated_fare_inr"] for o in options if o["estimated_fare_inr"] is not None]
+    comparable_fares = [o["estimated_fare_inr"] for o in options if o["estimated_fare_inr"] is not None and not o.get("is_rental_package")]
     recommendation_label = "No Comparable Fare Available"
     potential_savings_inr = None
     if options:
@@ -799,6 +880,13 @@ def compute_cab_comparison(
 
     return {
         "destination": clean_dest or rides_info.get("country_name") or "Local Area",
+        "country_key": rides_info.get("country_key"),
+        "tariff_city": rides_info.get("tariff_city"),
+        "is_exact_city_tariff": rides_info.get("is_exact_city_tariff"),
+        "tariff_source": rides_info.get("tariff_source"),
+        "tariff_last_updated": rides_info.get("tariff_last_updated"),
+        "time_of_day": rides_info.get("time_of_day", "day"),
+        "provider_notice": rides_info.get("provider_notice") or "",
         "pickup": pk,
         "dropoff": dp,
         "passengers": pax,
@@ -881,8 +969,11 @@ def execute_registered_tool(tool_name, raw_args=None, session_id="default", memo
             "estimated_total": itin_struct["cost_breakdown"]["total_estimated"],
             "within_budget": not itin_struct["cost_breakdown"]["over_budget"],
             "selected_attractions": itin_struct["selected_attractions"],
+            "locked_attractions": [],
             "itinerary_days": itin_struct["day_cards"],
             "cost_breakdown": itin_struct["cost_breakdown"],
+            "diary_trip_id": None,
+            "created_via_voice": True,
         }
         saved = save_active_plan(snapshot, archive_existing=bool(active.get("destination")), session_id=session_id, memory_path=memory_path)
         return {
@@ -934,6 +1025,8 @@ def execute_registered_tool(tool_name, raw_args=None, session_id="default", memo
             "within_budget": not itin_struct["cost_breakdown"]["over_budget"],
             "itinerary_days": itin_struct["day_cards"],
             "cost_breakdown": itin_struct["cost_breakdown"],
+            "diary_trip_id": None,
+            "created_via_voice": True,
         })
         saved = save_active_plan(updated, session_id=session_id, memory_path=memory_path)
         return {
@@ -944,7 +1037,7 @@ def execute_registered_tool(tool_name, raw_args=None, session_id="default", memo
             "changes": f"Updated {active['destination']} plan: {new_days} days, {new_trav} travelers, ₹{new_budget:,} budget.",
         }
 
-    if tool_name in ("add_attraction", "remove_attraction", "regenerate_itinerary"):
+    if tool_name in ("add_attraction", "lock_attraction", "remove_attraction", "regenerate_itinerary"):
         dest = args.get("destination") or active.get("destination")
         if not dest:
             return {"success": False, "tool": tool_name, "error": "No active trip destination set."}
@@ -952,20 +1045,33 @@ def execute_registered_tool(tool_name, raw_args=None, session_id="default", memo
         trav = int(active.get("travelers") or 2)
         bud = int(active.get("budget") or 15000)
         cur_attrs = list(active.get("selected_attractions") or [])
+        locked_attrs = list(active.get("locked_attractions") or [])
         if not cur_attrs:
             cat, _ = _collect_attraction_catalog(dest, active.get("state", ""))
             cur_attrs = [c["name"] for c in cat[: max(3, min(len(cat), days * 2))]]
 
         what_changed = ""
-        if tool_name == "add_attraction":
+        if tool_name in ("add_attraction", "lock_attraction"):
             aname = args["attraction_name"]
             if not any(a.lower() == aname.lower() for a in cur_attrs):
                 cur_attrs.append(aname)
                 what_changed = f"Added attraction '{aname}' to your {dest} itinerary."
             else:
                 what_changed = f"Attraction '{aname}' is already in your itinerary."
+            if tool_name == "lock_attraction" or args.get("lock"):
+                if not any(l.lower() == aname.lower() for l in locked_attrs):
+                    locked_attrs.append(aname)
+                what_changed += f" 🔒 Locked '{aname}' as a protected must-visit attraction."
         elif tool_name == "remove_attraction":
             aname = args["attraction_name"].lower()
+            locked_match = next((l for l in locked_attrs if aname in l.lower() or l.lower() in aname), None)
+            if locked_match:
+                return {
+                    "success": False,
+                    "tool": tool_name,
+                    "locked_protected": True,
+                    "error": f"🔒 '{locked_match}' is locked as a must-visit attraction and cannot be removed automatically.",
+                }
             before_len = len(cur_attrs)
             cur_attrs = [a for a in cur_attrs if aname not in a.lower()]
             what_changed = (
@@ -984,6 +1090,7 @@ def execute_registered_tool(tool_name, raw_args=None, session_id="default", memo
             state=active.get("state", ""),
             selected_attractions=cur_attrs,
             custom_hotel_nightly=(active.get("selected_hotel") or {}).get("price_per_night"),
+            locked_attractions=locked_attrs,
         )
         updated = dict(active or {"destination": dest})
         updated.update({
@@ -992,13 +1099,40 @@ def execute_registered_tool(tool_name, raw_args=None, session_id="default", memo
             "travelers": trav,
             "budget": bud,
             "selected_attractions": itin_struct["selected_attractions"],
+            "locked_attractions": locked_attrs,
             "itinerary_days": itin_struct["day_cards"],
             "estimated_total": itin_struct["cost_breakdown"]["total_estimated"],
             "within_budget": not itin_struct["cost_breakdown"]["over_budget"],
             "cost_breakdown": itin_struct["cost_breakdown"],
         })
         saved = save_active_plan(updated, session_id=session_id, memory_path=memory_path)
-        return {"success": True, "tool": tool_name, "what_changed": what_changed, "active_plan": saved, "itinerary": itin_struct}
+        return {"success": True, "tool": tool_name, "what_changed": what_changed, "active_plan": saved, "itinerary": itin_struct, "locked_attractions": locked_attrs}
+
+    if tool_name == "optimize_trip":
+        from utils.agents.trip_rescue import apply_trip_rescue, propose_trip_rescue
+        if args.get("confirm") and (mem.get("pending_confirmation") or {}).get("action") == "apply_trip_rescue":
+            prop = mem["pending_confirmation"].get("proposal")
+            set_session_fields({"pending_confirmation": None}, session_id=session_id, memory_path=memory_path)
+            res_apply = apply_trip_rescue(prop, session_id=session_id, memory_path=memory_path)
+            return {"tool": tool_name, "applied": True, **res_apply}
+        proposal = propose_trip_rescue(
+            session_id=session_id,
+            memory_path=memory_path,
+            protected_attractions=args.get("protected_attractions"),
+        )
+        if not proposal.get("success"):
+            return {"success": False, "tool": tool_name, "error": proposal.get("error", "Could not optimize trip.")}
+        set_session_fields(
+            {"pending_confirmation": {"action": "apply_trip_rescue", "proposal": proposal}},
+            session_id=session_id,
+            memory_path=memory_path,
+        )
+        return {"success": True, "tool": tool_name, "requires_confirmation": True, "proposal": proposal, "message": proposal["summary"]}
+
+    if tool_name == "get_trip_health":
+        from utils.agents.trip_rescue import compute_trip_health
+        health = compute_trip_health(session_id=session_id, trip_id=args.get("trip_id"), memory_path=memory_path)
+        return {"success": True, "tool": tool_name, "health": health}
 
     if tool_name == "compare_hotels":
         dest = args.get("destination") or active.get("destination") or "Araku"
@@ -1131,10 +1265,10 @@ def execute_registered_tool(tool_name, raw_args=None, session_id="default", memo
     if tool_name == "show_expense_summary":
         all_trips = get_all_trips()
         tid = args.get("trip_id") or active.get("diary_trip_id")
-        if not tid and active.get("destination"):
+        if not tid and active.get("destination") and not active.get("created_via_voice"):
             m = next((t for t in all_trips if t.get("destination", "").lower() == active["destination"].lower()), None)
             tid = m["id"] if m else None
-        if not tid and all_trips:
+        if not tid and all_trips and not active.get("destination"):
             tid = all_trips[0]["id"]
         details = get_trip_details(tid) if tid else None
         if not details:
@@ -1162,10 +1296,10 @@ def execute_registered_tool(tool_name, raw_args=None, session_id="default", memo
         from datetime import date as _date, timedelta as _td
         all_trips = get_all_trips()
         tid = args.get("trip_id") or active.get("diary_trip_id")
-        if not tid and active.get("destination"):
+        if not tid and active.get("destination") and not active.get("created_via_voice"):
             m = next((t for t in all_trips if t.get("destination", "").lower() == active["destination"].lower()), None)
             tid = m["id"] if m else None
-        if not tid and all_trips:
+        if not tid and all_trips and not active.get("destination"):
             tid = all_trips[0]["id"]
         if not tid:
             dest_name = active.get("destination") or "Trip"
@@ -1176,7 +1310,8 @@ def execute_registered_tool(tool_name, raw_args=None, session_id="default", memo
             tid = _tracker_create_trip(dest_name, sd, ed, origin=start_name, travelers=int(active.get("travelers") or 2), budget=float(active.get("budget") or 15000))
 
         cat = args.get("category") or "misc"
-        title_lower = str(args.get("title") or "").lower()
+        expense_title = str(args.get("title") or "Unexpected Expense").strip() or "Unexpected Expense"
+        title_lower = expense_title.lower()
         if cat == "misc":
             if any(k in title_lower for k in ("food", "lunch", "dinner", "breakfast", "chai", "coffee", "snack", "meal", "thali", "hotel food")):
                 cat = "food"
@@ -1191,13 +1326,19 @@ def execute_registered_tool(tool_name, raw_args=None, session_id="default", memo
 
         exp = _tracker_add_expense(
             trip_id=tid,
-            title=args["title"],
+            title=expense_title,
             amount=float(args["amount"]),
             category=cat,
             is_prebooked=False,
             payment_mode="Voice Concierge Log",
             notes="Logged via TripTics Voice Concierge",
         )
+        if active.get("destination"):
+            updated_ap = dict(active)
+            updated_ap["diary_trip_id"] = tid
+            save_active_plan(updated_ap, session_id=session_id, memory_path=memory_path)
+        from utils.agents.trip_rescue import compute_trip_health
+        health = compute_trip_health(session_id=session_id, trip_id=tid, memory_path=memory_path)
         details = get_trip_details(tid)
         return {
             "success": True,
@@ -1206,9 +1347,10 @@ def execute_registered_tool(tool_name, raw_args=None, session_id="default", memo
             "destination": details["trip"]["destination"] if details else "",
             "expense": exp,
             "grand_total": details["grand_total"] if details else float(args["amount"]),
-            "budget": details["budget"] if details else 0.0,
+            "budget": health["total_budget"],
             "remaining_balance": details["remaining_balance"] if details else 0.0,
             "over_budget": details["over_budget"] if details else False,
+            "health": health,
         }
 
     if tool_name == "find_restaurants":
@@ -1333,6 +1475,26 @@ def _build_cards_from_tool_result(tool_name, args, res, active_after):
     trav = int(ap.get("travelers") or args.get("travelers") or 2)
     bud = int(ap.get("budget") or args.get("budget") or 20000)
 
+    if tool_name == "optimize_trip" and res.get("proposal"):
+        prop = res["proposal"]
+        cards.append({
+            "type": "rescue",
+            "title": f"Trip Rescue Proposal · {prop.get('destination', dest)}",
+            "original_cost": int(round(prop.get("original_estimated_cost", 0))),
+            "revised_cost": int(round(prop.get("revised_estimated_cost", 0))),
+            "savings": int(round(prop.get("estimated_savings", 0))),
+            "budget": int(round(prop.get("budget", bud))),
+            "remaining_budget": int(round(prop.get("remaining_budget", 0))),
+            "remaining_deficit": int(round(prop.get("remaining_deficit", 0))),
+            "feasible": bool(prop.get("feasible", False)),
+            "protected_attractions": prop.get("protected_attractions") or [],
+            "changes": prop.get("changed_options") or [],
+            "requires_confirmation": True,
+            "confirm_text": "Apply Trip Rescue",
+            "cancel_text": "Keep Current Plan",
+        })
+        return cards
+
     if res.get("requires_confirmation"):
         cards.append({
             "type": "confirmation",
@@ -1431,16 +1593,46 @@ def _build_cards_from_tool_result(tool_name, args, res, active_after):
 
     if tool_name == "record_expense" and res.get("expense"):
         exp = res["expense"]
+        h = res.get("health") or {}
         cards.append({
-            "type": "analytics",
+            "type": "health" if h else "analytics",
             "title": f"Expense Recorded · ₹{int(round(exp.get('amount', 0))):,}",
+            "status": h.get("status", "ORANGE"),
+            "status_label": h.get("status_label", "Expense Logged"),
+            "utilization_pct": h.get("utilization_pct", 0),
+            "budget": int(round(h.get("total_budget", res.get("budget", 0)))),
+            "actual_expenses": int(round(h.get("actual_expenses", res.get("grand_total", 0)))),
+            "estimated_remaining": int(round(h.get("estimated_remaining_costs", 0))),
+            "projected_total": int(round(h.get("projected_total_expenditure", res.get("grand_total", 0)))),
+            "remaining_budget": int(round(h.get("remaining_budget", res.get("remaining_balance", 0)))),
+            "rescue_recommended": bool(h.get("rescue_recommended")),
+            "locked_attractions": h.get("locked_attractions") or [],
             "metrics": [
                 {"label": "Item", "value": str(exp.get("title", "Expense"))},
-                {"label": "New Total Spent", "value": f"₹{int(round(res.get('grand_total', 0))):,}"},
-                {"label": "Remaining Budget", "value": f"₹{int(round(res.get('remaining_balance', 0))):,}"},
+                {"label": "Total Spent", "value": f"₹{int(round(res.get('grand_total', 0))):,}"},
+                {"label": "Projected Total", "value": f"₹{int(round(h.get('projected_total_expenditure', res.get('grand_total', 0)))):,}"},
             ],
-            "action_label": "View in Trip Diary",
-            "action_url": f"/trip-diary?trip_id={res.get('trip_id', '')}",
+            "action_label": "Run Trip Rescue" if h.get("rescue_recommended") else "View in Trip Diary",
+            "action_url": "/trip-rescue" if h.get("rescue_recommended") else f"/trip-diary?trip_id={res.get('trip_id', '')}",
+        })
+
+    if tool_name == "get_trip_health" and res.get("health"):
+        h = res["health"]
+        cards.append({
+            "type": "health",
+            "title": f"Trip Health Monitor · {h.get('destination', dest)}",
+            "status": h.get("status", "GREEN"),
+            "status_label": h.get("status_label", "Healthy"),
+            "utilization_pct": h.get("utilization_pct", 0),
+            "budget": int(round(h.get("total_budget", bud))),
+            "actual_expenses": int(round(h.get("actual_expenses", 0))),
+            "estimated_remaining": int(round(h.get("estimated_remaining_costs", 0))),
+            "projected_total": int(round(h.get("projected_total_expenditure", 0))),
+            "remaining_budget": int(round(h.get("remaining_budget", 0))),
+            "rescue_recommended": bool(h.get("rescue_recommended")),
+            "locked_attractions": h.get("locked_attractions") or [],
+            "action_label": "Open Trip Rescue" if h.get("rescue_recommended") else "Open Trip Diary",
+            "action_url": "/trip-rescue" if h.get("rescue_recommended") else "/trip-diary",
         })
 
     if tool_name == "find_restaurants" and res.get("restaurants"):
@@ -1510,7 +1702,11 @@ def _extract_followup_slots(raw_msg):
 
 
 _EXPLICIT_NAV_RE = re.compile(
-    r"\b(take me to|go to|open|navigate to|visit|redirect to|launch|show me the)\s+(?:my\s+|the\s+)?(planner|home|hotels|stays|cabs|rides|trip diary|diary|dashboard|analytics|results|account|profile|expenses)\b",
+    r"\b(take me to|go to|open|navigate to|visit|redirect to|launch|show me the)\s+(?:my\s+|the\s+)?(planner|home|hotels|stays|cabs|rides|trip diary|diary|trip rescue|rescue|dashboard|analytics|results|account|profile|expenses)\b",
+    re.IGNORECASE,
+)
+_TENGLISH_NAV_RE = re.compile(
+    r"\b(planner|home|hotels|stays|cabs|rides|trip diary|diary|trip rescue|rescue|dashboard|analytics|results|account|profile|expenses)\b.*\b(?:open chey|navigate|vellu|vellali|chupinchu|pettu|ki\s+po)\b",
     re.IGNORECASE,
 )
 
@@ -1535,6 +1731,7 @@ def run_gemini_concierge_turn(
     from utils.travel_memory import set_session_fields, append_turn, list_saved_plans
 
     lang = normalize_lang(language)
+    is_tenglish_ui = (str(language or "").strip().lower() == "tenglish")
     raw_clean = re.sub(r"\s+", " ", str(user_message or "").strip())
     low_raw = raw_clean.lower()
     if not raw_clean:
@@ -1546,11 +1743,38 @@ def run_gemini_concierge_turn(
     pending_conf = mem.get("pending_confirmation")
     page_ctx = page_context if isinstance(page_context, dict) else {}
 
-    # 1) Confirmation gate handling (Trip Diary save OR external booking launch)
-    if pending_conf and pending_conf.get("action") in ("save_diary", "open_booking"):
-        if any(w in low_raw for w in ("yes", "confirm", "save", "ok", "okay", "sure", "proceed", "avunu", "haan", "cheyyi")):
+    # 1) Confirmation gate handling (Trip Rescue apply OR Trip Diary save OR external booking launch)
+    if pending_conf and pending_conf.get("action") in ("save_diary", "open_booking", "apply_trip_rescue"):
+        if any(w in low_raw for w in ("yes", "confirm", "apply", "save", "ok", "okay", "sure", "proceed", "avunu", "haan", "cheyyi")):
             p_args = pending_conf.get("params") or {}
             act_type = pending_conf.get("action")
+            if act_type == "apply_trip_rescue":
+                from utils.agents.trip_rescue import apply_trip_rescue
+                prop = pending_conf.get("proposal")
+                set_session_fields({"pending_confirmation": None}, session_id=session_id, memory_path=memory_path)
+                applied_res = apply_trip_rescue(prop, session_id=session_id, memory_path=memory_path)
+                if not applied_res.get("success"):
+                    msg = applied_res.get("error") or "Could not apply Trip Rescue."
+                    return {"success": False, "language": lang, "reply": msg, "speech_text": msg, "executed_tools": [], "tasks": [], "cards": []}
+                h_after = applied_res.get("health") or {}
+                prot = applied_res.get("protected_attractions") or []
+                msg = (
+                    f"Applied Trip Rescue for **{active.get('destination', 'your trip')}**! "
+                    f"Revised projected total is **₹{int(round(applied_res.get('revised_estimated_cost') or 0)):,}** "
+                    f"(Savings: **₹{int(round(applied_res.get('estimated_savings') or 0)):,}**, "
+                    f"Health Status: **{h_after.get('status', 'GREEN')}**). "
+                    + (f"Protected must-visit spots preserved: **{', '.join(prot)}**." if prot else "")
+                )
+                cards = _build_cards_from_tool_result("get_trip_health", {}, {"success": True, "health": h_after}, applied_res.get("active_plan"))
+                append_turn("user", raw_clean, lang=lang, session_id=session_id, memory_path=memory_path)
+                append_turn("assistant", msg, lang=lang, agents_used=["TripRescue"], cards=cards, session_id=session_id, memory_path=memory_path)
+                return {
+                    "success": True, "language": lang, "reply": msg, "speech_text": strip_markdown_for_speech(msg),
+                    "provider": "google_gemini", "executed_tools": ["optimize_trip"], "tasks": [], "cards": cards,
+                    "active_plan": applied_res.get("active_plan"),
+                    "health": h_after,
+                    "saved_plans": list_saved_plans(session_id=session_id, memory_path=memory_path),
+                }
             set_session_fields({"pending_confirmation": None}, session_id=session_id, memory_path=memory_path)
             if act_type == "open_booking":
                 url = p_args.get("url") or "/travel/cabs"
@@ -1616,18 +1840,19 @@ def run_gemini_concierge_turn(
                 "You are TripTics Concierge powered by Google Gemini and Groq Whisper.\n"
                 "RULES:\n"
                 "1. Understand full sentence meaning across English (including Indian English), Telugu, Tenglish ('nunchi', 'ki', 'rojulu', 'mandi', 'cheyyi', 'chupinchu'), and Hindi.\n"
-                "2. Classify intent accurately among: general conversation, website_info, destination_discovery (search_destinations), hotel_recommendations (compare_hotels), restaurant_recommendations (find_restaurants), itinerary_generation (create_trip_plan), budget_planning (update_trip_budget), expense_tracking (record_expense / show_expense_summary), trip_modifications (change_trip_duration / change_traveler_count / add_attraction / remove_attraction), booking_assistance (compare_cabs / show_travel_options), weather_info (get_weather_info), or website_navigation (navigate_to_page).\n"
+                "2. Classify intent accurately among: general conversation, website_info, destination_discovery (search_destinations), hotel_recommendations (compare_hotels), restaurant_recommendations (find_restaurants), itinerary_generation (create_trip_plan), budget_planning (update_trip_budget), expense_tracking (record_expense / show_expense_summary / get_trip_health), trip_rescue (optimize_trip), trip_modifications (change_trip_duration / change_traveler_count / add_attraction / lock_attraction / remove_attraction), booking_assistance (compare_cabs / show_travel_options), weather_info (get_weather_info), or website_navigation (navigate_to_page).\n"
                 "3. CRITICAL: NEVER use navigate_to_page for questions like 'Tell me about this website' or 'What is Trip Tics?'. Use tool='website_info' or tool=null instead. ONLY use navigate_to_page when user explicitly asks to go to or open an app page ('/planner', '/hotels', '/travel/cabs', '/trip-diary', '/dashboard', '/results', '/account').\n"
                 "4. Multi-turn memory: ALWAYS merge pending_question.partial_args and recent_history with the user's reply. Never re-ask a slot already answered. For a brand-new trip plan missing destination, days, or travelers (and not already in pending_question.partial_args), set awaiting_slot ('destination' | 'days' | 'travelers'), preserve known args in `args`, and ask for that one missing item concisely.\n"
                 "5. Corrections like 'Actually, make it five travellers' must call change_traveler_count (preserving other active_plan details).\n"
                 "6. Correct phonetic speech typos for Indian places ('Rajamandri'->'Rajahmundry', 'Vishakhapatnam'->'Visakhapatnam', 'Aruku'->'Araku').\n"
-                "7. Keep replies concise, helpful, and natural in the user's language (`reply_lang`).\n"
+                "7. Keep replies concise, helpful, and natural in the user's language (`reply_lang`). If `preferred_reply_style` is 'Tenglish', reply naturally in warm Tenglish (conversational Telugu written in English script, e.g. 'Trip Diary ki vacham!').\n"
                 "Return ONLY valid JSON: "
                 "{\"intent\": <intent_label>, \"tool\": <registered_tool_or_null>, \"args\": {...}, \"awaiting_slot\": <null|'destination'|'days'|'travelers'>, \"reply\": <concise reply>, \"reply_lang\": \"en-IN|te-IN|hi-IN\"}.\n"
                 f"Available tools:\n{tool_list_txt}"
             )
             ctx_payload = json.dumps({
                 "ui_language": lang,
+                "preferred_reply_style": "Tenglish (Telugu written naturally in English script)" if is_tenglish_ui else lang,
                 "active_plan": {k: active.get(k) for k in ("starting_city", "destination", "days", "travelers", "budget", "selected_attractions") if active.get(k)} if active else None,
                 "pending_question": pending_q or None,
                 "page_context": {"path": page_ctx.get("path"), "destination": page_ctx.get("destination")},
@@ -1658,7 +1883,43 @@ def run_gemini_concierge_turn(
         except Exception:
             gem_decision = None
 
-    # Safe free local Ollama tier (when Gemini is unavailable/unconfigured), before deterministic fallback
+    # Safe Groq LLM backup tier (when Gemini hits 503/429 quota or is unconfigured)
+    if gem_decision is None and gemini_client is None:
+        groq_key = read_env_secret("GROQ_API_KEY")
+        if groq_key:
+            try:
+                from groq import Groq
+                gclient = Groq(api_key=groq_key, timeout=12.0)
+                g_tools = "\n".join(f"- {name}: {spec['description']}" for name, spec in TOOL_SCHEMAS.items())
+                g_sys = (
+                    "You are TripTics Concierge. Understand English, Telugu, Tenglish, and Hindi. "
+                    "Return ONLY valid JSON: {\"intent\": str, \"tool\": <registered_tool_or_null>, \"args\": {...}, "
+                    "\"awaiting_slot\": <null|'destination'|'days'|'travelers'>, \"reply\": str, \"reply_lang\": \"en-IN|te-IN|hi-IN\"}.\n"
+                    f"Available tools:\n{g_tools}"
+                )
+                g_ctx = json.dumps({"active_plan": active or None, "user_message": raw_clean, "ui_language": lang}, ensure_ascii=False)
+                for gm in ("openai/gpt-oss-120b", "qwen/qwen3.8-27b"):
+                    try:
+                        gres = gclient.chat.completions.create(
+                            model=gm,
+                            messages=[{"role": "system", "content": g_sys}, {"role": "user", "content": g_ctx}],
+                            temperature=0.1,
+                            response_format={"type": "json_object"},
+                            max_tokens=450,
+                        )
+                        gtxt = _strip_json_fences(gres.choices[0].message.content or "")
+                        if gtxt:
+                            gparsed = json.loads(gtxt)
+                            if isinstance(gparsed, dict):
+                                gem_decision = gparsed
+                                gem_decision["model_used"] = f"groq:{gm}"
+                                break
+                    except Exception:
+                        continue
+            except Exception:
+                pass
+
+    # Safe free local Ollama tier (when Gemini & Groq are unavailable/unconfigured), before deterministic fallback
     if gem_decision is None and gemini_client is None:
         try:
             from services.ollama_service import ollama_chat_json
@@ -1701,16 +1962,20 @@ def run_gemini_concierge_turn(
 
     # 3) Safety guard against false navigation (Part 4)
     nav_match = _EXPLICIT_NAV_RE.search(low_raw)
+    te_nav_match = _TENGLISH_NAV_RE.search(low_raw)
+    explicit_nav_intent = bool(nav_match or te_nav_match or ("navigate" in low_raw and is_safe_internal_url(NAV_ROUTE_ALIASES.get(str(raw_args.get("page") or "").strip().lower(), str(raw_args.get("page") or "").strip().lower()))))
     if tool_name == "navigate_to_page":
         req_page = str(raw_args.get("page") or "").strip().lower()
         mapped_page = NAV_ROUTE_ALIASES.get(req_page, req_page)
-        about_question = ("about" in low_raw or "explain" in low_raw or "what is" in low_raw or "features" in low_raw) and not nav_match
+        about_question = ("about" in low_raw or "explain" in low_raw or "what is" in low_raw or "features" in low_raw) and not explicit_nav_intent
         if about_question or (req_page in ("about", "about this website", "website", "info", "features")) or not is_safe_internal_url(mapped_page):
             if about_question or req_page in ("about", "about this website", "website", "info", "features"):
                 tool_name = "website_info"
                 raw_args = {"topic": "TripTics"}
             elif nav_match:
                 raw_args["page"] = NAV_ROUTE_ALIASES.get(nav_match.group(2).lower(), "/planner")
+            elif te_nav_match:
+                raw_args["page"] = NAV_ROUTE_ALIASES.get(te_nav_match.group(1).lower(), "/planner")
             else:
                 # Never error with 'Navigation target about blocked' on ordinary conversation
                 tool_name = None
@@ -1747,6 +2012,36 @@ def run_gemini_concierge_turn(
         merged_args["destination"] = resolve_canonical_place(merged_args["destination"])
     if merged_args.get("starting_city"):
         merged_args["starting_city"] = resolve_canonical_place(merged_args["starting_city"])
+
+    # Expense quick-bind & category normalization so free-text labels never trigger enum errors
+    if (tool_name == "record_expense") or (
+        not tool_name
+        and re.search(r"\b(?:spent|spend|expense|paid|kharchu|kharch)\b", low_raw)
+        and re.search(r"\b(\d{2,7})\b", low_raw)
+    ):
+        tool_name = "record_expense"
+        awaiting_slot = None
+        if not merged_args.get("amount"):
+            m_amt = re.search(r"(?:₹|rs\.?|inr|spent|paid|expense)?\s*(\d{2,7})\b", low_raw)
+            if m_amt:
+                merged_args["amount"] = float(m_amt.group(1))
+        if not merged_args.get("title"):
+            merged_args["title"] = "Unexpected Expense" if "unexpected" in low_raw else "Trip Expense"
+        raw_cat = str(merged_args.get("category") or "").strip().lower()
+        valid_cats = {"food", "transport", "stay_lounge", "activities_darshan", "shopping", "misc"}
+        if raw_cat not in valid_cats:
+            if any(k in raw_cat for k in ("food", "meal", "dining", "lunch", "dinner", "breakfast", "snack")):
+                merged_args["category"] = "food"
+            elif any(k in raw_cat for k in ("cab", "auto", "taxi", "bus", "train", "flight", "travel", "transit")):
+                merged_args["category"] = "transport"
+            elif any(k in raw_cat for k in ("stay", "hotel", "lodge", "room", "resort", "lounge")):
+                merged_args["category"] = "stay_lounge"
+            elif any(k in raw_cat for k in ("ticket", "darshan", "activity", "activities", "entry", "sightseeing")):
+                merged_args["category"] = "activities_darshan"
+            elif any(k in raw_cat for k in ("shop", "souvenir", "gift")):
+                merged_args["category"] = "shopping"
+            else:
+                merged_args["category"] = "misc"
 
     # If user is continuing a pending create_trip_plan flow, enforce clean slot progression
     if pending_q.get("pending_intent") == "create_trip_plan" and not tool_name:
@@ -1826,6 +2121,13 @@ def run_gemini_concierge_turn(
         if tool_name == "compare_hotels" and not args.get("guests") and active.get("travelers"):
             args["guests"] = active["travelers"]
 
+        if tool_name in ("add_attraction", "lock_attraction"):
+            if any(w in low_raw for w in ("don't remove", "dont remove", "do not remove", "lock", "must visit", "must-visit", "protect", "keep")):
+                args["lock"] = True
+        if tool_name == "optimize_trip":
+            if "borra caves" in low_raw and not args.get("protected_attractions"):
+                args["protected_attractions"] = ["Borra Caves"]
+
         exec_res = execute_registered_tool(tool_name, args, session_id=session_id, memory_path=memory_path)
         if exec_res.get("success"):
             executed_tools.append(tool_name)
@@ -1836,6 +2138,19 @@ def run_gemini_concierge_turn(
 
             if tool_name == "website_info":
                 reply_text = exec_res["overview"]
+            elif tool_name == "optimize_trip":
+                prop = exec_res.get("proposal") or {}
+                reply_text = prop.get("summary") or exec_res.get("message") or reply_text
+                if exec_res.get("requires_confirmation"):
+                    reply_text += "\n\nSay **Yes confirm** or click **Apply Trip Rescue** to apply these changes."
+            elif tool_name == "get_trip_health":
+                h = exec_res.get("health") or {}
+                reply_text = (
+                    f"Trip Health for **{h.get('destination', 'your trip')}**: **{h.get('status')}** ({h.get('status_label')}). "
+                    f"Actual spent: **₹{int(round(h.get('actual_expenses', 0))):,}**, "
+                    f"Estimated remaining: **₹{int(round(h.get('estimated_remaining_costs', 0))):,}**, "
+                    f"Projected total: **₹{int(round(h.get('projected_total_expenditure', 0))):,}** vs ₹{int(round(h.get('total_budget', 0))):,} budget ({h.get('utilization_pct', 0)}%)."
+                )
             elif tool_name == "show_expense_summary":
                 reply_text = (
                     f"For **{exec_res.get('destination', 'your trip')}**, you have spent **₹{int(round(exec_res.get('grand_total', 0))):,}** so far "
@@ -1844,10 +2159,14 @@ def run_gemini_concierge_turn(
                 )
             elif tool_name == "record_expense":
                 exp = exec_res.get("expense") or {}
+                h = exec_res.get("health") or {}
                 reply_text = (
                     f"Added **₹{int(round(exp.get('amount', 0))):,}** for **{exp.get('title', 'Expense')}** ({exp.get('category', 'misc')}) to **{exec_res.get('destination', 'your trip')}**. "
-                    f"Total spent is now **₹{int(round(exec_res.get('grand_total', 0))):,}** (Remaining budget: **₹{int(round(exec_res.get('remaining_balance', 0))):,}**)."
+                    f"Total spent is now **₹{int(round(exec_res.get('grand_total', 0))):,}** · Projected total: **₹{int(round(h.get('projected_total_expenditure', 0))):,}** "
+                    f"(Trip Health: **{h.get('status', 'GREEN')}**)."
                 )
+                if h.get("rescue_recommended"):
+                    reply_text += " Your projected spend exceeds your budget — say **Optimize my trip** to launch Trip Rescue."
             elif tool_name == "get_weather_info":
                 w = exec_res.get("weather") or {}
                 reply_text = f"Weather in **{exec_res.get('destination')}**: **{w.get('condition', 'Fair')}**, High {w.get('temp_max', '--')}°C / Low {w.get('temp_min', '--')}°C."
@@ -1896,6 +2215,13 @@ def run_gemini_concierge_turn(
     append_turn("user", raw_clean, lang=reply_lang, session_id=session_id, memory_path=memory_path)
     append_turn("assistant", reply_text, lang=reply_lang, agents_used=["GoogleGemini"], cards=cards, session_id=session_id, memory_path=memory_path)
 
+    from utils.agents.trip_rescue import compute_trip_health as _compute_health_tail
+    health_tail = (
+        exec_res.get("health")
+        if isinstance(exec_res, dict) and exec_res.get("health")
+        else (_compute_health_tail(session_id=session_id, memory_path=memory_path) if active_after else None)
+    )
+
     return {
         "success": True,
         "language": reply_lang,
@@ -1910,5 +2236,6 @@ def run_gemini_concierge_turn(
         "cards": cards,
         "client_action": client_action,
         "active_plan": active_after or None,
+        "health": health_tail,
         "saved_plans": list_saved_plans(session_id=session_id, memory_path=memory_path),
     }

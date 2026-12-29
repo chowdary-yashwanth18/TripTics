@@ -300,6 +300,26 @@ class TestHotelsAndRides(unittest.TestCase):
                 self.assertNotIn("passiflora", lower_url)
                 self.assertNotIn("navy_day", lower_url)
 
+    def test_all_193_csv_destinations_default_routes_and_regions(self):
+        import csv
+        import os
+        from utils.rides import get_realistic_default_route, detect_ride_country_key
+
+        csv_path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "destinations.csv")
+        with open(csv_path, "r", encoding="utf-8") as f:
+            rows = list(csv.DictReader(f))
+        self.assertGreaterEqual(len(rows), 193)
+        for row in rows:
+            dest = row["Destination"].strip()
+            state = row["State"].strip()
+            dtype = row["Type"].strip()
+            pk, dp = get_realistic_default_route(dest)
+            self.assertTrue(pk and dp and pk.lower() != dp.lower(), f"Bad hub pair for {dest}: {pk} -> {dp}")
+            if dtype in ("Hill", "Nature", "Beach", "Temple"):
+                self.assertNotEqual(pk.lower(), f"{dest.lower()} bus stand", f"Fabricated bus stand on {dest} ({dtype}): {pk}")
+            ck = detect_ride_country_key(f"{dest}, {state}")
+            self.assertTrue(ck, f"Missing ride country profile for {dest}, {state}")
+
 
 if __name__ == "__main__":
     unittest.main()

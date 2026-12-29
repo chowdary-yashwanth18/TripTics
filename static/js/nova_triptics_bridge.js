@@ -641,8 +641,9 @@
             parameters: {
                 type: "object",
                 properties: {
-                    destination: { type: "string", description: "City or overall location (e.g. Visakhapatnam)" },
-                    pickup: { type: "string", description: "Pickup point (e.g. Vizag Railway Station)" },
+                    city: { type: "string", description: "City where the ride takes place (e.g. Visakhapatnam, Hyderabad)" },
+                    destination: { type: "string", description: "City name or region (e.g. Visakhapatnam)" },
+                    pickup: { type: "string", description: "Pickup point (e.g. Rushikonda Beach, Vizag Railway Station)" },
                     dropoff: { type: "string", description: "Drop-off destination (e.g. RK Beach)" },
                     passengers: { type: "integer" },
                     luggage: { type: "integer" },
@@ -654,11 +655,11 @@
             },
             handler: async function (args) {
                 var ap = cachedTripContext.active_plan || {};
-                var loc = args.destination || ap.destination || "Visakhapatnam";
+                var pk = args.pickup || "";
+                var dp = args.dropoff || "";
+                var loc = args.city || args.destination || ((!pk && !dp) ? (ap.destination || "Visakhapatnam") : "");
                 var pax = args.passengers || ap.travelers || 2;
                 var lug = args.luggage !== undefined ? args.luggage : 1;
-                var pk = args.pickup || (loc + " Railway Station");
-                var dp = args.dropoff || (loc + " City Center");
                 var sortBy = args.sort_by || "lowest_price";
 
                 var payload = {
@@ -668,6 +669,7 @@
                     dropoff: dp,
                     passengers: pax,
                     luggage: lug,
+                    allow_city_defaults: true,
                     providers: Array.isArray(args.providers) ? args.providers : undefined,
                     vehicle_type: args.vehicle_type || "",
                     sort_by: sortBy,
@@ -681,9 +683,12 @@
                 var data = await resp.json();
                 var comp = data.comparison || {};
                 var leg = comp.legacy_comparison || comp;
-                var qs = "location=" + encodeURIComponent(loc) +
-                    "&pickup=" + encodeURIComponent(pk) +
-                    "&dropoff=" + encodeURIComponent(dp) +
+                var resolvedCity = comp.destination || loc || "Visakhapatnam";
+                var resolvedPk = comp.pickup || pk;
+                var resolvedDp = comp.dropoff || dp;
+                var qs = "location=" + encodeURIComponent(resolvedCity) +
+                    "&pickup=" + encodeURIComponent(resolvedPk) +
+                    "&dropoff=" + encodeURIComponent(resolvedDp) +
                     "&passengers=" + encodeURIComponent(pax) +
                     "&luggage=" + encodeURIComponent(lug) +
                     "&sort_by=" + encodeURIComponent(sortBy);
@@ -693,7 +698,7 @@
                 return {
                     ok: Boolean(resp.ok && data.success),
                     verified: Boolean(data.results && data.results.length > 0),
-                    destination: comp.destination || loc,
+                    destination: resolvedCity,
                     pickup: comp.pickup || pk,
                     dropoff: comp.dropoff || dp,
                     distance_km: comp.distance_km,

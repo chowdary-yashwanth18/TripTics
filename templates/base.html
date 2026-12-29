@@ -22,6 +22,9 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
     <!-- Custom CSS -->
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    {% if not enable_external_nova %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/voice_agent.css', v='2.4') }}">
+    {% endif %}
     <!-- React Bits Visual & Motion System -->
     <link rel="stylesheet" href="{{ url_for('static', filename='css/reactbits_ui.css', v='1.3') }}">
 </head>
@@ -44,10 +47,15 @@
             </button>
             <div class="collapse navbar-collapse" id="navbarNav">
                 <ul class="navbar-nav ms-auto gap-1 align-items-lg-center">
+                    <li class="nav-item">
+                        <a class="nav-link {% if request.endpoint == 'planner' and not request.args.get('mode') %}active-page{% endif %}" href="{{ url_for('planner') }}">
+                            <i class="bi bi-house-door me-1"></i>Home
+                        </a>
+                    </li>
                     <li class="nav-item dropdown">
-                        <a class="nav-link dropdown-toggle {% if request.endpoint in ('planner', 'results_page') %}active-page{% endif %}"
-                           href="{{ url_for('planner') }}" role="button" data-bs-toggle="dropdown" aria-expanded="false">
-                            <i class="bi bi-compass me-1"></i>Trips
+                        <a class="nav-link dropdown-toggle {% if request.endpoint == 'results_page' or request.args.get('mode') == 'modify' %}active-page{% endif %}"
+                           href="{{ url_for('planner') }}#planner-form-card" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                            <i class="bi bi-compass me-1"></i>AI Trip Planner
                         </a>
                         <ul class="dropdown-menu shadow-lg border-0 rounded-4 p-2">
                             <li><a class="dropdown-item rounded-3 small fw-semibold" href="{{ url_for('planner') }}#planner-form-card"><i class="bi bi-plus-circle me-2 text-primary"></i>Create Trip</a></li>
@@ -71,10 +79,10 @@
                     <li class="nav-item dropdown">
                         <a class="nav-link dropdown-toggle {% if request.endpoint == 'travel_cabs_page' %}active-page{% endif %}"
                            href="{{ url_for('travel_cabs_page') }}" role="button" data-bs-toggle="dropdown" aria-expanded="false">
-                            <i class="bi bi-taxi-front me-1"></i>Travel
+                            <i class="bi bi-taxi-front me-1"></i>Transport
                         </a>
                         <ul class="dropdown-menu shadow-lg border-0 rounded-4 p-2">
-                            <li><a class="dropdown-item rounded-3 small fw-semibold" href="{{ url_for('travel_cabs_page') }}"><i class="bi bi-car-front me-2 text-primary"></i>Local Cabs</a></li>
+                            <li><a class="dropdown-item rounded-3 small fw-semibold" href="{{ url_for('travel_cabs_page') }}"><i class="bi bi-car-front me-2 text-primary"></i>Local Cabs &amp; City Fares</a></li>
                             <li><a class="dropdown-item rounded-3 small fw-semibold" href="{{ url_for('travel_cabs_page') }}#compare"><i class="bi bi-arrow-left-right me-2 text-success"></i>Cab Comparison (Uber · Rapido · Ola)</a></li>
                             <li><a class="dropdown-item rounded-3 small fw-semibold" href="{{ url_for('planner') }}#planner-form-card"><i class="bi bi-train-front me-2 text-info"></i>Trains, Buses &amp; Flights</a></li>
                         </ul>
@@ -180,8 +188,9 @@
     <!-- HTML5 QR Code Scanner Library for Live Camera & Merchant QR Scanning -->
     <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
 
-    <script src="{{ url_for('static', filename='js/location_autocomplete.js', v='1.0') }}"></script>
-    <!-- NOVA Autonomous Multilingual Voice Agent (Single Active Voice Assistant) -->
+    <script src="{{ url_for('static', filename='js/location_autocomplete.js', v='1.1') }}"></script>
+    {% if enable_external_nova %}
+    <!-- Optional External NOVA Autonomous Voice Agent (enabled only when ENABLE_EXTERNAL_NOVA=1) -->
     <script src="http://127.0.0.1:8000/widget/voice-agent.js"
             data-nova-api="http://127.0.0.1:8000"
             data-nova-name="NOVA"
@@ -191,6 +200,11 @@
             data-nova-mode="auto"
             data-nova-wake="true"></script>
     <script src="{{ url_for('static', filename='js/nova_triptics_bridge.js', v='1.0') }}"></script>
+    {% else %}
+    <!-- Built-in Standalone Flask Multilingual Voice Concierge (Zero external server required) -->
+    {% include 'components/voice_companion.html' %}
+    <script src="{{ url_for('static', filename='js/voice_agent.js', v='2.4') }}"></script>
+    {% endif %}
     <script>
         (function () {
             var btn = document.getElementById('ttThemeToggle');

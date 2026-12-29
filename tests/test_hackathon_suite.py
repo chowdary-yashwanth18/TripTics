@@ -111,7 +111,8 @@ class TestHackathonFeaturesAndSecurity(unittest.TestCase):
         expected_tools = {
             "search_destinations", "create_trip_plan", "get_current_trip",
             "update_trip_budget", "change_trip_duration", "change_traveler_count",
-            "add_attraction", "remove_attraction", "regenerate_itinerary",
+            "add_attraction", "remove_attraction", "lock_attraction", "regenerate_itinerary",
+            "optimize_trip", "get_trip_health",
             "compare_hotels", "compare_cabs", "show_travel_options",
             "save_trip_to_diary", "show_expense_summary", "record_expense",
             "find_restaurants", "get_weather_info", "website_info", "navigate_to_page",
@@ -489,11 +490,19 @@ class TestHackathonFeaturesAndSecurity(unittest.TestCase):
 
     def test_nova_widget_and_bridge_mounted_no_duplicate_widget(self):
         client = app.test_client()
-        for route in ("/planner", "/hotels", "/travel/cabs"):
+        for route in ("/", "/planner", "/results?destination=Araku", "/hotels", "/travel/cabs", "/trip-diary", "/dashboard", "/login", "/book"):
             html = client.get(route).data.decode("utf-8")
-            self.assertIn("http://127.0.0.1:8000/widget/voice-agent.js", html)
-            self.assertIn("nova_triptics_bridge.js", html)
-            self.assertNotIn("vt2-trigger-btn", html)
+            self.assertIn("vt2-trigger-btn", html)
+            self.assertIn("vt2-panel", html)
+            self.assertIn("voice_agent.js", html)
+            self.assertIn("voice_agent.css", html)
+            self.assertNotIn("http://127.0.0.1:8000/widget/voice-agent.js", html)
+
+        with patch.dict(os.environ, {"ENABLE_EXTERNAL_NOVA": "1"}):
+            html_nova = client.get("/planner").data.decode("utf-8")
+            self.assertIn("http://127.0.0.1:8000/widget/voice-agent.js", html_nova)
+            self.assertIn("nova_triptics_bridge.js", html_nova)
+            self.assertNotIn("vt2-trigger-btn", html_nova)
 
         bridge_path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "static", "js", "nova_triptics_bridge.js")
         with open(bridge_path, "r", encoding="utf-8") as bf:

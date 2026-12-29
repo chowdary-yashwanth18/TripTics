@@ -172,7 +172,8 @@
       "end_date": "2026-12-08",
       "travelers": 2,
       "notes": "4-Day trip to Bengaluru",
-      "created_at": "2026-12-04T16:27:28.307397"
+      "created_at": "2026-12-04T16:27:28.307397",
+      "budget": 40000.0
     },
     {
       "id": "bangalore-2026-12-15",
@@ -448,6 +449,39 @@
       "budget": 15000.0,
       "notes": "2-Day trip to Ooty",
       "created_at": "2026-12-29T18:54:06.919852"
+    },
+    {
+      "id": "umi-to-bajla-2026-12-29",
+      "destination": "Umi To Bajla",
+      "origin": "Visakhapatnam",
+      "start_date": "2026-12-29",
+      "end_date": "2026-12-30",
+      "travelers": 1,
+      "budget": 2000.0,
+      "notes": "1-Day trip to Umi to Bajla",
+      "created_at": "2026-12-29T22:13:58.249244"
+    },
+    {
+      "id": "vita-2026-12-29",
+      "destination": "Vita",
+      "origin": "Visakhapatnam",
+      "start_date": "2026-12-29",
+      "end_date": "2027-01-08",
+      "travelers": 1,
+      "budget": 10000.0,
+      "notes": "10-Day trip to Vita",
+      "created_at": "2026-12-29T22:15:35.505966"
+    },
+    {
+      "id": "adilabad-2026-12-30",
+      "destination": "Adilabad",
+      "origin": "Visakhapatnam",
+      "start_date": "2026-12-30",
+      "end_date": "2027-01-01",
+      "travelers": 4,
+      "budget": 2000.0,
+      "notes": "2-Day trip to Adilabad",
+      "created_at": "2026-12-30T00:05:14.588015"
     }
   ],
   "expenses": [
@@ -2170,6 +2204,110 @@
       "is_prebooked": true,
       "payment_mode": "Confirmed Reservation",
       "date": "2026-12-29",
+      "time": "12:00",
+      "notes": "",
+      "verification_status": "self_logged"
+    },
+    {
+      "id": "d50e5b53",
+      "trip_id": "umi-to-bajla-2026-12-29",
+      "title": "Outbound Flight: IndiGo Air Corridor (Via Hyderabad Airport) + Connecting Transfer",
+      "amount": 5250.0,
+      "category": "transport",
+      "is_prebooked": true,
+      "payment_mode": "Confirmed Online Booking",
+      "date": "2026-12-29",
+      "time": "08:00",
+      "notes": "",
+      "verification_status": "self_logged"
+    },
+    {
+      "id": "2ab881de",
+      "trip_id": "umi-to-bajla-2026-12-29",
+      "title": "Return Flight: Scenic Transfer + IndiGo Air Corridor (Via Hyderabad Airport)",
+      "amount": 6150.0,
+      "category": "transport",
+      "is_prebooked": true,
+      "payment_mode": "Confirmed Online Booking",
+      "date": "2026-12-30",
+      "time": "18:00",
+      "notes": "",
+      "verification_status": "self_logged"
+    },
+    {
+      "id": "26144431",
+      "trip_id": "vita-2026-12-29",
+      "title": "Outbound Flight: IndiGo Air Corridor (Via Hyderabad Airport) + Connecting Transfer",
+      "amount": 5950.0,
+      "category": "transport",
+      "is_prebooked": true,
+      "payment_mode": "Confirmed Online Booking",
+      "date": "2026-12-29",
+      "time": "08:00",
+      "notes": "",
+      "verification_status": "self_logged"
+    },
+    {
+      "id": "5015e13b",
+      "trip_id": "vita-2026-12-29",
+      "title": "Return Flight: Scenic Transfer + IndiGo Air Corridor (Via Hyderabad Airport)",
+      "amount": 6600.0,
+      "category": "transport",
+      "is_prebooked": true,
+      "payment_mode": "Confirmed Online Booking",
+      "date": "2027-01-08",
+      "time": "18:00",
+      "notes": "",
+      "verification_status": "self_logged"
+    },
+    {
+      "id": "24e860e8",
+      "trip_id": "vita-2026-12-29",
+      "title": "Hotel Accommodation (10 Nights)",
+      "amount": 67518.0,
+      "category": "stay_lounge",
+      "is_prebooked": true,
+      "payment_mode": "Confirmed Reservation",
+      "date": "2026-12-29",
+      "time": "12:00",
+      "notes": "",
+      "verification_status": "self_logged"
+    },
+    {
+      "id": "e5be363a",
+      "trip_id": "adilabad-2026-12-30",
+      "title": "Outbound Train: 12723 Telangana Superfast Express (Via Hyderabad Junction) + Connecting Mountain Rail",
+      "amount": 8000.0,
+      "category": "transport",
+      "is_prebooked": true,
+      "payment_mode": "Confirmed Online Booking",
+      "date": "2026-12-30",
+      "time": "08:00",
+      "notes": "",
+      "verification_status": "self_logged"
+    },
+    {
+      "id": "867233ad",
+      "trip_id": "adilabad-2026-12-30",
+      "title": "Return Train: Mountain Scenic Rail + 12727 Godavari Superfast Express (Via Hyderabad Junction)",
+      "amount": 8000.0,
+      "category": "transport",
+      "is_prebooked": true,
+      "payment_mode": "Confirmed Online Booking",
+      "date": "2027-01-01",
+      "time": "18:00",
+      "notes": "",
+      "verification_status": "self_logged"
+    },
+    {
+      "id": "835e88fb",
+      "trip_id": "adilabad-2026-12-30",
+      "title": "Hotel Accommodation (2 Nights)",
+      "amount": 2200.0,
+      "category": "stay_lounge",
+      "is_prebooked": true,
+      "payment_mode": "Confirmed Reservation",
+      "date": "2026-12-30",
       "time": "12:00",
       "notes": "",
       "verification_status": "self_logged"

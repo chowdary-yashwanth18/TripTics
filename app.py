@@ -68,7 +68,11 @@ def _current_session_user():
 
 @app.context_processor
 def inject_current_user():
-    return {'current_user': _current_session_user()}
+    from utils.speech_services import read_env_secret
+    return {
+        'current_user': _current_session_user(),
+        'enable_external_nova': read_env_secret('ENABLE_EXTERNAL_NOVA', '0') == '1',
+    }
 
 
 def _is_safe_next_url(target):
@@ -268,6 +272,10 @@ def planner():
                     add_expense(trip_id=trip_id_to_use, title=f"Hotel Accommodation ({days} Nights)", amount=hotel_total, category="stay_lounge", is_prebooked=True, payment_mode="Confirmed Reservation", date_val=start_d, time_val="12:00")
                 trip_diary_details = get_trip_details(trip_id_to_use)
 
+        struct_itin = _build_results_structured_itinerary(display_location, days, travelers, budget, actual_state)
+        stay_query = (display_location or (struct_itin.get('destination') if struct_itin else '') or '').strip()
+        rec_hotels, stay_rooms, stay_nights = _get_results_smart_stays(stay_query, travelers, days, budget)
+
         return render_template('results.html',
                                recommendations=recommendation_data['matches'],
                                alternatives=recommendation_data['alternatives'],
@@ -282,7 +290,10 @@ def planner():
                                travel_date=travel_date,
                                trip_diary=trip_diary_details,
                                currency_info=get_currency_info(actual_state),
-                               structured_itinerary=_build_results_structured_itinerary(display_location, days, travelers, budget, actual_state))
+                               structured_itinerary=struct_itin,
+                               recommended_hotels=rec_hotels,
+                               hotel_rooms_needed=stay_rooms,
+                               hotel_nights=stay_nights)
 
     states = sorted(destinations_df['State'].unique().tolist())
     destinations = sorted(destinations_df['Destination'].unique().tolist())
@@ -296,6 +307,20 @@ def _build_results_structured_itinerary(destination, days, travelers, budget, st
         return build_structured_itinerary(destination, days, travelers, budget, state=state or '')
     except Exception:
         return None
+
+
+def _get_results_smart_stays(destination, travelers, days, budget):
+    try:
+        from utils.agents.tool_registry import _compute_hotel_recommendations
+        return _compute_hotel_recommendations(
+            destination,
+            mode='best_value',
+            guests=travelers or 2,
+            days=days or 3,
+            budget=budget or 20000,
+        )
+    except Exception:
+        return [], 1, max(1, int(days or 3) - 1)
 
 
 @app.route('/results', methods=['GET', 'POST'])
@@ -471,13 +496,22 @@ def api_rides():
     vehicle_type = (request.args.get('vehicle_type') or '').strip().lower()
     budget_pref = (request.args.get('budget_preference') or 'lowest_price').strip().lower()
     sort_by = (request.args.get('sort_by') or 'lowest_price').strip().lower()
+    time_of_day = (request.args.get('time_of_day') or 'day').strip().lower()
+    if time_of_day not in ('day', 'night'):
+        time_of_day = 'day'
     prov_raw = (request.args.get('providers') or '').strip()
     providers = [p.strip() for p in prov_raw.split(',') if p.strip()] if prov_raw else None
 
     if not location and not (pickup and dropoff):
         return {'rides': [], 'options': [], 'error': 'No location provided'}, 400
 
-    base_res = generate_ride_options(location or 'India', pickup=pickup, dropoff=dropoff, distance_km=distance_km)
+    base_res = generate_ride_options(
+        location or 'India',
+        pickup=pickup,
+        dropoff=dropoff,
+        distance_km=distance_km,
+        time_of_day=time_of_day,
+    )
     search_res = RideSearchService().search_and_compare(
         pickup=pickup,
         dropoff=dropoff,
@@ -488,6 +522,7 @@ def api_rides():
         vehicle_type=vehicle_type,
         sort_by=sort_by,
         allow_browser=False,
+        time_of_day=time_of_day,
     )
     comp = search_res['legacy_comparison']
     base_res['comparison'] = comp
@@ -501,17 +536,25 @@ def api_rides():
     base_res['estimated_alternatives'] = search_res['estimated_alternatives']
     base_res['verdict_scope'] = search_res['verdict_scope']
     base_res['retrieved_at'] = search_res['retrieved_at']
+    base_res['tariff_city'] = comp.get('tariff_city')
+    base_res['is_exact_city_tariff'] = comp.get('is_exact_city_tariff')
+    base_res['tariff_source'] = comp.get('tariff_source')
+    base_res['tariff_last_updated'] = comp.get('tariff_last_updated')
+    base_res['time_of_day'] = comp.get('time_of_day', time_of_day)
     return base_res
 
 
 @app.route('/travel/cabs')
 @app.route('/rides')
 def travel_cabs_page():
-    """Dedicated Intelligent Low-Cost Cab Comparison workspace."""
+    """Dedicated Intelligent Low-Cost Cab & Local Transport Comparison workspace."""
     from services.live_ride_service import RideSearchService
+    from utils.rides import get_realistic_default_route
+    from utils.trip_tracker import get_all_trips
     location = (request.args.get('location') or 'Visakhapatnam').strip()
-    pickup = (request.args.get('pickup') or f'{location} Railway Station').strip()
-    dropoff = (request.args.get('dropoff') or f'{location} City Center').strip()
+    def_pk, def_dp = get_realistic_default_route(location)
+    pickup = (request.args.get('pickup') or def_pk).strip()
+    dropoff = (request.args.get('dropoff') or def_dp).strip()
     try:
         passengers = max(1, min(50, int(request.args.get('passengers') or 2)))
     except (TypeError, ValueError):
@@ -522,8 +565,12 @@ def travel_cabs_page():
         luggage = 1
     vehicle_type = (request.args.get('vehicle_type') or '').strip().lower()
     sort_by = (request.args.get('sort_by') or 'lowest_price').strip().lower()
+    time_of_day = (request.args.get('time_of_day') or 'day').strip().lower()
+    if time_of_day not in ('day', 'night'):
+        time_of_day = 'day'
 
-    search_res = RideSearchService().search_and_compare(
+    svc = RideSearchService(enable_grounding=True)
+    search_res = svc.search_and_compare(
         pickup=pickup,
         dropoff=dropoff,
         city=location,
@@ -532,6 +579,7 @@ def travel_cabs_page():
         vehicle_type=vehicle_type,
         sort_by=sort_by,
         allow_browser=False,
+        time_of_day=time_of_day,
     )
     comp = search_res['legacy_comparison']
     comp['provider_registry'] = search_res['provider_registry']
@@ -539,7 +587,10 @@ def travel_cabs_page():
     comp['retrieved_at'] = search_res['retrieved_at']
     comp['verified_options'] = search_res['verified_options']
     comp['unavailable_providers'] = search_res['unavailable_providers']
-    return render_template('cabs.html', comparison=comp, sort_by=sort_by, vehicle_type=vehicle_type)
+    comp['google_grounding_benchmark'] = search_res.get('google_grounding_benchmark')
+    all_trips = get_all_trips()
+    active_trip = next((t for t in reversed(all_trips) if location.lower() in (t.get('destination') or '').lower()), all_trips[-1] if all_trips else None)
+    return render_template('cabs.html', comparison=comp, sort_by=sort_by, vehicle_type=vehicle_type, time_of_day=time_of_day, active_trip=active_trip)
 
 
 @app.route('/api/weather')
@@ -876,9 +927,21 @@ def voice_agent_ride_search():
         else {}
     )
 
-    pickup = (data.get('pickup') or parsed.get('pickup') or rstate.get('pickup_location') or '').strip()
-    dropoff = (data.get('dropoff') or data.get('destination') or parsed.get('destination') or rstate.get('destination') or '').strip()
-    city = (data.get('city') or data.get('location') or parsed.get('city') or rstate.get('city') or active.get('destination') or '').strip()
+    req_city = (data.get('city') or data.get('location') or parsed.get('city') or '').strip()
+    prev_city = (rstate.get('city') or '').strip()
+    same_city_mem = (not req_city) or (not prev_city) or (req_city.lower() in prev_city.lower()) or (prev_city.lower() in req_city.lower())
+
+    pickup = (data.get('pickup') or parsed.get('pickup') or (rstate.get('pickup_location') if same_city_mem else '') or '').strip()
+    dropoff = (data.get('dropoff') or data.get('destination') or parsed.get('destination') or (rstate.get('destination') if same_city_mem else '') or '').strip()
+    city = (req_city or prev_city or active.get('destination') or '').strip()
+
+    if city and (not pickup or not dropoff) and (query or data.get('allow_city_defaults')):
+        from utils.rides import get_realistic_default_route
+        def_pk, def_dp = get_realistic_default_route(city)
+        if not pickup:
+            pickup = def_pk
+        if not dropoff or dropoff.lower() == city.lower():
+            dropoff = def_dp
 
     if pickup == 'CURRENT_LOCATION' and not (data.get('pickup_lat') is not None and data.get('pickup_lon') is not None):
         return jsonify({
@@ -1154,6 +1217,8 @@ def _diary_totals_dict(updated):
         return {
             'prebooked_total': 0.0,
             'on_trip_total': 0.0,
+            'transport_total': 0.0,
+            'estimated_transport_total': 0.0,
             'grand_total': 0.0,
             'budget': 0.0,
             'remaining_balance': 0.0,
@@ -1165,6 +1230,8 @@ def _diary_totals_dict(updated):
     return {
         'prebooked_total': updated.get('prebooked_total', 0.0),
         'on_trip_total': updated.get('on_trip_total', 0.0),
+        'transport_total': updated.get('transport_total', 0.0),
+        'estimated_transport_total': updated.get('estimated_transport_total', 0.0),
         'grand_total': updated.get('grand_total', 0.0),
         'budget': updated.get('budget', 0.0),
         'remaining_balance': updated.get('remaining_balance', 0.0),
@@ -1258,6 +1325,53 @@ def trip_add_expense():
 
     flash(f'Added ₹{amount:.2f} for "{title}" to your trip diary!', 'success')
     return redirect(url_for('trip_diary', trip_id=trip_id))
+
+
+@app.route('/api/trip-diary/estimate-transport', methods=['POST'])
+def api_estimate_transport_to_budget():
+    """
+    Attaches a selected local transport indicative estimate to a trip's estimated budget
+    WITHOUT recording an actual paid expense in `expenses`.
+    """
+    from utils.trip_tracker import add_estimated_transport, get_trip_details, get_all_trips
+    payload = request.get_json(silent=True) or {}
+    trip_id = str(payload.get('trip_id') or '').strip()
+    if not trip_id:
+        trips = get_all_trips()
+        trip_id = trips[-1]['id'] if trips else ''
+    transport_name = str(payload.get('transport_name') or '').strip()
+    try:
+        est_total = payload.get('estimated_total_cost')
+        est_total_val = float(est_total) if est_total is not None else None
+    except (TypeError, ValueError):
+        est_total_val = None
+    if not trip_id or not transport_name or est_total_val is None or est_total_val <= 0:
+        return jsonify({
+            'success': False,
+            'error': 'Cannot attach estimate without valid trip_id, transport_name, and verified estimated cost.',
+        }), 400
+
+    entry = add_estimated_transport(
+        trip_id=trip_id,
+        transport_name=transport_name,
+        estimated_total_cost=est_total_val,
+        estimated_min_fare=payload.get('estimated_min_fare'),
+        estimated_max_fare=payload.get('estimated_max_fare'),
+        pickup=payload.get('pickup', ''),
+        dropoff=payload.get('dropoff', ''),
+        distance_km=payload.get('distance_km'),
+        price_source=payload.get('price_source', ''),
+        is_live=bool(payload.get('is_live', False)),
+    )
+    if not entry:
+        return jsonify({'success': False, 'error': 'Trip not found.'}), 404
+    updated = get_trip_details(trip_id)
+    return jsonify({
+        'success': True,
+        'recorded_as_actual_payment': False,
+        'estimate_entry': entry,
+        **_diary_totals_dict(updated),
+    })
 
 
 @app.route('/trip-diary/delete-expense', methods=['POST'])
@@ -2055,6 +2169,80 @@ def admin_toggle_status(user_id):
     ok, msg = admin_toggle_user_status(user_id, actor_user_id=admin_user['id'])
     flash(msg, 'success' if ok else 'danger')
     return redirect(url_for('admin_dashboard'))
+
+
+@app.route('/trip-rescue')
+def trip_rescue_page():
+    """Legacy Trip Rescue route redirects cleanly to Trip Diary."""
+    return redirect(url_for('trip_diary'))
+
+
+@app.route('/api/trip-health', methods=['GET'])
+def api_trip_health():
+    from utils.agents.trip_rescue import compute_trip_health
+    sid = _scoped_voice_session_id(request.args.get('session_id') or 'default')
+    trip_id = (request.args.get('trip_id') or '').strip() or None
+    return jsonify({'success': True, 'health': compute_trip_health(session_id=sid, trip_id=trip_id)})
+
+
+@app.route('/api/trip-rescue/propose', methods=['POST'])
+def api_trip_rescue_propose():
+    from utils.agents.trip_rescue import propose_trip_rescue
+    data = request.get_json(silent=True) or {}
+    sid = _scoped_voice_session_id(data.get('session_id') or 'default')
+    prot = data.get('protected_attractions') if isinstance(data.get('protected_attractions'), list) else None
+    prop = propose_trip_rescue(session_id=sid, trip_id=data.get('trip_id'), protected_attractions=prot)
+    if not prop.get('success'):
+        return jsonify(prop), 400
+    return jsonify({'success': True, 'proposal': prop}), 200
+
+
+@app.route('/api/trip-rescue/apply', methods=['POST'])
+def api_trip_rescue_apply():
+    from utils.agents.trip_rescue import apply_trip_rescue
+    data = request.get_json(silent=True) or {}
+    sid = _scoped_voice_session_id(data.get('session_id') or 'default')
+    prop = data.get('proposal')
+    res = apply_trip_rescue(prop, session_id=sid)
+    if not res.get('success'):
+        return jsonify(res), 400
+    return jsonify(res), 200
+
+
+@app.route('/api/attractions/lock', methods=['POST'])
+def api_attractions_lock():
+    from utils.agents.tool_registry import execute_registered_tool
+    data = request.get_json(silent=True) or {}
+    attr_name = (data.get('attraction_name') or '').strip()
+    if not attr_name:
+        return jsonify({'success': False, 'error': 'Attraction name is required.'}), 400
+    sid = _scoped_voice_session_id(data.get('session_id') or 'default')
+    res = execute_registered_tool('lock_attraction', {'attraction_name': attr_name}, session_id=sid)
+    return jsonify(res), (200 if res.get('success') else 400)
+
+
+@app.route('/api/trip-rescue/export', methods=['GET'])
+def api_trip_rescue_export():
+    """Exports ONLY non-PII public itinerary summary & budget outline (session-isolated)."""
+    from utils.travel_memory import load_memory
+    sid = _scoped_voice_session_id(request.args.get('session_id') or 'default')
+    mem = load_memory(session_id=sid)
+    active = mem.get('active_plan') or {}
+    safe_export = {
+        'platform': 'TripTics',
+        'destination': active.get('destination'),
+        'starting_city': active.get('starting_city'),
+        'days': active.get('days'),
+        'travelers': active.get('travelers'),
+        'target_budget_inr': active.get('budget'),
+        'estimated_total_inr': active.get('estimated_total'),
+        'locked_attractions': active.get('locked_attractions') or [],
+        'selected_attractions': active.get('selected_attractions') or [],
+        'itinerary_days': active.get('itinerary_days') or [],
+        'cost_breakdown': active.get('cost_breakdown') or {},
+        'disclaimer': 'Indicative public itinerary export — private user details & transaction records excluded.',
+    }
+    return jsonify({'success': True, 'itinerary_export': safe_export}), 200
 
 
 if __name__ == '__main__':

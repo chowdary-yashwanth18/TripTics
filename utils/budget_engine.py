@@ -30,7 +30,8 @@ def calculate_comprehensive_budget(
     outbound_option=None,
     return_option=None,
     attraction_entries=None,
-    currency="INR"
+    currency="INR",
+    selected_local_transport_cost=None,
 ):
     """
     Computes a realistic, categorized trip budget with verified vs estimated breakdown.
@@ -89,8 +90,11 @@ def calculate_comprehensive_budget(
     # 4. Food & Dining
     food_total = sanitize_price(avg_food_per_day_per_person * travelers * days)
 
-    # 5. Local Transport & Commute
-    local_transport_total = sanitize_price(avg_local_travel_per_day * days)
+    # 5. Local Transport & Commute (includes any selected city/cab indicative estimates)
+    if selected_local_transport_cost is not None:
+        local_transport_total = sanitize_price(max(0.0, float(selected_local_transport_cost)))
+    else:
+        local_transport_total = sanitize_price(avg_local_travel_per_day * days)
 
     # 6. Attractions & Activities
     attractions_total = 0

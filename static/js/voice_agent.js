@@ -32,6 +32,17 @@
                 "లోకల్ క్యాబ్ బుక్ చేయి"
             ]
         },
+        "tenglish": {
+            label: "Tenglish",
+            placeholder: "Mic press chesi command cheppandi...",
+            welcome: "Hi! Nenu TripTics AI. Mee starting city, destination, days and budget chepthe nenu trip plan chesi website lo open chesthanu.",
+            prompts: [
+                "Naku Araku trip plan cheyyi",
+                "Hotels open cheyyi",
+                "Trip planner lo destination Araku pettu",
+                "Budget ten thousand cheyyi"
+            ]
+        },
         "hi-IN": {
             label: "हिन्दी",
             placeholder: "माइक दबाएं और किसी भी जगह की ट्रिप बोलें...",
@@ -53,6 +64,10 @@
         var created = "vt2_" + Math.random().toString(36).slice(2, 10);
         try { window.localStorage.setItem(key, created); } catch (e) {}
         return created;
+    }
+
+    function toBcp47Lang(lang) {
+        return lang === "tenglish" ? "en-IN" : (lang || "en-IN");
     }
 
     function escapeHtml(str) {
@@ -130,6 +145,11 @@
         if (!triggerBtn || !panel) return;
 
         var closeBtn = document.getElementById("vt2-close-btn");
+        var minimizeBtn = document.getElementById("vt2-minimize-btn");
+        var expandBtn = document.getElementById("vt2-expand-btn");
+        var expandIcon = document.getElementById("vt2-expand-icon");
+        var chatModeBtn = document.getElementById("vt2-chatmode-btn");
+        var statePill = document.getElementById("vt2-state-pill");
         var resetBtn = document.getElementById("vt2-reset-btn");
         var autoSpeakBtn = document.getElementById("vt2-autospeak-btn");
         var stopRecBtn = document.getElementById("vt2-stop-rec-btn");
@@ -201,6 +221,12 @@
             statusDot.className = "vt2-status-dot";
             if (mode) statusDot.classList.add("is-" + mode);
             statusText.textContent = text;
+            if (statePill) {
+                statePill.className = "vt2-state-pill";
+                if (mode) statePill.classList.add("is-" + mode);
+                var pillMap = { listening: "LISTENING", thinking: "THINKING", executing: "EXECUTING", speaking: "SPEAKING", error: "ERROR" };
+                statePill.textContent = pillMap[mode] || "IDLE";
+            }
             if (voiceOrb) {
                 voiceOrb.className = "vt2-orb-3d";
                 if (mode) voiceOrb.classList.add("is-" + mode);
@@ -480,6 +506,81 @@
                         dLink.textContent = card.action_label || "Open";
                         el.appendChild(dLink);
                     }
+                } else if (card.type === "health") {
+                    var st = String(card.status || "GREEN").toUpperCase();
+                    var stCls = st === "RED" ? "bg-danger text-white" : (st === "ORANGE" ? "bg-warning text-dark" : "bg-success text-white");
+                    var hRow = document.createElement("div");
+                    hRow.className = "vt2-card-sub mb-2";
+                    hRow.innerHTML = "<span class='badge rounded-pill px-2 py-1 " + stCls + "'>" + escapeHtml(st) + " · " + escapeHtml(card.status_label || "") + "</span>" +
+                        " <span class='ms-1 fw-semibold'>(" + escapeHtml(card.utilization_pct || 0) + "% utilized)</span>";
+                    el.appendChild(hRow);
+                    [
+                        ["Budget", "₹" + Number(card.budget || 0).toLocaleString("en-IN")],
+                        ["Actual Expenses Paid", "₹" + Number(card.actual_expenses || 0).toLocaleString("en-IN")],
+                        ["Estimated Remaining", "₹" + Number(card.estimated_remaining || 0).toLocaleString("en-IN")],
+                        ["Projected Total", "₹" + Number(card.projected_total || 0).toLocaleString("en-IN")],
+                        ["Remaining Headroom", "₹" + Number(card.remaining_budget || 0).toLocaleString("en-IN")]
+                    ].forEach(function (pair) {
+                        var mRow = document.createElement("div");
+                        mRow.className = "vt2-card-row";
+                        mRow.innerHTML = "<span>" + escapeHtml(pair[0]) + "</span><strong>" + escapeHtml(pair[1]) + "</strong>";
+                        el.appendChild(mRow);
+                    });
+                    if (card.locked_attractions && card.locked_attractions.length) {
+                        var lkEl = document.createElement("div");
+                        lkEl.className = "small text-success fw-semibold mt-1";
+                        lkEl.textContent = "🔒 Protected: " + card.locked_attractions.join(", ");
+                        el.appendChild(lkEl);
+                    }
+                    if (card.action_url) {
+                        var actBtn = document.createElement("a");
+                        actBtn.className = "vt2-card-btn mt-2";
+                        actBtn.href = card.action_url;
+                        actBtn.textContent = card.action_label || "Open";
+                        el.appendChild(actBtn);
+                    }
+                } else if (card.type === "rescue") {
+                    [
+                        ["Original Projected Cost", "₹" + Number(card.original_cost || 0).toLocaleString("en-IN")],
+                        ["Revised Projected Cost", "₹" + Number(card.revised_cost || 0).toLocaleString("en-IN")],
+                        ["Estimated Savings", "₹" + Number(card.savings || 0).toLocaleString("en-IN")],
+                        [card.feasible ? "Remaining Budget" : "Remaining Deficit", "₹" + Number(card.feasible ? (card.remaining_budget || 0) : (card.remaining_deficit || 0)).toLocaleString("en-IN")]
+                    ].forEach(function (pair) {
+                        var mRow = document.createElement("div");
+                        mRow.className = "vt2-card-row";
+                        mRow.innerHTML = "<span>" + escapeHtml(pair[0]) + "</span><strong>" + escapeHtml(pair[1]) + "</strong>";
+                        el.appendChild(mRow);
+                    });
+                    if (card.changes && card.changes.length) {
+                        card.changes.forEach(function (chg) {
+                            var cRow = document.createElement("div");
+                            cRow.className = "vt2-card-row";
+                            cRow.innerHTML = "<div><strong>" + escapeHtml(chg.area) + ":</strong> " + escapeHtml(chg.after) +
+                                " <span class='text-success fw-semibold'>(-₹" + Number(chg.savings_inr || 0).toLocaleString("en-IN") + ")</span></div>";
+                            el.appendChild(cRow);
+                        });
+                    }
+                    if (card.protected_attractions && card.protected_attractions.length) {
+                        var pNote = document.createElement("div");
+                        pNote.className = "small text-success fw-semibold mt-1";
+                        pNote.textContent = "🔒 Protected Must-Visit: " + card.protected_attractions.join(", ");
+                        el.appendChild(pNote);
+                    }
+                    var rRow = document.createElement("div");
+                    rRow.className = "d-flex gap-2 mt-2";
+                    var applyRBtn = document.createElement("button");
+                    applyRBtn.type = "button";
+                    applyRBtn.className = "vt2-card-btn";
+                    applyRBtn.textContent = card.confirm_text || "Apply Trip Rescue";
+                    applyRBtn.addEventListener("click", function () { submitTurn("Yes, confirm apply rescue"); });
+                    var keepRBtn = document.createElement("button");
+                    keepRBtn.type = "button";
+                    keepRBtn.className = "vt2-card-btn is-outline";
+                    keepRBtn.textContent = card.cancel_text || "Cancel";
+                    keepRBtn.addEventListener("click", function () { submitTurn("Cancel"); });
+                    rRow.appendChild(applyRBtn);
+                    rRow.appendChild(keepRBtn);
+                    el.appendChild(rRow);
                 } else if (card.type === "confirmation") {
                     var cSub = document.createElement("div");
                     cSub.className = "vt2-card-sub";
@@ -527,6 +628,10 @@
             "RideConcierge": "Cab & Ride Finder",
             "Concierge": "Travel Concierge",
             "TripDiaryVerifier": "Trip Diary Verifier",
+            "TripRescue": "Trip Rescue Optimizer",
+            "TripHealthMonitor": "Trip Health Monitor",
+            "TripPlanner": "Trip Planner",
+            "GoogleGemini": "TripTics Gemini AI",
             "NavigationConcierge": "Page Navigator",
             "TravelMemory": "Travel Memory"
         };
@@ -550,9 +655,19 @@
 
                     var actionsLeft = document.createElement("div");
                     actionsLeft.className = "vt2-footer-actions";
-                    var hint = document.createElement("span");
-                    hint.textContent = "Groq Voice · Google Gemini";
-                    actionsLeft.appendChild(hint);
+                    var tools = (meta && meta.executed_tools) || [];
+                    if (tools.length) {
+                        tools.forEach(function (tname) {
+                            var tp = document.createElement("span");
+                            tp.className = "vt2-tool-pill";
+                            tp.innerHTML = "<i class='bi bi-check2'></i> " + escapeHtml(tname);
+                            actionsLeft.appendChild(tp);
+                        });
+                    } else {
+                        var hint = document.createElement("span");
+                        hint.textContent = "Groq Voice · Google Gemini";
+                        actionsLeft.appendChild(hint);
+                    }
                     footer.appendChild(actionsLeft);
 
                     var replayBtn = document.createElement("button");
@@ -560,7 +675,7 @@
                     replayBtn.className = "vt2-speak-mini";
                     replayBtn.innerHTML = "<i class='bi bi-volume-up'></i> Listen";
                     replayBtn.addEventListener("click", function () {
-                        speakText(meta.speech_text, meta.lang || currentLang);
+                        speakText(meta.speech_text, toBcp47Lang(meta.lang || currentLang));
                     });
                     footer.appendChild(replayBtn);
                     bubble.appendChild(footer);
@@ -682,7 +797,7 @@
             if (!text) return;
             stopSpeaking();
             var myToken = speechQueueToken;
-            var targetLang = lang || currentLang;
+            var targetLang = toBcp47Lang(lang || currentLang);
 
             if (capabilities.edge_tts_available) {
                 fetch("/api/voice-agent/tts", {
@@ -745,49 +860,49 @@
             var h = waveCanvas.height;
             ctx.clearRect(0, 0, w, h);
 
-            var barCount = 32;
+            var barCount = 12;
             var gap = w / barCount;
             speechBoost = Math.max(0, speechBoost * 0.92);
-            wavePhase += isListening ? (0.16 + speechBoost * 0.14) : (isBusy || isSpeaking ? 0.12 : 0.035);
+            wavePhase += isListening ? (0.18 + speechBoost * 0.14) : (isBusy || isSpeaking ? 0.13 : 0.04);
 
             if (isListening && micAnalyser && micDataArr) {
                 micAnalyser.getByteFrequencyData(micDataArr);
             }
 
             for (var i = 0; i < barCount; i++) {
-                var norm = 0.10;
+                var norm = 0.25;
                 if (isListening && micAnalyser && micDataArr) {
                     var binIdx = Math.min(micDataArr.length - 1, Math.floor(i * (micDataArr.length / barCount)));
                     var level = micDataArr[binIdx] / 255.0;
-                    norm = 0.10 + level * 0.90;
+                    norm = 0.22 + level * 0.78;
                 } else if (isListening) {
-                    var amp = 0.34 + speechBoost * 0.48;
-                    norm = 0.16 + amp * Math.abs(Math.sin(wavePhase + i * 0.46));
+                    var amp = 0.35 + speechBoost * 0.45;
+                    norm = 0.25 + amp * Math.abs(Math.sin(wavePhase + i * 0.55));
                 } else if (isBusy || isSpeaking) {
-                    norm = 0.22 + 0.50 * Math.abs(Math.sin(wavePhase + i * 0.40));
+                    norm = 0.28 + 0.55 * Math.abs(Math.sin(wavePhase + i * 0.5));
                 } else {
-                    norm = 0.10 + 0.05 * Math.sin(wavePhase + i * 0.35);
+                    norm = 0.25 + 0.08 * Math.sin(wavePhase + i * 0.45);
                 }
 
-                var barH = Math.max(3, Math.min(h - 6, norm * (h - 6)));
-                var x = i * gap + gap * 0.25;
+                var barH = Math.max(4, Math.min(h - 2, norm * (h - 2)));
+                var x = i * gap + gap * 0.32;
                 var y = (h - barH) / 2;
 
                 if (isListening) {
-                    ctx.fillStyle = "#DC2626";
+                    ctx.fillStyle = "#34D399";
                 } else if (isBusy) {
-                    ctx.fillStyle = "#131B2E";
+                    ctx.fillStyle = "#818CF8";
                 } else if (isSpeaking) {
-                    ctx.fillStyle = "#C49A52";
+                    ctx.fillStyle = "#38BDF8";
                 } else {
-                    ctx.fillStyle = "#D6CFC2";
+                    ctx.fillStyle = "rgba(129, 140, 248, 0.55)";
                 }
 
                 ctx.beginPath();
                 if (ctx.roundRect) {
-                    ctx.roundRect(x, y, Math.max(3, gap * 0.48), barH, 3);
+                    ctx.roundRect(x, y, Math.max(4, gap * 0.36), barH, 3);
                 } else {
-                    ctx.rect(x, y, Math.max(3, gap * 0.48), barH);
+                    ctx.rect(x, y, Math.max(4, gap * 0.36), barH);
                 }
                 ctx.fill();
             }
@@ -953,7 +1068,7 @@
                         setStatus("thinking", "Transcribing your speech via Groq Whisper...");
                         var fd = new FormData();
                         fd.append("audio", blob, "voice." + uploadExt);
-                        fd.append("language", currentLang);
+                        fd.append("language", toBcp47Lang(currentLang));
                         fetch("/api/voice-agent/stt", { method: "POST", body: fd })
                             .then(function (r) { return r.json(); })
                             .then(function (d) {
@@ -1018,7 +1133,7 @@
             micSessionError = null;
 
             recognition = new SpeechRec();
-            recognition.lang = currentLang;
+            recognition.lang = toBcp47Lang(currentLang);
             recognition.continuous = true;
             recognition.interimResults = true;
             recognition.maxAlternatives = 3;
@@ -1214,7 +1329,7 @@
                     return;
                 }
 
-                if (data.language && LANG_CONFIG[data.language] && data.language !== currentLang) {
+                if (data.language && LANG_CONFIG[data.language] && data.language !== currentLang && !(currentLang === "tenglish" && data.language === "en-IN")) {
                     currentLang = data.language;
                 }
 
@@ -1224,6 +1339,9 @@
 
                 renderActivePlan(data.active_plan || null, data.ride_state || null);
                 renderLanguageUI();
+                try {
+                    window.dispatchEvent(new CustomEvent("triptics:voice-state-updated", { detail: data }));
+                } catch (e) {}
                 if (data.saved_plans && data.saved_plans.length) {
                     resumeBtn.classList.remove("d-none");
                 }
@@ -1231,12 +1349,13 @@
                 appendMessage("assistant", data.reply, {
                     cards: data.cards || [],
                     tasks: data.tasks || [],
+                    executed_tools: data.executed_tools || [],
                     speech_text: data.speech_text || "",
-                    lang: data.language || currentLang
+                    lang: (currentLang === "tenglish" ? "tenglish" : (data.language || currentLang))
                 });
 
                 if (autoSpeak && currentMode === "voice" && data.speech_text) {
-                    speakText(data.speech_text, data.language || currentLang);
+                    speakText(data.speech_text, toBcp47Lang(data.language || currentLang));
                 } else {
                     setStatus("", "Ready · " + (LANG_CONFIG[currentLang] || LANG_CONFIG["en-IN"]).label);
                 }
@@ -1302,6 +1421,25 @@
 
         triggerBtn.addEventListener("click", function () { togglePanel(); });
         closeBtn.addEventListener("click", function () { togglePanel(false); });
+        if (minimizeBtn) {
+            minimizeBtn.addEventListener("click", function () { togglePanel(false); });
+        }
+        if (expandBtn) {
+            expandBtn.addEventListener("click", function () {
+                var exp = !panel.classList.contains("is-expanded");
+                panel.classList.toggle("is-expanded", exp);
+                if (expandIcon) {
+                    expandIcon.className = exp ? "bi bi-arrows-angle-contract" : "bi bi-arrows-angle-expand";
+                }
+            });
+        }
+        if (chatModeBtn) {
+            chatModeBtn.addEventListener("click", function () {
+                var compact = !voiceStage.classList.contains("is-chat-compact");
+                voiceStage.classList.toggle("is-chat-compact", compact);
+                chatModeBtn.classList.toggle("is-active", compact);
+            });
+        }
         if (pauseSpeechBtn) pauseSpeechBtn.addEventListener("click", togglePauseSpeaking);
         stopSpeechBtn.addEventListener("click", stopSpeaking);
 
@@ -1367,6 +1505,9 @@
         });
 
         micBtn.addEventListener("click", startListening);
+        if (voiceOrb) {
+            voiceOrb.addEventListener("click", startListening);
+        }
         textInput.addEventListener("input", function () {
             if (isSpeaking) stopSpeaking();
         });

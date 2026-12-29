@@ -271,9 +271,41 @@ Feel free to fork and build upon it with attribution.
 
 ---
 
-## 🤖 Running with Embedded NOVA Voice Agent & Autonomous Platform (Windows PowerShell)
+## 🚀 Standalone Startup, Trip Rescue, Demo Script & Deployment
 
-Start **NOVA** (`http://127.0.0.1:8000`) and **TripTics** (`http://127.0.0.1:5000`) in two PowerShell terminals:
+### Single-Command Startup (Standalone Flask + Built-in Voice Concierge)
+TripTics runs standalone on Flask with zero mandatory external voice servers:
+```powershell
+Set-Location "c:\Users\chowd\OneDrive\Desktop\TRIP TICS NEW VERSION\TripTics"
+pip install -r requirements.txt
+Copy-Item .env.example .env   # add GEMINI_API_KEY / GROQ_API_KEY if available
+python app.py
+```
+Open **http://127.0.0.1:5000** in Chrome or Edge.
+- The built-in floating **Voice Concierge** (`vt2-trigger-btn`) connects directly to `/api/voice-agent/*` (Gemini / Groq / Ollama / deterministic Tenglish-Telugu-English fallback + Browser Web Speech API).
+- External NOVA integration on port `:8000` is strictly optional (`ENABLE_EXTERNAL_NOVA=1` in `.env`).
+
+### Mandatory Demo Workflow (6 Verified Steps)
+1. **Multilingual Plan:** Speak or type `"Vizag nunchi Araku ki 3 days trip plan cheyyi, two members, 15000 rupees budget."` -> creates an active 3-day itinerary for 2 travelers under ₹15,000.
+2. **Lock Must-Visit Spot:** Speak or type `"Add Borra Caves and don't remove it."` -> adds and locks `"Borra Caves"` inside `locked_attractions` (protected from removals and rescue trims).
+3. **Unexpected Expense → Health Monitor:** Speak or type `"I spent an unexpected 3000 rupees."` -> records ₹3,000 actual spend separately from estimates and updates Trip Health Monitor (`GREEN` → `ORANGE`/`RED`).
+4. **Trip Rescue Audit:** Speak or type `"Optimize my trip without removing Borra Caves."` (or visit `/trip-rescue`) -> calculates verified lower-cost stay, RTC bus/train, and local transit swaps while preserving locked attractions.
+5. **Review Savings:** Displays **Original Projected Cost**, **Revised Projected Cost**, **Estimated Savings**, **Remaining Budget** (or honest deficit), and **🔒 Protected Attractions**.
+6. **Confirm & Apply:** Speak `"Yes, confirm"` or click **Apply Trip Rescue** -> applies changes and recalculates Trip Health & budget totals.
+
+### Production Deployment Guide (Render / Railway / VPS)
+1. Set environment variables (`FLASK_SECRET_KEY`, `FLASK_DEBUG=0`, `GEMINI_API_KEY`, `GROQ_API_KEY`, `ENABLE_EXTERNAL_NOVA=0`, and optional Razorpay/SMTP keys).
+2. Run with a production WSGI server (`gunicorn -w 2 -b 0.0.0.0:$PORT app:app` on Linux containers).
+3. Keep HTTPS enabled in production so Chrome/Edge microphone access and Web Speech Recognition work smoothly.
+
+### Privacy Safeguards & Honest Remaining Limitations
+- **Mic & Privacy:** Microphone opens only on explicit user click; no raw audio recordings are stored on disk. Conversations can be cleared via the Reset button (`POST /api/voice-agent/reset`).
+- **Session Isolation & Guest Mode:** Trip memories are scoped per session cookie + client session ID; `/api/trip-rescue/export` excludes PII and private payment IDs.
+- **Provider API Limits:** Uber/Ola/Rapido public live fare APIs require partner approval; TripTics separates indicative city-tariff calculations from live quotes and uses official deep links for final booking.
+- **Legal/Compliance Disclaimer:** Automated privacy controls are implemented at application level; formal regulatory certification requires independent review before commercial launch.
+
+### Optional Dual-Server External NOVA Mode (Windows PowerShell)
+Only needed if you explicitly enable `ENABLE_EXTERNAL_NOVA=1` in `.env`:
 
 ```powershell
 # Terminal 1: Start NOVA FastAPI backend (allowing TripTics localhost:5000 origin via CORS)
@@ -282,17 +314,17 @@ Set-Location "C:\Users\chowd\OneDrive\Desktop\NOVA_Integration"
 python -m uvicorn server.app:app --host 127.0.0.1 --port 8000
 
 # Terminal 2: Start TripTics Flask backend
+$env:ENABLE_EXTERNAL_NOVA = "1"
 Set-Location "c:\Users\chowd\OneDrive\Desktop\TRIP TICS NEW VERSION\TripTics"
 python app.py
 ```
-
-Open **http://127.0.0.1:5000** in Chrome or Edge — the floating **NOVA** voice orb appears across every TripTics page via `http://127.0.0.1:8000/widget/voice-agent.js` and [nova_triptics_bridge.js](static/js/nova_triptics_bridge.js).
 
 ### Autonomous Modules, Free Local AI & Ride Providers
 - **Modular Architecture:**
   - `integrations/`: Centralized `ProviderRegistry`, `RapidoAdapter`, `UberAdapter`, `OlaAdapter`, `HotelProviderAdapter`, and rate-limited/cached OSM `LocationService` (`Nominatim` + `Photon` + `OSRM`).
   - `automation/`: Reusable Playwright Chromium `BrowserAutomationController`, `BrowserSessionManager`, and `SafePageInteractor` (strict domain allowlist; detects CAPTCHA/anti-bot walls cleanly without bypassing).
   - `services/`: `RideSearchService`, `RideComparisonEngine` (`LIVE_VERIFIED` vs `ESTIMATED` vs `UNAVAILABLE`), `TaskExecutorService`, optional free local **Ollama** (`qwen2.5:3b` / `qwen3`), optional **Faster-Whisper** local STT, and **Piper TTS** / **Edge TTS**.
+  - `utils/agents/trip_rescue.py`: Live `compute_trip_health` (`GREEN`/`ORANGE`/`RED`) and non-destructive `propose_trip_rescue` / `apply_trip_rescue` protecting locked attractions.
   - `utils/agents/intent_agent.py`: Multilingual (`EN` / `TE` / `HI` / `Tenglish`) `IntentUnderstandingAgent` converting natural commands into structured JSON schemas.
 - **Playwright Browser Setup (Windows PowerShell):**
   ```powershell

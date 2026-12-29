@@ -35,6 +35,7 @@
         var activeIdx = -1;
         var debounceTimer = null;
         var lastReqToken = 0;
+        var acAbortCtrl = null;
 
         function closeMenu() {
             menu.classList.add("d-none");
@@ -107,15 +108,22 @@
                 return;
             }
             renderState("<div class='tt-ac-status'><span class='spinner-border spinner-border-sm me-2'></span>Searching locations...</div>");
+            if (acAbortCtrl) {
+                try { acAbortCtrl.abort(); } catch (e) {}
+            }
             var reqToken = ++lastReqToken;
             debounceTimer = setTimeout(function () {
-                fetch("/api/locations/autocomplete?q=" + encodeURIComponent(q) + "&kind=" + encodeURIComponent(kind) + "&limit=8")
+                acAbortCtrl = (typeof AbortController !== "undefined") ? new AbortController() : null;
+                fetch("/api/locations/autocomplete?q=" + encodeURIComponent(q) + "&kind=" + encodeURIComponent(kind) + "&limit=8", {
+                    signal: acAbortCtrl ? acAbortCtrl.signal : undefined
+                })
                     .then(function (r) { return r.json(); })
                     .then(function (d) {
                         if (reqToken !== lastReqToken) return;
                         renderResults((d && d.results) || []);
                     })
-                    .catch(function () {
+                    .catch(function (err) {
+                        if (err && err.name === "AbortError") return;
                         if (reqToken !== lastReqToken) return;
                         renderState("<div class='tt-ac-status text-danger'>Could not load suggestions.</div>");
                     });

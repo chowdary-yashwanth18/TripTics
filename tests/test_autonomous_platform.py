@@ -284,6 +284,32 @@ class TestAutonomousPlatform(unittest.TestCase):
         self.assertIn("providerConfirmModal", html)
         self.assertIn("detectPickupWithGeolocation", html)
 
+    def test_landmark_disambiguation_rushikonda_to_rk_beach_never_underestimates(self):
+        from utils.rides import generate_ride_options, infer_city_for_route, normalize_ride_place_query
+        from utils.agents.tool_registry import compute_cab_comparison
+
+        self.assertEqual(normalize_ride_place_query("RK Beach"), "Ramakrishna Beach")
+        self.assertEqual(normalize_ride_place_query("Rushikonda"), "Rushikonda Beach")
+        self.assertEqual(infer_city_for_route("Rushikonda", "RK Beach", ""), "Visakhapatnam")
+        self.assertEqual(infer_city_for_route("Rushikonda", "RK Beach", "RK Beach"), "Visakhapatnam")
+        self.assertEqual(infer_city_for_route("Rushikonda", "RK Beach", "Araku"), "Visakhapatnam")
+
+        # Even if OSRM is mocked offline, geodesic distance from verified Vizag pins is > 10 km (never bogus 1-3 km)
+        with patch("utils.rides._geocode_google_place", return_value=None), \
+             patch("utils.rides._resolve_google_route", return_value=None), \
+             patch("utils.rides.urllib.request.urlopen", side_effect=TimeoutError("offline mock")):
+            for stale_city in ("", "RK Beach", "Araku", "Vizag", "Visakhapatnam"):
+                comp = compute_cab_comparison(
+                    destination=stale_city,
+                    pickup="Rushikonda",
+                    dropoff="RK Beach",
+                    passengers=2,
+                )
+                self.assertGreaterEqual(comp["distance_km"], 10.0)
+                auto_opts = [o for o in comp["options"] if o["vehicle_raw"] == "Auto"]
+                self.assertTrue(auto_opts)
+                self.assertGreaterEqual(auto_opts[0]["estimated_fare_inr"], 130)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

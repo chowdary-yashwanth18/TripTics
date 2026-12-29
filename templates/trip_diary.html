@@ -1444,21 +1444,21 @@
                         <div class="p-3 bg-light rounded-3 border h-100">
                             <small class="text-muted d-block" style="font-size: 0.72rem;">Pre-Booked Stays &amp;
                                 Tickets</small>
-                            <h5 class="fw-bold text-dark mb-0">₹{{ "{:,.2f}".format(details.prebooked_total) }}</h5>
+                            <h5 class="fw-bold text-dark mb-0" id="stmt-prebooked-total">₹{{ "{:,.2f}".format(details.prebooked_total) }}</h5>
                         </div>
                     </div>
                     <div class="col-12 col-sm-4">
                         <div class="p-3 bg-light rounded-3 border h-100">
-                            <small class="text-muted d-block" style="font-size: 0.72rem;">Live On-Road PhonePe
+                            <small class="text-muted d-block" style="font-size: 0.72rem;">Live On-Road &amp; Gateway
                                 Spends</small>
-                            <h5 class="fw-bold text-dark mb-0">₹{{ "{:,.2f}".format(details.on_trip_total) }}</h5>
+                            <h5 class="fw-bold text-dark mb-0" id="stmt-onroad-total">₹{{ "{:,.2f}".format(details.on_trip_total) }}</h5>
                         </div>
                     </div>
                     <div class="col-12 col-sm-4">
                         <div class="p-3 bg-primary text-white rounded-3 shadow-xs h-100">
                             <small class="text-white-50 d-block" style="font-size: 0.72rem;">Total Door-to-Door
                                 Cost</small>
-                            <h5 class="fw-extrabold mb-0">₹{{ "{:,.2f}".format(details.grand_total) }}</h5>
+                            <h5 class="fw-extrabold mb-0" id="stmt-grand-total">₹{{ "{:,.2f}".format(details.grand_total) }}</h5>
                         </div>
                     </div>
                 </div>
@@ -1476,17 +1476,27 @@
                                 <th class="text-end">Amount (INR)</th>
                             </tr>
                         </thead>
-                        <tbody>
+                        <tbody id="stmt-ledger-tbody">
                             {% for exp in details.all_expenses %}
                             <tr>
                                 <td>{{ loop.index }}</td>
                                 <td>{{ exp.date }} {{ exp.time }}</td>
-                                <td class="fw-semibold">{{ exp.title }}</td>
+                                <td class="fw-semibold">
+                                    {{ exp.title }}
+                                    {% if exp.gateway_payment_id %}
+                                    <div class="text-primary font-monospace" style="font-size: 0.68rem;">Txn: {{ exp.gateway_payment_id }}</div>
+                                    {% endif %}
+                                </td>
                                 <td>{{ exp.category|title }}</td>
-                                <td><span
-                                        class="badge {% if exp.is_prebooked %}bg-secondary{% else %}bg-primary{% endif %} text-white"
-                                        style="font-size: 0.65rem;">{% if exp.is_prebooked %}Pre-Booked{% else %}On-Road
-                                        PhonePe{% endif %}</span></td>
+                                <td>
+                                    {% if exp.verification_status == 'gateway_verified' %}
+                                    <span class="badge bg-success text-white" style="font-size: 0.65rem;">Razorpay Demo Verified ✓</span>
+                                    {% elif exp.is_prebooked %}
+                                    <span class="badge bg-secondary text-white" style="font-size: 0.65rem;">Pre-Booked</span>
+                                    {% else %}
+                                    <span class="badge bg-primary text-white" style="font-size: 0.65rem;">On-Road PhonePe</span>
+                                    {% endif %}
+                                </td>
                                 <td class="text-end fw-bold">₹{{ "{:,.2f}".format(exp.amount) }}</td>
                             </tr>
                             {% endfor %}
@@ -1494,9 +1504,55 @@
                         <tfoot class="table-light fw-bold">
                             <tr>
                                 <td colspan="5" class="text-end">Total Door-to-Door Investment:</td>
-                                <td class="text-end text-primary">₹{{ "{:,.2f}".format(details.grand_total) }}</td>
+                                <td class="text-end text-primary" id="stmt-ledger-total">₹{{ "{:,.2f}".format(details.grand_total) }}</td>
                             </tr>
                         </tfoot>
+                    </table>
+                </div>
+
+                <h6 class="fw-bold text-dark mb-2">
+                    <i class="bi bi-shield-check text-success me-1"></i> Razorpay Sandbox &amp; Cryptographic Verification Audit (Demo)
+                </h6>
+                <div class="table-responsive mb-4">
+                    <table class="table table-sm table-bordered align-middle" style="font-size: 0.76rem;">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Status</th>
+                                <th>Payment Purpose &amp; Verification</th>
+                                <th>Gateway Order &amp; Payment ID</th>
+                                <th class="text-end">Amount</th>
+                            </tr>
+                        </thead>
+                        <tbody id="stmt-gateway-tbody">
+                            {% if gateway_orders %}
+                            {% for tx in gateway_orders %}
+                            <tr>
+                                <td>
+                                    {% if tx.status == 'verified' %}
+                                    <span class="badge bg-success text-white">Captured ✓</span>
+                                    {% elif tx.status == 'failed' %}
+                                    <span class="badge bg-danger text-white">Failed ✕</span>
+                                    {% else %}
+                                    <span class="badge bg-warning-subtle text-dark border">Pending</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <div class="fw-semibold text-dark">{{ tx.title }}</div>
+                                    <small class="text-muted">{{ (tx.gateway or 'razorpay')|upper }} Test Mode · {{ tx.verified_via or 'Awaiting Checkout' }}</small>
+                                </td>
+                                <td class="font-monospace text-muted" style="font-size: 0.68rem;">
+                                    <div>Order: {{ tx.provider_order_id or tx.order_id }}</div>
+                                    {% if tx.payment_id %}<div class="text-primary fw-semibold">Txn: {{ tx.payment_id }}</div>{% endif %}
+                                </td>
+                                <td class="text-end fw-bold">{{ tx.currency }} {{ "{:,.2f}".format(tx.amount_display) }}</td>
+                            </tr>
+                            {% endfor %}
+                            {% else %}
+                            <tr id="stmt-gateway-empty">
+                                <td colspan="4" class="text-center py-2 text-muted">No Razorpay demo or gateway transactions recorded for this trip yet.</td>
+                            </tr>
+                            {% endif %}
+                        </tbody>
                     </table>
                 </div>
 
@@ -1506,7 +1562,7 @@
                     <div class="d-flex justify-content-between align-items-center">
                         <span class="small text-dark">Split equally across <strong>{{ details.travelers }}
                                 travelers</strong>:</span>
-                        <h5 class="fw-extrabold text-success mb-0">₹{{ "{:,.2f}".format(details.per_person_share) }} per
+                        <h5 class="fw-extrabold text-success mb-0" id="stmt-share-total">₹{{ "{:,.2f}".format(details.per_person_share) }} per
                             person</h5>
                     </div>
                 </div>
@@ -1542,6 +1598,18 @@
             GRAND_TOTAL = data.grand_total;
         }
         if (shareEl && data.per_person_share !== undefined) shareEl.textContent = formatInr(data.per_person_share);
+
+        const sPre = document.getElementById('stmt-prebooked-total');
+        const sOn = document.getElementById('stmt-onroad-total');
+        const sGrand = document.getElementById('stmt-grand-total');
+        const sLed = document.getElementById('stmt-ledger-total');
+        const sShare = document.getElementById('stmt-share-total');
+        if (sPre && data.prebooked_total !== undefined) sPre.textContent = formatInr(data.prebooked_total);
+        if (sOn && data.on_trip_total !== undefined) sOn.textContent = formatInr(data.on_trip_total);
+        if (sGrand && data.grand_total !== undefined) sGrand.textContent = formatInr(data.grand_total);
+        if (sLed && data.grand_total !== undefined) sLed.textContent = formatInr(data.grand_total);
+        if (sShare && data.per_person_share !== undefined) sShare.textContent = formatInr(data.per_person_share) + ' per person';
+
         updateSplit();
 
         const badgeCount = document.getElementById('on-trip-badge-count');
@@ -1603,32 +1671,33 @@
 
     function renderTransactionHistory(txList) {
         const tbody = document.getElementById('gateway-tx-history-body');
-        if (!tbody || !Array.isArray(txList)) return;
-        if (!txList.length) {
-            tbody.innerHTML = '<tr id="gateway-tx-empty-row"><td colspan="4" class="text-center py-3 text-muted small">No Razorpay transactions initiated for this trip yet.</td></tr>';
-            return;
-        }
-        tbody.innerHTML = txList.map(tx => {
-            const badge = tx.status === 'verified'
-                ? '<span class="badge bg-success text-white rounded-pill">Captured ✓</span>'
-                : (tx.status === 'failed'
-                    ? '<span class="badge bg-danger text-white rounded-pill">Failed ✕</span>'
-                    : '<span class="badge bg-warning-subtle text-dark border rounded-pill">Pending</span>');
-            const payRow = tx.payment_id ? `<div class="text-primary fw-semibold">Txn: ${tx.payment_id}</div>` : '';
-            return `
-            <tr>
-                <td class="ps-3">${badge}</td>
-                <td>
-                    <div class="fw-semibold text-dark">${tx.title || 'Trip Payment'}</div>
-                    <small class="text-muted">${(tx.gateway || 'razorpay').toUpperCase()} Test Mode • ${tx.verified_via || 'Awaiting Checkout'}</small>
-                </td>
-                <td class="font-monospace text-muted" style="font-size: 0.7rem;">
-                    <div>Order: ${tx.provider_order_id || tx.order_id}</div>
-                    ${payRow}
-                </td>
-                <td class="text-end pe-3 fw-bold">${tx.currency || 'INR'} ${Number(tx.amount_display || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
-            </tr>`;
-        }).join('');
+        const stmtTbody = document.getElementById('stmt-gateway-tbody');
+        if (!Array.isArray(txList)) return;
+        const rowsHtml = !txList.length
+            ? '<tr id="gateway-tx-empty-row"><td colspan="4" class="text-center py-3 text-muted small">No Razorpay transactions initiated for this trip yet.</td></tr>'
+            : txList.map(tx => {
+                const badge = tx.status === 'verified'
+                    ? '<span class="badge bg-success text-white rounded-pill">Captured ✓</span>'
+                    : (tx.status === 'failed'
+                        ? '<span class="badge bg-danger text-white rounded-pill">Failed ✕</span>'
+                        : '<span class="badge bg-warning-subtle text-dark border rounded-pill">Pending</span>');
+                const payRow = tx.payment_id ? `<div class="text-primary fw-semibold">Txn: ${tx.payment_id}</div>` : '';
+                return `
+                <tr>
+                    <td class="ps-3">${badge}</td>
+                    <td>
+                        <div class="fw-semibold text-dark">${tx.title || 'Trip Payment'}</div>
+                        <small class="text-muted">${(tx.gateway || 'razorpay').toUpperCase()} Test Mode • ${tx.verified_via || 'Awaiting Checkout'}</small>
+                    </td>
+                    <td class="font-monospace text-muted" style="font-size: 0.7rem;">
+                        <div>Order: ${tx.provider_order_id || tx.order_id}</div>
+                        ${payRow}
+                    </td>
+                    <td class="text-end pe-3 fw-bold">${tx.currency || 'INR'} ${Number(tx.amount_display || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</td>
+                </tr>`;
+            }).join('');
+        if (tbody) tbody.innerHTML = rowsHtml;
+        if (stmtTbody) stmtTbody.innerHTML = rowsHtml;
     }
 
     function refreshTransactionHistory(tripId) {
@@ -2471,6 +2540,27 @@
             </div>
         `;
             list.prepend(item);
+        }
+
+        const stmtTbody = document.getElementById('stmt-ledger-tbody');
+        if (stmtTbody) {
+            const rowNum = stmtTbody.querySelectorAll('tr').length + 1;
+            const tr = document.createElement('tr');
+            const isGw = exp.verification_status === 'gateway_verified';
+            const typeBadge = isGw
+                ? '<span class="badge bg-success text-white" style="font-size: 0.65rem;">Razorpay Demo Verified ✓</span>'
+                : '<span class="badge bg-primary text-white" style="font-size: 0.65rem;">On-Road PhonePe</span>';
+            const txnLine = exp.gateway_payment_id ? `<div class="text-primary font-monospace" style="font-size: 0.68rem;">Txn: ${exp.gateway_payment_id}</div>` : '';
+            const catTitle = String(exp.category || 'misc').replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+            tr.innerHTML = `
+                <td>${rowNum}</td>
+                <td>${exp.date || 'Today'} ${exp.time || ''}</td>
+                <td class="fw-semibold">${exp.title || 'Expense'}${txnLine}</td>
+                <td>${catTitle}</td>
+                <td>${typeBadge}</td>
+                <td class="text-end fw-bold">${formatInr(exp.amount)}</td>
+            `;
+            stmtTbody.appendChild(tr);
         }
     }
 

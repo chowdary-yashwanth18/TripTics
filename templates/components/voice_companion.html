@@ -1,40 +1,41 @@
-<!-- TripTics Private Voice Travel Concierge -->
+<!-- TripTics AI Dark Glass Voice Concierge -->
 <div class="vt2-root" id="vt2-voice-widget">
     <button
         type="button"
         id="vt2-trigger-btn"
         class="vt2-trigger-btn"
+        title="TripTics AI Voice Assistant"
         aria-label="Open TripTics Voice Concierge"
         aria-expanded="false"
     >
         <span class="vt2-trigger-orb">
             <i class="bi bi-mic-fill"></i>
         </span>
-        <span>Voice Concierge</span>
     </button>
 
     <section
         id="vt2-panel"
         class="vt2-panel"
         role="dialog"
-        aria-label="TripTics Voice Travel Concierge"
+        aria-label="TripTics AI Voice Concierge"
         aria-hidden="true"
     >
-        <!-- Editorial Concierge Header -->
+        <!-- Dark Glass Header -->
         <header class="vt2-header">
             <div class="vt2-brand-wrap">
-                <div class="vt2-brand-mark">
-                    <i class="bi bi-compass"></i>
-                </div>
-                <div style="min-width: 0;">
-                    <h2 class="vt2-brand-title">TripTics Concierge</h2>
-                    <div class="vt2-state-line">
-                        <span id="vt2-status-dot" class="vt2-status-dot"></span>
-                        <span id="vt2-status-text">Ready to plan</span>
-                    </div>
-                </div>
+                <span class="vt2-header-orb-dot" aria-hidden="true"></span>
+                <h2 class="vt2-brand-title">TripTics AI</h2>
+                <span id="vt2-state-pill" class="vt2-state-pill">IDLE</span>
             </div>
             <div class="vt2-header-actions">
+                <button
+                    type="button"
+                    id="vt2-chatmode-btn"
+                    class="vt2-icon-btn"
+                    title="Toggle orb / chat focus"
+                >
+                    <i class="bi bi-chat-square-text"></i>
+                </button>
                 <button
                     type="button"
                     id="vt2-autospeak-btn"
@@ -53,28 +54,38 @@
                 </button>
                 <button
                     type="button"
+                    id="vt2-minimize-btn"
+                    class="vt2-icon-btn"
+                    title="Minimize assistant"
+                >
+                    <i class="bi bi-dash-lg"></i>
+                </button>
+                <button
+                    type="button"
+                    id="vt2-expand-btn"
+                    class="vt2-icon-btn"
+                    title="Expand / restore view"
+                >
+                    <i class="bi bi-arrows-angle-expand" id="vt2-expand-icon"></i>
+                </button>
+                <button
+                    type="button"
                     id="vt2-close-btn"
                     class="vt2-icon-btn"
-                    title="Minimize concierge"
+                    title="Close assistant"
                 >
                     <i class="bi bi-x-lg"></i>
                 </button>
             </div>
         </header>
 
-        <!-- Mode Switcher (Voice / Text) + Language + Saved Trip -->
+        <!-- Language Selector + Resume (Top Centered) -->
         <div class="vt2-toolbar">
-            <div class="d-flex align-items-center gap-2 flex-wrap">
-                <div class="vt2-seg-group" role="group" aria-label="Interaction Mode">
-                    <button type="button" class="vt2-seg-btn is-selected" data-mode="voice">Voice</button>
-                    <button type="button" class="vt2-seg-btn" data-mode="text">Text</button>
-                </div>
-                <div class="vt2-seg-group" role="group" aria-label="Voice and Reply Language" title="Select language — AI listens and replies in this language">
-                    <span class="vt2-lang-icon"><i class="bi bi-translate"></i></span>
-                    <button type="button" class="vt2-seg-btn vt2-lang-pill is-selected" data-lang="en-IN">EN</button>
-                    <button type="button" class="vt2-seg-btn vt2-lang-pill" data-lang="te-IN">తెలుగు</button>
-                    <button type="button" class="vt2-seg-btn vt2-lang-pill" data-lang="hi-IN">हिन्दी</button>
-                </div>
+            <div class="vt2-seg-group vt2-lang-bar" role="group" aria-label="Voice and Reply Language">
+                <button type="button" class="vt2-seg-btn vt2-lang-pill is-selected" data-lang="en-IN">EN</button>
+                <button type="button" class="vt2-seg-btn vt2-lang-pill" data-lang="te-IN">తెలుగు</button>
+                <button type="button" class="vt2-seg-btn vt2-lang-pill" data-lang="tenglish">Tenglish</button>
+                <button type="button" class="vt2-seg-btn vt2-lang-pill" data-lang="hi-IN">हिन्दी</button>
             </div>
             <button
                 type="button"
@@ -87,27 +98,40 @@
             </button>
         </div>
 
-        <!-- Active Trip Summary -->
-        <div id="vt2-plan-bar" class="vt2-plan-bar d-none">
-            <div class="vt2-plan-meta" id="vt2-plan-meta"></div>
-        </div>
-
-        <!-- Conversation & Interactive Cards -->
-        <div id="vt2-messages" class="vt2-messages" aria-live="polite"></div>
-
-        <!-- Waveform + Dimensional Voice Orb + Quick Guidance Prompts -->
+        <!-- Centered Luminous Orb Hero + Live Status + Active Trip Context Pills -->
         <div id="vt2-voice-stage" class="vt2-voice-stage">
-            <div class="vt2-orb-stage">
-                <div id="vt2-voice-orb" class="vt2-orb-3d" title="Voice AI Status Orb" aria-hidden="true"></div>
-                <div id="vt2-live-transcript" class="vt2-transcript-live">Tap mic or type in EN, తెలుగు, Tenglish, or हिन्दी</div>
+            <div class="vt2-orb-stage" id="vt2-orb-hero">
+                <div class="vt2-orb-rings">
+                    <button
+                        type="button"
+                        id="vt2-voice-orb"
+                        class="vt2-orb-3d"
+                        title="Tap orb to speak or interrupt"
+                        aria-label="Tap voice orb to speak"
+                    ></button>
+                </div>
+                <div class="vt2-wave-wrap">
+                    <canvas id="vt2-waveform" class="vt2-waveform-canvas" width="220" height="14"></canvas>
+                </div>
+                <div class="vt2-status-hero">
+                    <span id="vt2-status-dot" class="vt2-status-dot d-none"></span>
+                    <span id="vt2-status-text" class="vt2-status-label">Ready · English</span>
+                </div>
+                <div id="vt2-live-transcript" class="vt2-transcript-live">Tap circle or mic · EN, తెలుగు, Tenglish, हिन्दी</div>
             </div>
-            <div class="vt2-wave-wrap">
-                <canvas id="vt2-waveform" class="vt2-waveform-canvas" width="320" height="32"></canvas>
+
+            <!-- Active Trip Summary Pills -->
+            <div id="vt2-plan-bar" class="vt2-plan-bar d-none">
+                <div class="vt2-plan-meta" id="vt2-plan-meta"></div>
+            </div>
+
+            <!-- Active Recording / Interrupt Controls (Shown when live) -->
+            <div class="vt2-live-controls">
                 <button
                     type="button"
                     id="vt2-stop-rec-btn"
                     class="vt2-speak-mini d-none"
-                    style="background:#DC2626;color:#fff;border-color:#DC2626;font-weight:700;"
+                    style="background:#EF4444;color:#fff;border-color:#EF4444;font-weight:700;"
                     title="Stop recording and send to Groq Whisper"
                 >
                     <i class="bi bi-stop-fill"></i> <span id="vt2-rec-timer">REC 00:00</span> · Stop
@@ -129,10 +153,17 @@
                     <i class="bi bi-stop-circle-fill"></i> Interrupt
                 </button>
             </div>
+        </div>
+
+        <!-- Conversation & Interactive Action Cards -->
+        <div id="vt2-messages" class="vt2-messages" aria-live="polite"></div>
+
+        <!-- Quick Voice Command Chips -->
+        <div class="vt2-prompts-bar">
             <div class="vt2-prompts" id="vt2-prompts"></div>
         </div>
 
-        <!-- Mic & Message Composer -->
+        <!-- Purple Mic + Rounded Dark Input + Cyan Send Composer -->
         <form id="vt2-composer" class="vt2-composer" autocomplete="off">
             <button
                 type="button"
@@ -147,7 +178,7 @@
                 type="text"
                 id="vt2-text-input"
                 class="vt2-input"
-                placeholder="Tap mic or ask: Plan a 3-day trip from Hyderabad to Goa..."
+                placeholder="Mic press chesi command cheppandi..."
             />
             <button
                 type="submit"

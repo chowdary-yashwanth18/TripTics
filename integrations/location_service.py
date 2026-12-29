@@ -59,11 +59,23 @@ class LocationService:
         bias_coords: Optional[Tuple[float, float]] = None,
     ) -> Optional[Dict[str, Any]]:
         """Resolves a human location/landmark into {lat, lon, display_name, source}."""
-        raw = str(query or "").strip()
+        try:
+            from utils.rides import _DISAMBIGUATED_OSM_COORDS, normalize_ride_place_query
+            raw = normalize_ride_place_query(query)
+        except Exception:
+            _DISAMBIGUATED_OSM_COORDS = {}
+            raw = str(query or "").strip()
         if not raw:
             return None
-        full_q = f"{raw}, {city_hint}" if (city_hint and city_hint.lower() not in raw.lower()) else raw
+        clean_hint = str(city_hint or "").strip()
+        full_q = f"{raw}, {clean_hint}" if (clean_hint and clean_hint.lower() not in raw.lower()) else raw
         ckey = full_q.lower()
+
+        if ckey in _DISAMBIGUATED_OSM_COORDS:
+            lat, lon = _DISAMBIGUATED_OSM_COORDS[ckey]
+            res = {"lat": lat, "lon": lon, "display_name": full_q, "source": "verified_landmark_index", "confidence": "high"}
+            cls._GEOCODE_CACHE[ckey] = (time.time(), res)
+            return res
 
         cached = cls._GEOCODE_CACHE.get(ckey)
         if cached and (time.time() - cached[0]) < cls._CACHE_TTL_SEC:
