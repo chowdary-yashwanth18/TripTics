@@ -20,31 +20,53 @@ import urllib.parse
 from utils.atm_service import get_nearby_atms
 from utils.destination_guide import get_destination_master_guide
 
-# Try loading Gemini if available
-def _call_gemini_if_configured(prompt, system_instruction):
-    gemini_key = os.environ.get('GEMINI_API_KEY', '')
-    if not gemini_key:
-        env_path = os.path.join(os.path.dirname(__file__), '..', '.env')
-        if os.path.exists(env_path):
+# Try loading Google Gemini via modern google-genai SDK (configurable model)
+def _read_chatbot_env(name, default=""):
+    val = os.environ.get(name, "").strip()
+    if val:
+        return val
+    env_path = os.path.join(os.path.dirname(__file__), '..', '.env')
+    if os.path.exists(env_path):
+        try:
             with open(env_path, 'r', encoding='utf-8') as f:
                 for line in f:
-                    if line.strip().startswith('GEMINI_API_KEY'):
-                        gemini_key = line.split('=', 1)[1].strip().strip('"').strip("'")
-                        break
+                    s = line.strip()
+                    if not s or s.startswith('#') or '=' not in s:
+                        continue
+                    k, v = s.split('=', 1)
+                    if k.strip() == name:
+                        return v.strip().strip('"').strip("'")
+        except Exception:
+            pass
+    return default
 
+
+def _call_gemini_if_configured(prompt, system_instruction):
+    gemini_key = _read_chatbot_env('GEMINI_API_KEY')
     if not gemini_key:
         return None
 
+    primary_model = _read_chatbot_env('GEMINI_MODEL', 'gemini-3.5-flash-lite') or 'gemini-3.5-flash-lite'
     try:
-        import google.generativeai as genai
-        genai.configure(api_key=gemini_key)
-        model = genai.GenerativeModel(
-            model_name='gemini-1.5-flash',
-            system_instruction=system_instruction
-        )
-        response = model.generate_content(prompt)
-        if response and response.text:
-            return response.text.strip()
+        from google import genai
+        from google.genai import types
+
+        client = genai.Client(api_key=gemini_key)
+        for model_name in dict.fromkeys([primary_model, 'gemini-2.5-flash', 'gemini-2.0-flash']):
+            try:
+                response = client.models.generate_content(
+                    model=model_name,
+                    contents=prompt,
+                    config=types.GenerateContentConfig(
+                        system_instruction=system_instruction,
+                        temperature=0.35,
+                    ),
+                )
+                txt = getattr(response, 'text', None)
+                if txt:
+                    return txt.strip()
+            except Exception:
+                continue
     except Exception:
         pass
     return None

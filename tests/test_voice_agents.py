@@ -821,9 +821,12 @@ class TestStage4LuxuryConciergeAndMutations(unittest.TestCase):
             self.assertTrue(card["items"])
             self.assertTrue(all("₹" not in it["price"] for it in card["items"]))
             self.assertTrue(card.get("compare_urls"))
+            self.assertIn(card.get("route_source"), ("google_routes", "google_places_osrm", "osm_osrm", "unverified"))
             if card.get("distance_verified"):
+                # Google Places pins: Simhachalam (17.771, 83.236) -> CMR Shopping Mall Jagadamba (17.715, 83.304) ~14.7 km
                 self.assertGreaterEqual(card["distance_km"], 9.0)
-                self.assertLessEqual(card["distance_km"], 14.0)
+                self.assertLessEqual(card["distance_km"], 16.0)
+                self.assertGreaterEqual(card["duration_mins"], 20)
 
     def test_local_attraction_proximity_and_no_duplicates(self):
         from utils.data_loader import load_destinations
@@ -987,6 +990,57 @@ class TestStage4LuxuryConciergeAndMutations(unittest.TestCase):
                 self.assertIsNotNone(res.get("client_action"))
                 self.assertEqual(res["client_action"]["type"], "open_ride")
                 self.assertEqual(len(res["client_action"]["urls"]), 3)
+
+    def test_worldwide_town_district_city_state_country_accuracy(self):
+        from utils.geography import get_distance_details
+
+        # Geography must not collide substring names (e.g. "Prayagraj" != "Agra")
+        pv = get_distance_details("Prayagraj", "Varanasi")
+        self.assertTrue(pv["verified"])
+        self.assertLessEqual(pv["distance_km"], 180)
+        self.assertGreaterEqual(pv["distance_km"], 100)
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            mem_path = os.path.join(tmpdir, "mem.json")
+            # Sequential same-session queries across countries/states/towns must NOT leak previous city!
+            syd = orchestrate_voice_turn(
+                "Find cabs from Opera House to Bondi Beach in Sydney",
+                session_id="global-seq",
+                memory_path=mem_path,
+            )
+            sc = [c for c in syd["cards"] if c["type"] == "rides"][0]
+            self.assertEqual(syd["ride_state"]["city"], "Sydney")
+            self.assertNotIn("rapido", " ".join(it["provider"].lower() for it in sc["items"]))
+            self.assertIn("uber", {it["provider"].lower() for it in sc["items"]})
+
+            par = orchestrate_voice_turn(
+                "Cabs from Eiffel Tower to Louvre Museum in Paris",
+                session_id="global-seq",
+                memory_path=mem_path,
+            )
+            pc = [c for c in par["cards"] if c["type"] == "rides"][0]
+            self.assertEqual(par["ride_state"]["city"], "Paris")
+            self.assertTrue({"bolt", "uber", "free now"}.issubset({it["provider"].lower() for it in pc["items"]}))
+
+            tx = orchestrate_voice_turn(
+                "Cabs from Austin to San Antonio",
+                session_id="global-seq",
+                memory_path=mem_path,
+            )
+            tc = [c for c in tx["cards"] if c["type"] == "rides"][0]
+            self.assertIn("lyft", {it["provider"].lower() for it in tc["items"]})
+            if tc.get("distance_verified"):
+                self.assertGreaterEqual(tc["distance_km"], 115.0)
+                self.assertLessEqual(tc["distance_km"], 145.0)
+
+            ap = orchestrate_voice_turn(
+                "What is the distance and driving time from Amalapuram to Rajahmundry?",
+                session_id="global-seq",
+                memory_path=mem_path,
+            )
+            self.assertIn("Amalapuram", ap["reply"])
+            self.assertIn("Rajahmundry", ap["reply"])
+            self.assertIn("km", ap["reply"].lower())
 
 
 if __name__ == "__main__":

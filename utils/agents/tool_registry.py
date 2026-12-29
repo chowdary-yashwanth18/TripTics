@@ -1,0 +1,1150 @@
+# ============================================================
+# utils/agents/tool_registry.py  -  Restricted Agentic Tool Registry
+# ============================================================
+"""
+Restricted, schema-validated tool registry for TripTics Autonomous Travel Concierge.
+- Enforces strict parameter schemas and allowlists for all 15 registered tools.
+- Never executes arbitrary code, shell commands, or unvalidated external URLs.
+- Supports Google Gemini (`google-genai` SDK, configurable model defaulting to
+  `gemini-3.5-flash-lite`) when GEMINI_API_KEY is configured, plus deterministic fallback.
+"""
+
+from datetime import date, timedelta
+import json
+import math
+import re
+from urllib.parse import quote_plus, urlparse
+
+from utils.agents.accommodation_agent import AccommodationResearchAgent
+from utils.agents.base import canonical_place_name, select_fast_candidate_df
+from utils.agents.budget_guardian import BudgetGuardianAgent
+from utils.agents.discovery_agent import DestinationDiscoveryAgent
+from utils.agents.planner_agent import TravelPlanningAgent
+from utils.agents.trip_mutator import save_plan_to_diary_verified
+from utils.bus_service import get_verified_bus_options
+from utils.data_loader import load_destinations
+from utils.destination_guide import get_destination_master_guide
+from utils.flight_service import search_verified_flights
+from utils.hotel_generator import generate_hotels, normalize_location
+from utils.places_api import VERIFIED_ATTRACTIONS_REGISTRY, get_tourist_attractions
+from utils.recommender import recommend_destinations
+from utils.rides import generate_ride_options
+from utils.speech_services import read_env_secret
+from utils.state_info import STATE_INFO
+from utils.train_service import get_train_options
+from utils.travel_memory import (
+    get_active_plan,
+    load_memory,
+    save_active_plan,
+    set_session_fields,
+    update_ride_state,
+)
+from utils.trip_tracker import get_all_trips, get_trip_details
+
+
+ALLOWED_INTERNAL_ROUTES = {
+    "/",
+    "/planner",
+    "/results",
+    "/hotels",
+    "/travel/cabs",
+    "/rides",
+    "/dashboard",
+    "/trip-diary",
+    "/guide",
+    "/account",
+}
+
+ALLOWED_HOTEL_MODES = {"lowest_price", "highest_rating", "best_value"}
+ALLOWED_CAB_SORTS = {"lowest_price", "best_suitable", "pickup_time", "capacity"}
+
+TOOL_SCHEMAS = {
+    "search_destinations": {
+        "description": "Search real geographic destinations from the TripTics dataset and directory matching query/budget/style.",
+        "required": [],
+        "properties": {
+            "query": {"type": "string", "max_len": 80},
+            "starting_city": {"type": "string", "max_len": 60},
+            "budget": {"type": "integer", "min": 500, "max": 5000000},
+            "days": {"type": "integer", "min": 1, "max": 30},
+            "travelers": {"type": "integer", "min": 1, "max": 100},
+            "travel_style": {"type": "string", "max_len": 32},
+        },
+    },
+    "create_trip_plan": {
+        "description": "Create or update a full multi-day trip plan with destination, origin, days, travelers, and budget.",
+        "required": ["destination"],
+        "properties": {
+            "starting_city": {"type": "string", "max_len": 60},
+            "destination": {"type": "string", "max_len": 80},
+            "days": {"type": "integer", "min": 1, "max": 30},
+            "travelers": {"type": "integer", "min": 1, "max": 100},
+            "budget": {"type": "integer", "min": 500, "max": 5000000},
+            "travel_style": {"type": "string", "max_len": 32},
+        },
+    },
+    "get_current_trip": {
+        "description": "Fetch the active trip plan and context saved in the current user session.",
+        "required": [],
+        "properties": {},
+    },
+    "update_trip_budget": {
+        "description": "Update the target INR budget on the active trip plan and recalculate affordability and itinerary impact.",
+        "required": ["budget"],
+        "properties": {
+            "budget": {"type": "integer", "min": 500, "max": 5000000},
+        },
+    },
+    "change_trip_duration": {
+        "description": "Change number of days (absolute or relative delta) on the active trip and regenerate itinerary.",
+        "required": [],
+        "properties": {
+            "days": {"type": "integer", "min": 1, "max": 30},
+            "delta_days": {"type": "integer", "min": -15, "max": 15},
+        },
+    },
+    "change_traveler_count": {
+        "description": "Update traveler/passenger count on the active trip and recalculate hotel rooms & total budget.",
+        "required": ["travelers"],
+        "properties": {
+            "travelers": {"type": "integer", "min": 1, "max": 100},
+        },
+    },
+    "add_attraction": {
+        "description": "Add a named attraction to the active itinerary and recalculate entry fees, transit, and budget.",
+        "required": ["attraction_name"],
+        "properties": {
+            "attraction_name": {"type": "string", "max_len": 100},
+            "day_number": {"type": "integer", "min": 1, "max": 30},
+        },
+    },
+    "remove_attraction": {
+        "description": "Remove an attraction from the active itinerary and recalculate entry fees, transit, and budget.",
+        "required": ["attraction_name"],
+        "properties": {
+            "attraction_name": {"type": "string", "max_len": 100},
+        },
+    },
+    "regenerate_itinerary": {
+        "description": "Rebuild structured day-by-day itinerary (Morning/Afternoon/Evening, fees, daily budgets) for active trip.",
+        "required": [],
+        "properties": {
+            "destination": {"type": "string", "max_len": 80},
+            "days": {"type": "integer", "min": 1, "max": 30},
+        },
+    },
+    "compare_hotels": {
+        "description": "Compare verified hotels for destination with filters and recommendation modes (lowest_price, highest_rating, best_value).",
+        "required": [],
+        "properties": {
+            "destination": {"type": "string", "max_len": 80},
+            "mode": {"type": "string", "enum": ["lowest_price", "highest_rating", "best_value"]},
+            "max_price": {"type": "integer", "min": 0, "max": 500000},
+            "guests": {"type": "integer", "min": 1, "max": 100},
+            "min_rating": {"type": "number", "min": 0.0, "max": 5.0},
+            "select_top": {"type": "boolean"},
+            "hotel_name": {"type": "string", "max_len": 100},
+        },
+    },
+    "compare_cabs": {
+        "description": "Compare Uber, Rapido, Ola and regional providers with capacity validation and honest pricing states.",
+        "required": [],
+        "properties": {
+            "destination": {"type": "string", "max_len": 80},
+            "pickup": {"type": "string", "max_len": 100},
+            "dropoff": {"type": "string", "max_len": 100},
+            "passengers": {"type": "integer", "min": 1, "max": 100},
+            "luggage": {"type": "integer", "min": 0, "max": 50},
+            "vehicle_type": {"type": "string", "max_len": 32},
+            "budget_preference": {"type": "string", "max_len": 32},
+            "sort_by": {"type": "string", "enum": ["lowest_price", "best_suitable", "pickup_time", "capacity"]},
+            "providers": {"type": "list"},
+        },
+    },
+    "show_travel_options": {
+        "description": "Show comparable train, bus, flight, and local cab options between origin and destination.",
+        "required": [],
+        "properties": {
+            "starting_city": {"type": "string", "max_len": 60},
+            "destination": {"type": "string", "max_len": 80},
+        },
+    },
+    "save_trip_to_diary": {
+        "description": "Persist the active trip plan into Trip Diary (requires explicit confirm=True before writing).",
+        "required": [],
+        "properties": {
+            "confirm": {"type": "boolean"},
+        },
+    },
+    "show_expense_summary": {
+        "description": "Summarize logged expenses, pre-booked vs on-road costs, and remaining Trip Diary budget.",
+        "required": [],
+        "properties": {
+            "trip_id": {"type": "string", "max_len": 64},
+        },
+    },
+    "navigate_to_page": {
+        "description": "Navigate user safely to an allowlisted TripTics internal page or section.",
+        "required": ["page"],
+        "properties": {
+            "page": {"type": "string", "max_len": 120},
+        },
+    },
+}
+
+
+def validate_tool_args(tool_name, raw_args):
+    """Validates and sanitizes arguments against TOOL_SCHEMAS; rejects unknown tools or invalid types."""
+    if tool_name not in TOOL_SCHEMAS:
+        raise ValueError(f"Tool '{tool_name}' is not in the restricted registry.")
+    schema = TOOL_SCHEMAS[tool_name]
+    args = raw_args if isinstance(raw_args, dict) else {}
+    cleaned = {}
+    for req in schema.get("required", []):
+        if req not in args or args[req] in (None, ""):
+            raise ValueError(f"Missing required parameter '{req}' for tool '{tool_name}'.")
+    props = schema.get("properties", {})
+    for key, spec in props.items():
+        if key not in args or args[key] is None:
+            continue
+        val = args[key]
+        ptype = spec.get("type")
+        if ptype == "string":
+            s = re.sub(r"[<>`$]", "", str(val).strip())[: int(spec.get("max_len", 120))]
+            if "enum" in spec and s not in spec["enum"]:
+                raise ValueError(f"Invalid value '{s}' for '{key}'; expected one of {spec['enum']}.")
+            cleaned[key] = s
+        elif ptype == "integer":
+            try:
+                num = int(float(val))
+            except (TypeError, ValueError):
+                raise ValueError(f"Parameter '{key}' must be an integer.")
+            if "min" in spec:
+                num = max(spec["min"], num)
+            if "max" in spec:
+                num = min(spec["max"], num)
+            cleaned[key] = num
+        elif ptype == "number":
+            try:
+                fnum = float(val)
+            except (TypeError, ValueError):
+                raise ValueError(f"Parameter '{key}' must be numeric.")
+            if math.isnan(fnum) or math.isinf(fnum):
+                raise ValueError(f"Parameter '{key}' must be finite.")
+            if "min" in spec:
+                fnum = max(spec["min"], fnum)
+            if "max" in spec:
+                fnum = min(spec["max"], fnum)
+            cleaned[key] = fnum
+        elif ptype == "boolean":
+            cleaned[key] = bool(val) if not isinstance(val, str) else val.strip().lower() in ("1", "true", "yes", "on")
+        elif ptype == "list":
+            if isinstance(val, list):
+                cleaned[key] = [re.sub(r"[<>`$]", "", str(x).strip())[:40] for x in val[:10]]
+    return cleaned
+
+
+def is_safe_internal_url(url):
+    """Prevents arbitrary URL/javascript redirection inside tool outputs."""
+    if not url or not isinstance(url, str):
+        return False
+    low = url.strip().lower()
+    if low.startswith("javascript:") or low.startswith("data:") or low.startswith("//"):
+        return False
+    parsed = urlparse(url)
+    if parsed.scheme or parsed.netloc:
+        return False
+    path = parsed.path or "/"
+    return path in ALLOWED_INTERNAL_ROUTES or path.startswith("/trip-diary") or path.startswith("/hotels") or path.startswith("/planner")
+
+
+def _lookup_entry_fee(attraction_name, destination):
+    """Looks up verified entry fee from VERIFIED_ATTRACTIONS_REGISTRY; never fabricates unknown prices."""
+    target = re.sub(r"[^a-z0-9]+", " ", str(attraction_name or "").lower()).strip()
+    if not target:
+        return {"fee_inr": None, "fee_label": "Unknown", "fee_source": "unknown"}
+
+    dest_low = normalize_location(destination) if destination else ""
+    pools = []
+    if dest_low and dest_low in VERIFIED_ATTRACTIONS_REGISTRY:
+        pools.append(VERIFIED_ATTRACTIONS_REGISTRY[dest_low])
+    for k, plist in VERIFIED_ATTRACTIONS_REGISTRY.items():
+        if k != dest_low:
+            pools.append(plist)
+
+    for plist in pools:
+        for item in plist or []:
+            nm = re.sub(r"[^a-z0-9]+", " ", str(item.get("name", "")).lower()).strip()
+            if nm == target or (len(target) >= 4 and (target in nm or nm in target)):
+                cost = item.get("entry_cost_inr")
+                label = item.get("entry_fee")
+                if cost is not None and isinstance(cost, (int, float)):
+                    return {
+                        "fee_inr": int(cost),
+                        "fee_label": label or ("Free" if int(cost) == 0 else f"₹{int(cost)}"),
+                        "fee_source": "verified",
+                        "opening_hours": item.get("opening_hours") or "Verify locally",
+                        "duration": item.get("duration") or "1.5-2 hours",
+                        "description": item.get("description") or "",
+                    }
+                return {
+                    "fee_inr": None,
+                    "fee_label": label or "Unknown",
+                    "fee_source": "unknown",
+                    "opening_hours": item.get("opening_hours") or "Unknown",
+                    "duration": item.get("duration") or "Flexible",
+                    "description": item.get("description") or "",
+                }
+    return {
+        "fee_inr": None,
+        "fee_label": "Unknown",
+        "fee_source": "unknown",
+        "opening_hours": "Hours unavailable",
+        "duration": "Flexible",
+        "description": "",
+    }
+
+
+def _collect_attraction_catalog(destination, state=""):
+    guide = get_destination_master_guide(destination, state, days=3)
+    spots_dict = guide.get("tourist_spots") or {}
+    seen = set()
+    catalog = []
+    for cat_key, items in spots_dict.items():
+        for it in (items or []):
+            nm = (it.get("name") if isinstance(it, dict) else str(it)).strip()
+            if not nm or nm.lower() in seen:
+                continue
+            seen.add(nm.lower())
+            fee_meta = _lookup_entry_fee(nm, destination)
+            catalog.append({
+                "name": nm,
+                "category": cat_key.replace("_", " ").title(),
+                "landmark": it.get("landmark", destination) if isinstance(it, dict) else destination,
+                "desc": (it.get("desc") if isinstance(it, dict) else "") or fee_meta.get("description", ""),
+                "timing": (it.get("timing") if isinstance(it, dict) else "") or fee_meta.get("opening_hours", "Hours unavailable"),
+                "entry_fee_label": fee_meta["fee_label"],
+                "entry_fee_inr": fee_meta["fee_inr"],
+                "fee_source": fee_meta["fee_source"],
+            })
+    return catalog, guide
+
+
+def build_structured_itinerary(destination, days, travelers, budget, state="", selected_attractions=None, custom_hotel_nightly=None):
+    """
+    Constructs an interactive Day-by-Day timeline with Morning/Afternoon/Evening slots,
+    verified/unknown entry fees, daily food & local transport budget, and over-budget checks.
+    """
+    days = max(1, min(30, int(days or 3)))
+    travelers = max(1, min(100, int(travelers or 2)))
+    budget = max(500, int(budget or 15000))
+    dest_clean = canonical_place_name(destination or "Araku")
+
+    catalog, guide = _collect_attraction_catalog(dest_clean, state)
+    if selected_attractions is None:
+        selected = [c["name"] for c in catalog[: max(4, min(len(catalog), days * 3))]]
+    else:
+        selected = [str(x).strip() for x in selected_attractions if str(x).strip()]
+
+    # Pull baseline cost row for the destination
+    df = load_destinations()
+    sub = select_fast_candidate_df(df, dest_clean, budget, days, travelers, max_rows=5)
+    rec_data = recommend_destinations(sub, budget=budget, days=days, travelers=travelers, target_state=dest_clean)
+    top_pick = ((rec_data.get("matches") or rec_data.get("alternatives") or [None])[0]) or {}
+
+    nights = max(0, days - 1)
+    rooms = math.ceil(travelers / 2.0)
+    if custom_hotel_nightly is not None:
+        stay_cost = int(custom_hotel_nightly) * nights * rooms
+        stay_source = "selected_hotel"
+    else:
+        stay_cost = int(top_pick.get("Hotel_Cost") or (nights * rooms * 1800))
+        stay_source = "estimated"
+
+    transit_cost = int(top_pick.get("Travel_Cost") or (travelers * 1200))
+    daily_food = max(450, int((top_pick.get("Food_Cost") or (days * travelers * 550)) / days))
+    daily_local = max(350, int((top_pick.get("Local_Transport") or (days * 500)) / days))
+
+    cat_by_low = {c["name"].lower(): c for c in catalog}
+
+    day_cards = []
+    known_entry_total = 0
+    unknown_fee_count = 0
+    schedule_conflicts = []
+
+    if len(selected) > days * 4:
+        schedule_conflicts.append(
+            f"{len(selected)} attractions selected across {days} days (>4/day) — consider trimming or extending duration for comfortable pacing."
+        )
+
+    idx = 0
+    per_day_target = max(1, math.ceil(len(selected) / days)) if selected else 0
+    periods = [
+        ("Morning", "08:30 AM – 12:00 PM", "🌅"),
+        ("Afternoon", "01:30 PM – 04:30 PM", "☀️"),
+        ("Evening", "05:30 PM – 08:30 PM", "🌆"),
+    ]
+
+    for d in range(1, days + 1):
+        slots = []
+        day_entry = 0
+        day_picks = selected[idx: idx + min(3, max(1, per_day_target))] if idx < len(selected) else []
+        idx += len(day_picks)
+
+        for p_idx, (p_label, p_time, p_icon) in enumerate(periods):
+            if p_idx < len(day_picks):
+                spot_name = day_picks[p_idx]
+                meta = cat_by_low.get(spot_name.lower()) or {
+                    "name": spot_name,
+                    "category": "Sightseeing",
+                    "landmark": dest_clean,
+                    "desc": f"Visit {spot_name} in {dest_clean}.",
+                    "timing": "Hours unavailable",
+                    "entry_fee_label": "Unknown",
+                    "entry_fee_inr": None,
+                    "fee_source": "unknown",
+                }
+                fee_meta = _lookup_entry_fee(spot_name, dest_clean)
+                fee_val = fee_meta.get("fee_inr") if meta.get("fee_inr") is None else meta.get("fee_inr")
+                fee_src = fee_meta.get("fee_source") if meta.get("fee_source") == "unknown" else meta.get("fee_source", "unknown")
+                fee_lbl = fee_meta.get("fee_label") if meta.get("entry_fee_label") == "Unknown" else meta.get("entry_fee_label", "Unknown")
+
+                if fee_val is not None:
+                    day_entry += int(fee_val) * travelers
+                else:
+                    unknown_fee_count += 1
+
+                slots.append({
+                    "period": p_label,
+                    "time": p_time,
+                    "icon": p_icon,
+                    "title": spot_name,
+                    "category": meta.get("category", "Attraction"),
+                    "landmark": meta.get("landmark", dest_clean),
+                    "description": meta.get("desc") or f"Explore {spot_name}.",
+                    "opening_hours": meta.get("timing") or "Hours unavailable",
+                    "travel_time_est": "Unknown (check Maps)" if not guide else "Est. 15–45 mins local travel",
+                    "entry_fee_label": fee_lbl or "Unknown",
+                    "entry_fee_per_person_inr": fee_val,
+                    "fee_source": fee_src,
+                })
+            else:
+                rest_title = {
+                    "Morning": "Leisurely Breakfast & Local Stroll",
+                    "Afternoon": "Local Cuisine Lunch & Midday Rest",
+                    "Evening": "Night Market Walk & Dinner",
+                }[p_label]
+                slots.append({
+                    "period": p_label,
+                    "time": p_time,
+                    "icon": p_icon,
+                    "title": rest_title,
+                    "category": "Dining & Leisure",
+                    "landmark": dest_clean,
+                    "description": "Flexible buffer for meals, shopping, and local exploration.",
+                    "opening_hours": "Flexible",
+                    "travel_time_est": "Flexible",
+                    "entry_fee_label": "Free / Pay-as-you-order",
+                    "entry_fee_per_person_inr": 0,
+                    "fee_source": "estimated",
+                })
+
+        known_entry_total += day_entry
+        day_local_adj = daily_local + (150 * max(0, len(day_picks) - 1))
+        daily_spend = daily_food + day_local_adj + day_entry
+        day_cards.append({
+            "day_number": d,
+            "date": (date.today() + timedelta(days=d - 1)).isoformat(),
+            "title": f"Day {d}: {dest_clean} Exploration",
+            "slots": slots,
+            "highlights": [s["title"] for s in slots if s.get("category") != "Dining & Leisure"] or [s["title"] for s in slots],
+            "entry_fees_inr": day_entry,
+            "food_budget_inr": daily_food,
+            "local_transport_inr": day_local_adj,
+            "daily_spending_inr": daily_spend,
+        })
+
+    if idx < len(selected):
+        schedule_conflicts.append(
+            f"{len(selected) - idx} extra attraction(s) ({', '.join(selected[idx:idx+3])}) could not fit into standard 3 slots/day without rush."
+        )
+
+    total_food = sum(d["food_budget_inr"] for d in day_cards)
+    total_local = sum(d["local_transport_inr"] for d in day_cards)
+    other_buffer = int(round((stay_cost + transit_cost + total_food + total_local + known_entry_total) * 0.05))
+    grand_est = stay_cost + transit_cost + total_food + total_local + known_entry_total + other_buffer
+    remaining = budget - grand_est
+    over_budget = remaining < 0
+
+    if over_budget:
+        schedule_conflicts.append(
+            f"Estimated total ₹{grand_est:,} exceeds ₹{budget:,} budget by ₹{abs(remaining):,}."
+        )
+
+    return {
+        "destination": dest_clean,
+        "days": days,
+        "travelers": travelers,
+        "budget": budget,
+        "selected_attractions": selected,
+        "available_attractions": catalog,
+        "day_cards": day_cards,
+        "schedule_conflicts": schedule_conflicts,
+        "unknown_entry_fee_count": unknown_fee_count,
+        "cost_breakdown": {
+            "accommodation": stay_cost,
+            "accommodation_source": stay_source,
+            "transportation": transit_cost + total_local,
+            "intercity_transit": transit_cost,
+            "local_transport": total_local,
+            "food": total_food,
+            "entry_fees": known_entry_total,
+            "other_expenses": other_buffer,
+            "total_estimated": grand_est,
+            "remaining_budget": remaining,
+            "over_budget": over_budget,
+        },
+    }
+
+
+def _compute_hotel_recommendations(destination, mode="best_value", max_price=None, guests=2, min_rating=0.0, budget=20000, days=3):
+    raw_stays = [s for s in generate_hotels(destination) if not s.get("is_synthetic")]
+    nights = max(1, int(days or 3) - 1)
+    rooms = math.ceil(max(1, int(guests or 2)) / 2.0)
+
+    filtered = []
+    for s in raw_stays:
+        price_night = float(s.get("price") or 0)
+        rating_val = float(s.get("rating") or 0) if s.get("rating") not in (None, "") else None
+        total_stay = int(round(price_night * nights * rooms)) if price_night > 0 else None
+
+        if max_price and price_night > 0 and price_night > max_price:
+            continue
+        if min_rating and (rating_val is None or rating_val < min_rating):
+            continue
+
+        item = dict(s)
+        item["price_per_night"] = int(price_night) if price_night > 0 else None
+        item["total_stay_cost"] = total_stay
+        item["rooms_needed"] = rooms
+        item["nights"] = nights
+        item["verified_rating"] = rating_val
+        item["rating_label"] = f"{rating_val:.1f} ★ Verified" if rating_val else "Rating Unavailable"
+        item["price_label"] = f"₹{int(price_night):,}/night (Est.)" if price_night > 0 else "Check Live Price"
+        filtered.append(item)
+
+    if not filtered:
+        return [], rooms, nights
+
+    if mode == "lowest_price":
+        filtered.sort(key=lambda x: (x["price_per_night"] if x["price_per_night"] is not None else 999999, -(x["verified_rating"] or 0)))
+    elif mode == "highest_rating":
+        filtered.sort(key=lambda x: (-(x["verified_rating"] or 0), x["price_per_night"] if x["price_per_night"] is not None else 999999))
+    else:
+        # Best value: balances fit under budget (40% stay target) + verified rating + suitability
+        stay_budget_target = max(1000, int(budget * 0.42))
+        def _val_score(x):
+            r = x["verified_rating"] or 3.5
+            tot = x["total_stay_cost"] or (nights * rooms * 2500)
+            fit_bonus = 2.0 if tot <= stay_budget_target else -((tot - stay_budget_target) / max(500, stay_budget_target))
+            return -(r * 1.4 + fit_bonus - (tot / 25000.0))
+        filtered.sort(key=_val_score)
+
+    for idx, item in enumerate(filtered):
+        tot = item.get("total_stay_cost")
+        rat = item.get("verified_rating")
+        if mode == "lowest_price":
+            item["recommendation_reason"] = (
+                f"Lowest listed stay cost (~₹{item['price_per_night']:,}/night, {rooms} room{'s' if rooms > 1 else ''}) matching your filter."
+                if item.get("price_per_night") else "Listed option for your destination; verify live nightly rate on booking partner."
+            )
+        elif mode == "highest_rating":
+            item["recommendation_reason"] = (
+                f"Highest verified rating ({rat:.1f} ★) among curated stays in {destination}."
+                if rat else f"Selected curated property in {destination}."
+            )
+        else:
+            fits_msg = (
+                f"fits your ₹{int(budget):,} budget"
+                if (tot and tot <= budget * 0.45) else "offers balanced amenities for the price"
+            )
+            rat_msg = f"and has strong verified rating ({rat:.1f} ★)" if rat else "with verified property listing"
+            item["recommendation_reason"] = f"Best Value: This hotel {fits_msg} {rat_msg} for {guests} guest{'s' if guests > 1 else ''}."
+        item["is_top_recommendation"] = idx == 0
+
+    return filtered, rooms, nights
+
+
+def compute_cab_comparison(
+    destination="",
+    pickup="",
+    dropoff="",
+    passengers=2,
+    luggage=1,
+    vehicle_type="",
+    budget_preference="lowest_price",
+    sort_by="lowest_price",
+    providers=None,
+):
+    """
+    Intelligent Cab Comparison Engine supporting 3 explicit pricing states:
+    - live_quote (from real authorized provider API when configured)
+    - estimated_fare (explicitly labeled distance/tier calculation + range)
+    - price_unavailable (when route distance or provider rate is unknown)
+    """
+    pax = max(1, min(100, int(passengers or 2)))
+    lug = max(0, min(50, int(luggage or 0)))
+    clean_dest = "" if str(destination or "").strip().lower() in ("india", "local area", "all", "worldwide", "") else str(destination).strip()
+    pk = (pickup or (f"{clean_dest} City Center" if clean_dest else "Current Location")).strip()
+    dp = (dropoff or (f"{clean_dest} Sightseeing" if clean_dest else "")).strip()
+
+    rides_info = generate_ride_options(clean_dest, pickup=pk, dropoff=dp or None)
+    all_rides = rides_info.get("rides") or []
+    dist_verified = bool(rides_info.get("distance_verified"))
+    dist_km = rides_info.get("distance_km")
+    dur_mins = rides_info.get("duration_mins")
+    route_source = rides_info.get("route_source") or "unverified"
+    curr_sym = rides_info.get("currency_symbol") or "₹"
+    curr_code = rides_info.get("currency_code") or "INR"
+    allowed = {str(p).strip().lower() for p in (providers or []) if str(p).strip()}
+
+    options = []
+    excluded_reasons = []
+    for r in all_rides:
+        prov = str(r.get("provider") or "").strip()
+        if allowed and prov.lower() not in allowed:
+            continue
+        feats = str(r.get("features") or "")
+        m_cap = re.search(r"\b(\d+)\s*Seats?\b", feats, re.I)
+        rtype = str(r.get("type") or "")
+        rcat = str(r.get("category") or "").lower()
+        if m_cap:
+            cap = max(1, int(m_cap.group(1)))
+        elif "bike" in rtype.lower() or rcat == "bike":
+            cap = 1
+        elif "auto" in rtype.lower() or rcat == "auto":
+            cap = 3
+        elif any(k in rtype.lower() for k in ("xl", "suv", "van", "alphard")) or rcat == "xl":
+            cap = 6
+        else:
+            cap = 4
+
+        lug_cap = 0 if cap == 1 else (1 if cap <= 3 else (2 if cap == 4 else 4))
+
+        # Strictly reject undersized 1-2 seat or 3-seat vehicles for larger groups (e.g. 4 pax!)
+        if pax > cap and cap < 3:
+            excluded_reasons.append(f"{prov} {rtype} excluded ({cap}-seat cannot carry {pax} passengers)")
+            continue
+        if pax == 4 and cap < 4:
+            excluded_reasons.append(f"{prov} {rtype} excluded ({cap}-seat cannot carry 4 passengers)")
+            continue
+        if vehicle_type == "cab" and cap < 4:
+            continue
+        if vehicle_type == "xl" and cap < 6 and pax <= 6:
+            continue
+
+        units = max(1, math.ceil(pax / cap))
+        lug_units = max(1, math.ceil(lug / max(1, lug_cap))) if (lug > 0 and lug_cap > 0) else 1
+        if lug > 0 and lug_cap == 0:
+            excluded_reasons.append(f"{prov} {rtype} excluded (no luggage capacity)")
+            continue
+        total_units = max(units, lug_units)
+
+        base_inr = int(r.get("price_inr") or 0)
+        base_local = int(r.get("price_local") or base_inr)
+
+        # Honest 3-state pricing classification (never invent live API quotes!)
+        if dist_verified and dist_km is not None and base_inr > 0:
+            pricing_state = "estimated_fare"
+            est_inr = base_inr * total_units
+            est_low = int(round(est_inr * 0.90))
+            est_high = int(round(est_inr * 1.18))
+            est_local = base_local * total_units
+            fare_label = f"Estimated: {curr_sym}{int(round(est_local * 0.9)):,} – {curr_sym}{int(round(est_local * 1.18)):,}"
+            if curr_code != "INR":
+                fare_label += f" (~₹{est_low:,}–₹{est_high:,})"
+        else:
+            pricing_state = "price_unavailable"
+            est_inr = None
+            est_low = None
+            est_high = None
+            fare_label = "Price Unavailable (check live fare in provider app)"
+
+        eta_digits = re.findall(r"\d+", str(r.get("eta") or ""))
+        pickup_mins = int(eta_digits[0]) if eta_digits else 8
+
+        # Reliability weight: live_quote (3) > estimated_fare (2) > price_unavailable (1)
+        rel_score = 3 if pricing_state == "live_quote" else (2 if pricing_state == "estimated_fare" else 1)
+        suitability_score = (10 if total_units == 1 else max(1, 7 - total_units)) + (2 if cap * total_units >= pax and lug_cap * total_units >= lug else 0)
+
+        options.append({
+            "provider": prov,
+            "vehicle_category": f"{total_units}× {rtype}" if total_units > 1 else rtype,
+            "vehicle_raw": rtype,
+            "passenger_capacity": cap * total_units,
+            "luggage_capacity": lug_cap * total_units,
+            "units_needed": total_units,
+            "pricing_state": pricing_state,
+            "pricing_badge": (
+                "Live Quote" if pricing_state == "live_quote"
+                else ("Estimated Fare" if pricing_state == "estimated_fare" else "Price Unavailable")
+            ),
+            "estimated_fare_inr": est_inr,
+            "fare_range_inr": [est_low, est_high] if est_low is not None else None,
+            "fare_label": fare_label,
+            "quote_timestamp": None,  # Only populated when live_quote from authorized provider API
+            "pickup_eta": r.get("eta") or "Varies by nearby drivers",
+            "pickup_mins": pickup_mins,
+            "availability_status": "Open in provider app for real-time confirmation",
+            "book_url": r.get("book_url") or rides_info.get("google_maps_url"),
+            "suitability_score": suitability_score,
+            "reliability_score": rel_score,
+        })
+
+    if sort_by == "pickup_time":
+        options.sort(key=lambda o: (o["pickup_mins"], -(o["reliability_score"]), o["estimated_fare_inr"] or 999999))
+    elif sort_by == "capacity":
+        options.sort(key=lambda o: (-o["passenger_capacity"], o["estimated_fare_inr"] or 999999))
+    elif sort_by == "best_suitable":
+        options.sort(key=lambda o: (-o["suitability_score"], o["estimated_fare_inr"] or 999999, o["pickup_mins"], -o["reliability_score"]))
+    else:
+        # Rank by suitability -> comparable price -> pickup -> reliability
+        options.sort(key=lambda o: (
+            0 if o["units_needed"] == 1 else 1,
+            o["estimated_fare_inr"] if o["estimated_fare_inr"] is not None else 999999,
+            o["pickup_mins"],
+            -o["reliability_score"],
+        ))
+
+    # Comparable savings & Lowest Expected / Estimated Cost label
+    comparable_fares = [o["estimated_fare_inr"] for o in options if o["estimated_fare_inr"] is not None]
+    recommendation_label = "No Comparable Fare Available"
+    potential_savings_inr = None
+    if options:
+        top = options[0]
+        if top["pricing_state"] == "live_quote":
+            recommendation_label = "Lowest Verified Cost"
+        elif top["pricing_state"] == "estimated_fare":
+            recommendation_label = "Lowest Estimated Fare"
+        else:
+            recommendation_label = "Most Suitable Option (Price Unavailable)"
+        top["is_recommended"] = True
+        top["recommendation_badge"] = recommendation_label
+        if len(comparable_fares) >= 2:
+            potential_savings_inr = max(comparable_fares) - min(comparable_fares)
+
+    return {
+        "destination": clean_dest or rides_info.get("country_name") or "Local Area",
+        "pickup": pk,
+        "dropoff": dp,
+        "passengers": pax,
+        "luggage": lug,
+        "distance_km": dist_km,
+        "duration_mins": dur_mins,
+        "distance_verified": dist_verified,
+        "route_source": route_source,
+        "google_maps_url": rides_info.get("google_maps_url"),
+        "recommendation_label": recommendation_label,
+        "potential_savings_inr": potential_savings_inr,
+        "excluded_reasons": excluded_reasons,
+        "options": options,
+    }
+
+
+def execute_registered_tool(tool_name, raw_args=None, session_id="default", memory_path=None):
+    """Validates schema and executes one registered tool against real TripTics backends."""
+    try:
+        args = validate_tool_args(tool_name, raw_args)
+    except ValueError as ve:
+        return {"success": False, "tool": tool_name, "error": str(ve)}
+
+    mem = load_memory(session_id=session_id, memory_path=memory_path)
+    active = mem.get("active_plan") or {}
+
+    if tool_name == "get_current_trip":
+        return {"success": True, "tool": tool_name, "active_plan": active or None, "ride_state": mem.get("ride_state")}
+
+    if tool_name == "search_destinations":
+        res = DestinationDiscoveryAgent().safe_run({
+            "starting_city": args.get("starting_city") or active.get("starting_city") or "Visakhapatnam",
+            "destination": args.get("query") or "all",
+            "days": args.get("days") or active.get("days") or 3,
+            "travelers": args.get("travelers") or active.get("travelers") or 2,
+            "budget": args.get("budget") or active.get("budget") or 20000,
+            "travel_style": args.get("travel_style") or "all",
+        })
+        return {"success": res.success, "tool": tool_name, "summary": res.summary, "data": res.data}
+
+    if tool_name == "create_trip_plan":
+        dest = args["destination"]
+        start = args.get("starting_city") or active.get("starting_city") or mem.get("preferences", {}).get("home_city") or "Visakhapatnam"
+        days = args.get("days") or 3
+        trav = args.get("travelers") or 2
+        bud = args.get("budget") or max(15000, days * trav * 2500)
+        style = args.get("travel_style") or "all"
+
+        plan_res = TravelPlanningAgent().safe_run({
+            "starting_city": start,
+            "destination": dest,
+            "days": days,
+            "travelers": trav,
+            "budget": bud,
+            "travel_style": style,
+        })
+        if not plan_res.success:
+            return {"success": False, "tool": tool_name, "error": plan_res.summary}
+
+        chosen_dest = plan_res.data.get("chosen_destination", dest)
+        itin_struct = build_structured_itinerary(
+            chosen_dest, days, trav, bud, state=plan_res.data.get("chosen_state", "")
+        )
+        snapshot = {
+            "starting_city": start,
+            "destination": chosen_dest,
+            "state": plan_res.data.get("chosen_state", ""),
+            "days": days,
+            "travelers": trav,
+            "budget": bud,
+            "estimated_total": itin_struct["cost_breakdown"]["total_estimated"],
+            "within_budget": not itin_struct["cost_breakdown"]["over_budget"],
+            "selected_attractions": itin_struct["selected_attractions"],
+            "itinerary_days": itin_struct["day_cards"],
+            "cost_breakdown": itin_struct["cost_breakdown"],
+        }
+        saved = save_active_plan(snapshot, archive_existing=bool(active.get("destination")), session_id=session_id, memory_path=memory_path)
+        return {
+            "success": True,
+            "tool": tool_name,
+            "active_plan": saved,
+            "itinerary": itin_struct,
+            "client_action": {
+                "type": "navigate_planner",
+                "params": {
+                    "starting_city": start,
+                    "target_state": chosen_dest,
+                    "days": days,
+                    "travelers": trav,
+                    "budget": bud,
+                    "budget_currency": "INR",
+                },
+            },
+        }
+
+    if tool_name in ("update_trip_budget", "change_trip_duration", "change_traveler_count"):
+        if not active.get("destination"):
+            return {"success": False, "tool": tool_name, "error": "No active trip plan to modify. Create a trip plan first."}
+        new_budget = args.get("budget", active.get("budget", 15000))
+        if tool_name == "change_trip_duration":
+            if "delta_days" in args:
+                new_days = max(1, min(30, int(active.get("days", 3)) + int(args["delta_days"])))
+            else:
+                new_days = int(args.get("days") or active.get("days", 3))
+        else:
+            new_days = int(active.get("days", 3))
+        new_trav = int(args.get("travelers") or active.get("travelers", 2))
+
+        itin_struct = build_structured_itinerary(
+            active["destination"],
+            new_days,
+            new_trav,
+            new_budget,
+            state=active.get("state", ""),
+            selected_attractions=active.get("selected_attractions"),
+            custom_hotel_nightly=(active.get("selected_hotel") or {}).get("price_per_night"),
+        )
+        updated = dict(active)
+        updated.update({
+            "budget": new_budget,
+            "days": new_days,
+            "travelers": new_trav,
+            "estimated_total": itin_struct["cost_breakdown"]["total_estimated"],
+            "within_budget": not itin_struct["cost_breakdown"]["over_budget"],
+            "itinerary_days": itin_struct["day_cards"],
+            "cost_breakdown": itin_struct["cost_breakdown"],
+        })
+        saved = save_active_plan(updated, session_id=session_id, memory_path=memory_path)
+        return {
+            "success": True,
+            "tool": tool_name,
+            "active_plan": saved,
+            "itinerary": itin_struct,
+            "changes": f"Updated {active['destination']} plan: {new_days} days, {new_trav} travelers, ₹{new_budget:,} budget.",
+        }
+
+    if tool_name in ("add_attraction", "remove_attraction", "regenerate_itinerary"):
+        dest = args.get("destination") or active.get("destination")
+        if not dest:
+            return {"success": False, "tool": tool_name, "error": "No active trip destination set."}
+        days = int(args.get("days") or active.get("days") or 3)
+        trav = int(active.get("travelers") or 2)
+        bud = int(active.get("budget") or 15000)
+        cur_attrs = list(active.get("selected_attractions") or [])
+        if not cur_attrs:
+            cat, _ = _collect_attraction_catalog(dest, active.get("state", ""))
+            cur_attrs = [c["name"] for c in cat[: max(3, min(len(cat), days * 2))]]
+
+        what_changed = ""
+        if tool_name == "add_attraction":
+            aname = args["attraction_name"]
+            if not any(a.lower() == aname.lower() for a in cur_attrs):
+                cur_attrs.append(aname)
+                what_changed = f"Added attraction '{aname}' to your {dest} itinerary."
+            else:
+                what_changed = f"Attraction '{aname}' is already in your itinerary."
+        elif tool_name == "remove_attraction":
+            aname = args["attraction_name"].lower()
+            before_len = len(cur_attrs)
+            cur_attrs = [a for a in cur_attrs if aname not in a.lower()]
+            what_changed = (
+                f"Removed attraction matching '{args['attraction_name']}' and recalculated schedule & fees."
+                if len(cur_attrs) < before_len
+                else f"'{args['attraction_name']}' was not found in the current selection."
+            )
+        else:
+            what_changed = f"Regenerated {days}-day structured itinerary for {dest}."
+
+        itin_struct = build_structured_itinerary(
+            dest,
+            days,
+            trav,
+            bud,
+            state=active.get("state", ""),
+            selected_attractions=cur_attrs,
+            custom_hotel_nightly=(active.get("selected_hotel") or {}).get("price_per_night"),
+        )
+        updated = dict(active or {"destination": dest})
+        updated.update({
+            "destination": dest,
+            "days": days,
+            "travelers": trav,
+            "budget": bud,
+            "selected_attractions": itin_struct["selected_attractions"],
+            "itinerary_days": itin_struct["day_cards"],
+            "estimated_total": itin_struct["cost_breakdown"]["total_estimated"],
+            "within_budget": not itin_struct["cost_breakdown"]["over_budget"],
+            "cost_breakdown": itin_struct["cost_breakdown"],
+        })
+        saved = save_active_plan(updated, session_id=session_id, memory_path=memory_path)
+        return {"success": True, "tool": tool_name, "what_changed": what_changed, "active_plan": saved, "itinerary": itin_struct}
+
+    if tool_name == "compare_hotels":
+        dest = args.get("destination") or active.get("destination") or "Araku"
+        mode = args.get("mode") or "best_value"
+        if mode not in ALLOWED_HOTEL_MODES:
+            mode = "best_value"
+        guests = args.get("guests") or active.get("travelers") or 2
+        days = int(active.get("days") or 3)
+        budget = int(active.get("budget") or 20000)
+        stays, rooms, nights = _compute_hotel_recommendations(
+            dest,
+            mode=mode,
+            max_price=args.get("max_price"),
+            guests=guests,
+            min_rating=args.get("min_rating") or 0.0,
+            budget=budget,
+            days=days,
+        )
+        selected_stay = None
+        if stays and (args.get("select_top") or args.get("hotel_name")):
+            hname = str(args.get("hotel_name") or "").lower()
+            selected_stay = next((s for s in stays if hname and hname in str(s.get("name", "")).lower()), stays[0])
+            if active.get("destination"):
+                itin_struct = build_structured_itinerary(
+                    active["destination"],
+                    days,
+                    guests,
+                    budget,
+                    state=active.get("state", ""),
+                    selected_attractions=active.get("selected_attractions"),
+                    custom_hotel_nightly=selected_stay.get("price_per_night"),
+                )
+                updated = dict(active)
+                updated["selected_hotel"] = selected_stay
+                updated["estimated_total"] = itin_struct["cost_breakdown"]["total_estimated"]
+                updated["within_budget"] = not itin_struct["cost_breakdown"]["over_budget"]
+                updated["cost_breakdown"] = itin_struct["cost_breakdown"]
+                save_active_plan(updated, session_id=session_id, memory_path=memory_path)
+
+        return {
+            "success": True,
+            "tool": tool_name,
+            "destination": dest,
+            "mode": mode,
+            "rooms_needed": rooms,
+            "nights": nights,
+            "hotels": stays[:6],
+            "selected_hotel": selected_stay,
+        }
+
+    if tool_name == "compare_cabs":
+        ride_state = mem.get("ride_state") or {}
+        dest = args.get("destination") or ride_state.get("city") or active.get("destination") or ""
+        pk = args.get("pickup") or ride_state.get("pickup_location") or ""
+        dp = args.get("dropoff") or ride_state.get("destination") or ""
+        pax = args.get("passengers") or ride_state.get("passenger_count") or active.get("travelers") or 2
+        lug = args.get("luggage", 1)
+        comp = compute_cab_comparison(
+            destination=dest,
+            pickup=pk,
+            dropoff=dp,
+            passengers=pax,
+            luggage=lug,
+            vehicle_type=args.get("vehicle_type") or "",
+            budget_preference=args.get("budget_preference") or "lowest_price",
+            sort_by=args.get("sort_by") or "lowest_price",
+            providers=args.get("providers"),
+        )
+        update_ride_state({
+            "city": comp["destination"],
+            "pickup_location": comp["pickup"],
+            "destination": comp["dropoff"] or None,
+            "passenger_count": comp["passengers"],
+            "passenger_confirmed": True,
+        }, session_id=session_id, memory_path=memory_path)
+        return {"success": True, "tool": tool_name, "comparison": comp}
+
+    if tool_name == "show_travel_options":
+        origin = args.get("starting_city") or active.get("starting_city") or "Visakhapatnam"
+        dest = args.get("destination") or active.get("destination") or "Araku"
+        trains = get_train_options(origin, dest) or []
+        buses = get_verified_bus_options(origin, dest) or []
+        flights_res = search_verified_flights(origin, dest)
+        cabs_res = compute_cab_comparison(destination=dest, pickup=f"{origin} Center", dropoff=dest, passengers=active.get("travelers") or 2)
+        return {
+            "success": True,
+            "tool": tool_name,
+            "starting_city": origin,
+            "destination": dest,
+            "trains": trains[:4],
+            "buses": buses[:4],
+            "flights": (flights_res.get("flights") or [])[:3],
+            "flight_note": flights_res.get("route_message"),
+            "cabs": cabs_res,
+        }
+
+    if tool_name == "save_trip_to_diary":
+        if not active.get("destination"):
+            return {"success": False, "tool": tool_name, "error": "No active trip plan to save."}
+        if not args.get("confirm"):
+            set_session_fields({
+                "pending_confirmation": {
+                    "action": "save_diary",
+                    "params": {
+                        "starting_city": active.get("starting_city", "Hyderabad"),
+                        "destination": active["destination"],
+                        "days": active.get("days", 3),
+                        "travelers": active.get("travelers", 2),
+                        "budget": active.get("budget", 15000),
+                    },
+                }
+            }, session_id=session_id, memory_path=memory_path)
+            return {
+                "success": True,
+                "tool": tool_name,
+                "requires_confirmation": True,
+                "message": f"Confirm saving {active['destination']} ({active.get('days', 3)} days, ₹{active.get('budget', 15000):,}) to Trip Diary?",
+            }
+        saved_res = save_plan_to_diary_verified(
+            active.get("starting_city", "Hyderabad"),
+            active["destination"],
+            active.get("days", 3),
+            active.get("travelers", 2),
+            active.get("budget", 15000),
+        )
+        return {"success": bool(saved_res.get("verified")), "tool": tool_name, **saved_res}
+
+    if tool_name == "show_expense_summary":
+        all_trips = get_all_trips()
+        tid = args.get("trip_id") or active.get("diary_trip_id")
+        if not tid and active.get("destination"):
+            m = next((t for t in all_trips if t.get("destination", "").lower() == active["destination"].lower()), None)
+            tid = m["id"] if m else None
+        if not tid and all_trips:
+            tid = all_trips[0]["id"]
+        details = get_trip_details(tid) if tid else None
+        if not details:
+            return {"success": False, "tool": tool_name, "error": "No trip diary entries found yet."}
+        return {
+            "success": True,
+            "tool": tool_name,
+            "trip_id": tid,
+            "destination": details["trip"]["destination"],
+            "grand_total": details["grand_total"],
+            "budget": details["budget"],
+            "remaining_balance": details["remaining_balance"],
+            "over_budget": details["over_budget"],
+            "expense_count": len(details.get("all_expenses") or []),
+        }
+
+    if tool_name == "navigate_to_page":
+        page = str(args.get("page") or "/planner").strip()
+        if not is_safe_internal_url(page):
+            return {"success": False, "tool": tool_name, "error": f"Navigation target '{page}' is blocked by security policy."}
+        return {
+            "success": True,
+            "tool": tool_name,
+            "client_action": {"type": "navigate_url", "url": page, "delay_ms": 700},
+        }
+
+    return {"success": False, "tool": tool_name, "error": "Unsupported tool."}
+
+
+def gemini_reason_over_tools(user_message, active_plan=None, language="en-IN", gemini_client=None):
+    """
+    Optional LLM planner using the modern `google-genai` SDK (`GEMINI_MODEL` defaulting to
+    `gemini-3.5-flash-lite`). Selects a restricted registered tool name + typed args JSON.
+    Returns None cleanly if unconfigured, timed out, or unparseable so deterministic engine handles it.
+    """
+    api_key = read_env_secret("GEMINI_API_KEY")
+    if not api_key and gemini_client is None:
+        return None
+    primary_model = read_env_secret("GEMINI_MODEL", "gemini-3.5-flash-lite") or "gemini-3.5-flash-lite"
+
+    try:
+        from google import genai
+        from google.genai import types
+    except ImportError:
+        return None
+
+    client = gemini_client or genai.Client(api_key=api_key)
+    tool_list_txt = "\n".join(
+        f"- {name}: {spec['description']} Params: {list(spec['properties'].keys())}"
+        for name, spec in TOOL_SCHEMAS.items()
+    )
+    sys_prompt = (
+        "You are TripTics Voice Travel Concierge intent planner. "
+        "Support English, Telugu, Tenglish (Romanized Telugu like 'nunchi', 'cheyyi', 'chupinchu', 'kavali'), and Hindi. "
+        "Return ONLY valid JSON: {\"tool\": <registered_tool_or_null>, \"args\": {...}, \"missing_slot\": <string_or_null>, \"reply_lang\": \"en-IN|te-IN|hi-IN\"}.\n"
+        f"Available tools:\n{tool_list_txt}"
+    )
+    ctx_txt = json.dumps({
+        "active_plan": {k: active_plan.get(k) for k in ("starting_city", "destination", "days", "travelers", "budget") if active_plan} if active_plan else None,
+        "ui_language": language,
+        "user_message": str(user_message or ""),
+    }, ensure_ascii=False)
+
+    models_to_try = [primary_model] if gemini_client is not None else list(dict.fromkeys([primary_model, "gemini-2.5-flash", "gemini-2.0-flash"]))
+    for mname in models_to_try:
+        try:
+            resp = client.models.generate_content(
+                model=mname,
+                contents=ctx_txt,
+                config=types.GenerateContentConfig(
+                    system_instruction=sys_prompt,
+                    temperature=0.1,
+                    response_mime_type="application/json",
+                ),
+            )
+            raw = (getattr(resp, "text", None) or "").strip()
+            if not raw:
+                continue
+            parsed = json.loads(raw)
+            if isinstance(parsed, dict):
+                tname = parsed.get("tool")
+                if tname and tname not in TOOL_SCHEMAS:
+                    parsed["tool"] = None
+                parsed["model_used"] = mname
+                return parsed
+        except Exception:
+            continue
+    return None

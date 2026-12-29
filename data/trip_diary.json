@@ -50,7 +50,8 @@
       "end_date": "2026-11-25",
       "travelers": 2,
       "notes": "2-Day trip to Visakhapatnam",
-      "created_at": "2026-11-23T11:41:29.659747"
+      "created_at": "2026-11-23T11:41:29.659747",
+      "budget": 50000.0
     },
     {
       "id": "hyderabad-2026-11-24",
@@ -280,7 +281,8 @@
       "end_date": "2026-12-15",
       "travelers": 2,
       "notes": "4-Day trip to Araku",
-      "created_at": "2026-12-11T09:43:59.287568"
+      "created_at": "2026-12-11T09:43:59.287568",
+      "budget": 20000.0
     },
     {
       "id": "indonesia-2026-12-11",
@@ -351,6 +353,56 @@
       "travelers": 2,
       "notes": "2-Day trip to Amritsar",
       "created_at": "2026-12-17T15:21:01.526448"
+    },
+    {
+      "id": "kakinada-2026-12-19",
+      "destination": "Kakinada",
+      "origin": "Visakhapatnam",
+      "start_date": "2026-12-19",
+      "end_date": "2026-12-21",
+      "travelers": 4,
+      "notes": "2-Day trip to Kakinada",
+      "created_at": "2026-12-19T15:26:08.603021"
+    },
+    {
+      "id": "and-all-2026-12-19",
+      "destination": "And All",
+      "origin": "Hyderabad",
+      "start_date": "2026-12-19",
+      "end_date": "2026-12-22",
+      "travelers": 4,
+      "notes": "3-Day trip to And All",
+      "created_at": "2026-12-19T17:02:07.075902"
+    },
+    {
+      "id": "chapora-fort-2026-12-19",
+      "destination": "Chapora Fort",
+      "origin": "Baga",
+      "start_date": "2026-12-19",
+      "end_date": "2026-12-23",
+      "travelers": 4,
+      "notes": "4-Day trip to Chapora Fort",
+      "created_at": "2026-12-19T17:46:16.301442"
+    },
+    {
+      "id": "hampi-2026-12-22",
+      "destination": "Hampi",
+      "origin": "Kakinada",
+      "start_date": "2026-12-22",
+      "end_date": "2026-12-25",
+      "travelers": 2,
+      "notes": "3-Day trip to Hampi",
+      "created_at": "2026-12-22T13:52:21.522882"
+    },
+    {
+      "id": "ananthagiri-hills-2026-12-23",
+      "destination": "Ananthagiri Hills",
+      "origin": "Bengaluru",
+      "start_date": "2026-12-23",
+      "end_date": "2026-12-26",
+      "travelers": 2,
+      "notes": "3-Day trip to Ananthagiri Hills",
+      "created_at": "2026-12-23T21:49:19.288989"
     }
   ],
   "expenses": [
@@ -1709,6 +1761,217 @@
       "date": "2026-12-17",
       "time": "12:00",
       "notes": ""
+    },
+    {
+      "id": "da3a8a9c",
+      "trip_id": "kakinada-2026-12-19",
+      "title": "Outbound Flight: IndiGo Air Corridor (Via Hyderabad Airport) + Connecting Transfer",
+      "amount": 15600.0,
+      "category": "transport",
+      "is_prebooked": true,
+      "payment_mode": "Confirmed Online Booking",
+      "date": "2026-12-19",
+      "time": "08:00",
+      "notes": ""
+    },
+    {
+      "id": "8bab18af",
+      "trip_id": "kakinada-2026-12-19",
+      "title": "Return Flight: Scenic Transfer + IndiGo Air Corridor (Via Hyderabad Airport)",
+      "amount": 15600.0,
+      "category": "transport",
+      "is_prebooked": true,
+      "payment_mode": "Confirmed Online Booking",
+      "date": "2026-12-21",
+      "time": "18:00",
+      "notes": ""
+    },
+    {
+      "id": "5b053ae6",
+      "trip_id": "kakinada-2026-12-19",
+      "title": "Hotel Accommodation (2 Nights)",
+      "amount": 3964.0,
+      "category": "stay_lounge",
+      "is_prebooked": true,
+      "payment_mode": "Confirmed Reservation",
+      "date": "2026-12-19",
+      "time": "12:00",
+      "notes": ""
+    },
+    {
+      "id": "9a84e92c",
+      "trip_id": "and-all-2026-12-19",
+      "title": "Outbound Flight: IndiGo Air Corridor (Via Hyderabad Airport) + Connecting Transfer",
+      "amount": 36200.0,
+      "category": "transport",
+      "is_prebooked": true,
+      "payment_mode": "Confirmed Online Booking",
+      "date": "2026-12-19",
+      "time": "08:00",
+      "notes": ""
+    },
+    {
+      "id": "0d4ba4a1",
+      "trip_id": "and-all-2026-12-19",
+      "title": "Return Flight: Scenic Transfer + IndiGo Air Corridor (Via Hyderabad Airport)",
+      "amount": 19400.0,
+      "category": "transport",
+      "is_prebooked": true,
+      "payment_mode": "Confirmed Online Booking",
+      "date": "2026-12-22",
+      "time": "18:00",
+      "notes": ""
+    },
+    {
+      "id": "707ec23b",
+      "trip_id": "and-all-2026-12-19",
+      "title": "Hotel Accommodation (3 Nights)",
+      "amount": 4464.0,
+      "category": "stay_lounge",
+      "is_prebooked": true,
+      "payment_mode": "Confirmed Reservation",
+      "date": "2026-12-19",
+      "time": "12:00",
+      "notes": ""
+    },
+    {
+      "id": "e52eb2ec",
+      "trip_id": "chapora-fort-2026-12-19",
+      "title": "Outbound Flight: IndiGo Air Corridor (Via Hyderabad Airport) + Connecting Transfer",
+      "amount": 29800.0,
+      "category": "transport",
+      "is_prebooked": true,
+      "payment_mode": "Confirmed Online Booking",
+      "date": "2026-12-19",
+      "time": "08:00",
+      "notes": ""
+    },
+    {
+      "id": "dcf40e14",
+      "trip_id": "chapora-fort-2026-12-19",
+      "title": "Return Flight: IndiGo Air Corridor (Via Hyderabad Airport) + Connecting Transfer",
+      "amount": 27000.0,
+      "category": "transport",
+      "is_prebooked": true,
+      "payment_mode": "Confirmed Online Booking",
+      "date": "2026-12-23",
+      "time": "18:00",
+      "notes": ""
+    },
+    {
+      "id": "dd75efe4",
+      "trip_id": "chapora-fort-2026-12-19",
+      "title": "Hotel Accommodation (4 Nights)",
+      "amount": 39024.0,
+      "category": "stay_lounge",
+      "is_prebooked": true,
+      "payment_mode": "Confirmed Reservation",
+      "date": "2026-12-19",
+      "time": "12:00",
+      "notes": ""
+    },
+    {
+      "id": "56502efb",
+      "trip_id": "hampi-2026-12-22",
+      "title": "Outbound Flight: IndiGo Air Corridor (Via Hyderabad Airport) + Connecting Transfer",
+      "amount": 14400.0,
+      "category": "transport",
+      "is_prebooked": true,
+      "payment_mode": "Confirmed Online Booking",
+      "date": "2026-12-22",
+      "time": "08:00",
+      "notes": ""
+    },
+    {
+      "id": "baee04bc",
+      "trip_id": "hampi-2026-12-22",
+      "title": "Return Flight: IndiGo Air Corridor (Via Hyderabad Airport) + Connecting Transfer",
+      "amount": 14400.0,
+      "category": "transport",
+      "is_prebooked": true,
+      "payment_mode": "Confirmed Online Booking",
+      "date": "2026-12-25",
+      "time": "18:00",
+      "notes": ""
+    },
+    {
+      "id": "382d9cec",
+      "trip_id": "hampi-2026-12-22",
+      "title": "Hotel Accommodation (3 Nights)",
+      "amount": 4770.0,
+      "category": "stay_lounge",
+      "is_prebooked": true,
+      "payment_mode": "Confirmed Reservation",
+      "date": "2026-12-22",
+      "time": "12:00",
+      "notes": ""
+    },
+    {
+      "id": "886d28d0",
+      "trip_id": "tirupati-nov24",
+      "title": "CHOWDARY YASHWANTH",
+      "amount": 1.0,
+      "category": "food",
+      "is_prebooked": false,
+      "payment_mode": "PhonePe / UPI (9302202559@ybl)",
+      "date": "2026-12-22",
+      "time": "21:47",
+      "notes": "✓ Confirmed UPI App / QR Payment (9302202559@ybl)"
+    },
+    {
+      "id": "a7d93faa",
+      "trip_id": "ananthagiri-hills-2026-12-23",
+      "title": "Outbound Train: 12723 Telangana Superfast Express (Via Hyderabad Junction) + Connecting Mountain Rail",
+      "amount": 3280.0,
+      "category": "transport",
+      "is_prebooked": true,
+      "payment_mode": "Confirmed Online Booking",
+      "date": "2026-12-23",
+      "time": "08:00",
+      "notes": "",
+      "verification_status": "self_logged"
+    },
+    {
+      "id": "2b081348",
+      "trip_id": "ananthagiri-hills-2026-12-23",
+      "title": "Return Train: Mountain Scenic Rail + 20607 Vande Bharat Express (Via Hyderabad Junction)",
+      "amount": 3300.0,
+      "category": "transport",
+      "is_prebooked": true,
+      "payment_mode": "Confirmed Online Booking",
+      "date": "2026-12-26",
+      "time": "18:00",
+      "notes": "",
+      "verification_status": "self_logged"
+    },
+    {
+      "id": "4d1c6cf3",
+      "trip_id": "ananthagiri-hills-2026-12-23",
+      "title": "Hotel Accommodation (3 Nights)",
+      "amount": 10120.0,
+      "category": "stay_lounge",
+      "is_prebooked": true,
+      "payment_mode": "Confirmed Reservation",
+      "date": "2026-12-23",
+      "time": "12:00",
+      "notes": "",
+      "verification_status": "self_logged"
+    },
+    {
+      "id": "c47436ab",
+      "trip_id": "tirupati-nov24",
+      "title": "Tirupati Razorpay Booking",
+      "amount": 5855.5,
+      "category": "food",
+      "is_prebooked": false,
+      "payment_mode": "Razorpay Checkout (INR)",
+      "date": "2026-12-29",
+      "time": "15:12",
+      "notes": "Gateway Verified via razorpay_sdk_captured · Payment ID: pay_UHohQ9OneYZspA",
+      "verification_status": "gateway_verified",
+      "gateway": "razorpay",
+      "gateway_order_id": "order_UHoZLZSboxpYCa",
+      "gateway_payment_id": "pay_UHohQ9OneYZspA"
     }
   ]
 }

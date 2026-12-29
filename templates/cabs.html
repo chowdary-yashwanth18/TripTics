@@ -1,0 +1,148 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row justify-content-center my-4" id="compare">
+    <div class="col-lg-11">
+        <div class="glass-card p-4 p-md-5 border-0 shadow-sm rounded-4 mb-4">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+                <div>
+                    <span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill px-3 py-1 mb-2 fw-semibold">
+                        <i class="bi bi-taxi-front-fill me-1"></i> Intelligent Cab &amp; Local Ride Comparison
+                    </span>
+                    <h2 class="fw-extrabold text-dark mb-1">Compare Affordable Cabs &amp; Local Rides</h2>
+                    <p class="text-muted small mb-0">
+                        Capacity-verified comparison across Uber, Rapido, Ola, and regional providers — live quotes, explicitly labeled estimates, or honest unavailable pricing.
+                    </p>
+                </div>
+                {% if comparison.google_maps_url %}
+                <a href="{{ comparison.google_maps_url }}" target="_blank" rel="noopener noreferrer" class="btn btn-outline-primary rounded-pill px-3 py-2 fw-semibold">
+                    <i class="bi bi-map me-1"></i> Verify Route on Google Maps ↗
+                </a>
+                {% endif %}
+            </div>
+
+            <form action="{{ url_for('travel_cabs_page') }}" method="GET" class="row g-3 p-3 rounded-4 border bg-light" id="cabCompareForm">
+                <div class="col-md-3">
+                    <label class="form-label small fw-bold text-dark">City / Destination</label>
+                    <input type="text" name="location" class="form-control form-control-sm" data-autocomplete="city" value="{{ comparison.destination }}" placeholder="e.g. Visakhapatnam, Araku, Bangalore" required>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label small fw-bold text-dark">Pickup Location</label>
+                    <input type="text" name="pickup" class="form-control form-control-sm" data-autocomplete="all" value="{{ comparison.pickup }}" placeholder="e.g. Railway Station, RK Beach" required>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label small fw-bold text-dark">Drop-off Location</label>
+                    <input type="text" name="dropoff" class="form-control form-control-sm" data-autocomplete="all" value="{{ comparison.dropoff }}" placeholder="e.g. Kailasagiri, ISKCON Temple">
+                </div>
+                <div class="col-6 col-md-1">
+                    <label class="form-label small fw-bold text-dark">Pax</label>
+                    <input type="number" name="passengers" min="1" max="50" class="form-control form-control-sm" value="{{ comparison.passengers }}">
+                </div>
+                <div class="col-6 col-md-2">
+                    <label class="form-label small fw-bold text-dark">Bags / Luggage</label>
+                    <input type="number" name="luggage" min="0" max="30" class="form-control form-control-sm" value="{{ comparison.luggage }}">
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label small fw-bold text-dark">Preferred Vehicle</label>
+                    <select name="vehicle_type" class="form-select form-select-sm">
+                        <option value="" {% if not vehicle_type %}selected{% endif %}>Any Suitable Vehicle</option>
+                        <option value="cab" {% if vehicle_type == 'cab' %}selected{% endif %}>Cab / Sedan (4+ Seats)</option>
+                        <option value="xl" {% if vehicle_type == 'xl' %}selected{% endif %}>XL / SUV / Van (6+ Seats)</option>
+                        <option value="auto" {% if vehicle_type == 'auto' %}selected{% endif %}>Auto Rickshaw (up to 3)</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label small fw-bold text-dark">Sort Options By</label>
+                    <select name="sort_by" class="form-select form-select-sm">
+                        <option value="lowest_price" {% if sort_by == 'lowest_price' %}selected{% endif %}>Lowest Price</option>
+                        <option value="best_suitable" {% if sort_by == 'best_suitable' %}selected{% endif %}>Best Suitable Option</option>
+                        <option value="pickup_time" {% if sort_by == 'pickup_time' %}selected{% endif %}>Pickup Time (ETA)</option>
+                        <option value="capacity" {% if sort_by == 'capacity' %}selected{% endif %}>Vehicle Capacity</option>
+                    </select>
+                </div>
+                <div class="col-md-6 d-flex align-items-end justify-content-md-end gap-2">
+                    <button type="submit" class="btn btn-primary btn-sm rounded-pill px-4 py-2 fw-bold">
+                        <i class="bi bi-search me-1"></i> Compare Cabs
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        {# ── Route Verification Banner & Capacity Summary ── #}
+        <div class="alert alert-light border shadow-xs rounded-4 d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+            <div class="small">
+                <strong>{{ comparison.pickup }} → {{ comparison.dropoff or comparison.destination }}</strong>
+                <span class="text-muted mx-2">•</span>
+                <span>{{ comparison.passengers }} Passenger{{ 's' if comparison.passengers != 1 else '' }} · {{ comparison.luggage }} Bag{{ 's' if comparison.luggage != 1 else '' }}</span>
+                {% if comparison.distance_verified and comparison.distance_km %}
+                <span class="text-muted mx-2">•</span>
+                <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill">
+                    Verified Road Route: {{ comparison.distance_km }} km (~{{ comparison.duration_mins }} mins)
+                </span>
+                {% else %}
+                <span class="badge bg-secondary-subtle text-secondary border rounded-pill ms-2">Distance Estimate Unavailable</span>
+                {% endif %}
+            </div>
+            <div class="small fw-bold text-primary">
+                {{ comparison.recommendation_label }}
+                {% if comparison.potential_savings_inr and comparison.potential_savings_inr > 0 %}
+                <span class="badge bg-success text-white ms-1">Est. up to ₹{{ comparison.potential_savings_inr }} spread</span>
+                {% endif %}
+            </div>
+        </div>
+
+        {% if comparison.excluded_reasons %}
+        <div class="alert alert-warning border-0 rounded-4 small mb-4">
+            <strong><i class="bi bi-shield-check me-1"></i> Capacity Safety Filter Applied:</strong>
+            {{ comparison.excluded_reasons | join(' · ') }}
+        </div>
+        {% endif %}
+
+        {# ── Ride Comparison Cards ── #}
+        <div class="row g-3">
+            {% for opt in comparison.options %}
+            <div class="col-md-6 col-lg-4">
+                <div class="glass-card h-100 p-4 border {% if opt.is_recommended %}border-primary shadow{% endif %} rounded-4 d-flex flex-column">
+                    <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+                        <div>
+                            <h5 class="fw-bold text-dark mb-0">{{ opt.provider }}</h5>
+                            <small class="text-muted fw-semibold">{{ opt.vehicle_category }}</small>
+                        </div>
+                        <span class="badge rounded-pill {% if opt.pricing_state == 'live_quote' %}bg-success text-white{% elif opt.pricing_state == 'estimated_fare' %}bg-warning-subtle text-dark border border-warning{% else %}bg-secondary-subtle text-secondary border{% endif %}">
+                            {{ opt.pricing_badge }}
+                        </span>
+                    </div>
+
+                    {% if opt.is_recommended %}
+                    <div class="mb-2">
+                        <span class="badge bg-primary text-white rounded-pill px-2 py-1" style="font-size: 0.7rem;">
+                            <i class="bi bi-award-fill me-1"></i> {{ opt.recommendation_badge }}
+                        </span>
+                    </div>
+                    {% endif %}
+
+                    <div class="p-3 rounded-3 bg-light border my-2">
+                        <div class="fw-extrabold fs-6 text-dark">{{ opt.fare_label }}</div>
+                        <small class="text-muted d-block mt-1">
+                            <i class="bi bi-people-fill text-primary me-1"></i> Capacity: {{ opt.passenger_capacity }} Seats · {{ opt.luggage_capacity }} Bags
+                        </small>
+                        <small class="text-muted d-block">
+                            <i class="bi bi-clock me-1"></i> Pickup ETA: {{ opt.pickup_eta }}
+                        </small>
+                        <small class="text-muted d-block">
+                            <i class="bi bi-info-circle me-1"></i> {{ opt.availability_status }}
+                        </small>
+                    </div>
+
+                    <div class="mt-auto pt-2">
+                        <a href="{{ opt.book_url }}" target="_blank" rel="noopener noreferrer" class="btn {% if opt.is_recommended %}btn-primary{% else %}btn-outline-dark{% endif %} w-100 rounded-pill fw-bold py-2" onclick="return confirm('Open {{ opt.provider }} official booking link in a new tab? TripTics does not charge or pre-book directly.');">
+                            Open {{ opt.provider }} Booking ↗
+                        </a>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endblock %}

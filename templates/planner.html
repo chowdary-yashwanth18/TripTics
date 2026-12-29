@@ -100,16 +100,11 @@
                             <div class="row g-2">
                                 <div class="col-sm-6">
                                     <label for="starting_city" class="editorial-field-label"><i class="bi bi-geo-alt-fill text-warning me-1"></i> Starting City</label>
-                                    <input type="text" class="form-control" id="starting_city" name="starting_city" required placeholder="e.g. Visakhapatnam" oninput="syncJourneyPreview()">
+                                    <input type="text" class="form-control" id="starting_city" name="starting_city" data-autocomplete="city" required placeholder="e.g. Visakhapatnam" oninput="syncJourneyPreview()">
                                 </div>
                                 <div class="col-sm-6">
                                     <label for="target_state" class="editorial-field-label"><i class="bi bi-compass text-info me-1"></i> Destination</label>
-                                    <input type="text" class="form-control" id="target_state" name="target_state" list="districtsList" required placeholder="e.g. Araku, Goa" oninput="syncJourneyPreview()">
-                                    <datalist id="districtsList">
-                                        {% for loc in locations %}
-                                        <option value="{{ loc }}"></option>
-                                        {% endfor %}
-                                    </datalist>
+                                    <input type="text" class="form-control" id="target_state" name="target_state" data-autocomplete="all" required placeholder="e.g. Araku, Goa" oninput="syncJourneyPreview()">
                                 </div>
                             </div>
                         </div>

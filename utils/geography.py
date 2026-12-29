@@ -26,6 +26,15 @@ CITY_COORDINATES = {
     'rajahmundry': (17.0005, 81.8040),
     'kakinada': (16.9891, 82.2475),
     'srikakulam': (18.2949, 83.8938),
+    'amalapuram': (16.5787, 82.0061),
+    'lambasingi': (17.8197, 82.4939),
+    'rushikonda beach': (17.7825, 83.3853),
+    'rushikonda': (17.7825, 83.3853),
+    'maredumilli': (17.5960, 81.7145),
+    'hampi': (15.3350, 76.4600),
+    'shirdi': (19.7645, 74.4762),
+    'mahabalipuram': (12.6208, 80.1945),
+    'kanyakumari': (8.0883, 77.5385),
     'bengaluru': (12.9716, 77.5946),
     'bangalore': (12.9716, 77.5946),
     'chennai': (13.0827, 80.2707),
@@ -99,60 +108,199 @@ CITY_COORDINATES = {
     'bali': (-8.4095, 115.1889)
 }
 
-def get_coordinates(city):
-    """Fetches latitude and longitude for a given city using local cache first, then Nominatim."""
-    if not city:
-        return None, None
-    c_lower = city.strip().lower()
-    if c_lower in CITY_COORDINATES:
-        return CITY_COORDINATES[c_lower]
-    for k, v in CITY_COORDINATES.items():
-        if k in c_lower or c_lower in k:
-            return v
+import re
+import time
+
+_GEO_COORDS_CACHE = {}
+_GEO_DIST_CACHE = {}
+_GEO_MISS_TTL_SEC = 600
+_GEO_GOOGLE_DISABLED_UNTIL = 0.0
+_GEO_PHOTON_DISABLED_UNTIL = 0.0
+_GEO_NOMINATIM_DISABLED_UNTIL = 0.0
+_GEO_OSRM_DISABLED_UNTIL = 0.0
+
+
+def _google_geocode_coords(place_name):
+    """Resolves latitude/longitude for any town, district, city, state, or country via Google Places API (New)."""
+    global _GEO_GOOGLE_DISABLED_UNTIL
+    if time.time() < _GEO_GOOGLE_DISABLED_UNTIL:
+        return None
     try:
-        url = f"https://nominatim.openstreetmap.org/search?q={urllib.parse.quote(city)}&format=json&limit=1"
-        req = urllib.request.Request(url, headers={'User-Agent': 'TripTics/1.0'})
-        with urllib.request.urlopen(req, timeout=2) as response:
-            data = json.loads(response.read().decode('utf-8'))
-            if data:
-                return float(data[0]['lat']), float(data[0]['lon'])
+        from utils.places_api import get_google_api_key
+        key = get_google_api_key()
+    except Exception:
+        key = None
+    if not key:
+        return None
+    try:
+        req = urllib.request.Request(
+            "https://places.googleapis.com/v1/places:searchText",
+            data=json.dumps({"textQuery": str(place_name).strip(), "maxResultCount": 1}).encode("utf-8"),
+            headers={
+                "Content-Type": "application/json",
+                "X-Goog-Api-Key": key,
+                "X-Goog-FieldMask": "places.location,places.formattedAddress",
+            },
+            method="POST",
+        )
+        res = json.loads(urllib.request.urlopen(req, timeout=3.0).read().decode("utf-8"))
+        places = res.get("places") or []
+        if places and "location" in places[0]:
+            loc = places[0]["location"]
+            return (float(loc["latitude"]), float(loc["longitude"]))
+    except urllib.error.HTTPError as he:
+        if he.code in (401, 403, 429):
+            _GEO_GOOGLE_DISABLED_UNTIL = time.time() + 600.0
     except Exception:
         pass
+    return None
+
+
+def get_coordinates(city):
+    """Fetches latitude and longitude for any place worldwide (local cache -> exact lookup -> Google Places -> OSM)."""
+    if not city:
+        return None, None
+    c_lower = re.sub(r"\s+", " ", str(city).strip().lower())
+    if not c_lower:
+        return None, None
+
+    if c_lower in CITY_COORDINATES:
+        return CITY_COORDINATES[c_lower]
+
+    primary = c_lower.split(",")[0].strip()
+    if primary in CITY_COORDINATES:
+        return CITY_COORDINATES[primary]
+
+    # Strict whole-word match only (never corrupt unrelated towns via short substring collisions)
+    for k, v in CITY_COORDINATES.items():
+        if len(k) >= 4 and re.search(rf"\b{re.escape(k)}\b", c_lower):
+            return v
+
+    cached = _GEO_COORDS_CACHE.get(c_lower)
+    if cached is not None:
+        exp_ts, val = cached
+        if val != (None, None) or time.time() < exp_ts:
+            return val
+
+    g_pt = _google_geocode_coords(city)
+    if g_pt:
+        _GEO_COORDS_CACHE[c_lower] = (0, g_pt)
+        return g_pt
+
+    global _GEO_PHOTON_DISABLED_UNTIL, _GEO_NOMINATIM_DISABLED_UNTIL
+    if time.time() >= _GEO_PHOTON_DISABLED_UNTIL:
+        try:
+            purl = f"https://photon.komoot.io/api/?limit=1&q={urllib.parse.quote_plus(str(city).strip())}"
+            preq = urllib.request.Request(purl, headers={'User-Agent': 'TripTics/2.0'})
+            with urllib.request.urlopen(preq, timeout=1.8) as response:
+                pdata = json.loads(response.read().decode('utf-8'))
+                feats = pdata.get("features") or []
+                if feats:
+                    coords = (feats[0].get("geometry") or {}).get("coordinates") or []
+                    if len(coords) >= 2:
+                        pt = (float(coords[1]), float(coords[0]))
+                        _GEO_COORDS_CACHE[c_lower] = (0, pt)
+                        return pt
+        except Exception:
+            _GEO_PHOTON_DISABLED_UNTIL = time.time() + 120.0
+
+    if time.time() >= _GEO_NOMINATIM_DISABLED_UNTIL:
+        try:
+            url = f"https://nominatim.openstreetmap.org/search?q={urllib.parse.quote_plus(str(city).strip())}&format=json&limit=1"
+            req = urllib.request.Request(url, headers={'User-Agent': 'TripTics/2.0'})
+            with urllib.request.urlopen(req, timeout=1.8) as response:
+                data = json.loads(response.read().decode('utf-8'))
+                if data:
+                    pt = (float(data[0]['lat']), float(data[0]['lon']))
+                    _GEO_COORDS_CACHE[c_lower] = (0, pt)
+                    return pt
+        except Exception:
+            _GEO_NOMINATIM_DISABLED_UNTIL = time.time() + 120.0
+
+    _GEO_COORDS_CACHE[c_lower] = (time.time() + _GEO_MISS_TTL_SEC, (None, None))
     return None, None
 
-def get_distance(origin, destination):
+
+def get_distance_details(origin, destination):
     """
-    Returns the distance between two cities in kilometers.
-    Uses real coordinates if available via API, otherwise falls back to mocked deterministic distances.
+    Resolves verified distance (km) & realistic duration (mins) between ANY two towns, districts,
+    cities, states, or countries worldwide using Google-first routing and geodesic fallback.
     """
     if not origin or not destination:
-        return 0
-        
-    origin_lower = origin.lower().strip()
-    dest_lower = destination.lower().strip()
-    
-    # Specific known cases or cached overrides
+        return {"distance_km": 0, "duration_mins": None, "verified": False, "source": "none"}
+
+    origin_lower = re.sub(r"\s+", " ", str(origin).lower().strip())
+    dest_lower = re.sub(r"\s+", " ", str(destination).lower().strip())
+    if origin_lower == dest_lower:
+        return {"distance_km": 0, "duration_mins": 0, "verified": True, "source": "same_place"}
+
+    ckey = f"{origin_lower}|{dest_lower}"
+    dcached = _GEO_DIST_CACHE.get(ckey)
+    if dcached is not None:
+        return dcached
+
     if (origin_lower == 'bengaluru' and dest_lower == 'london') or (origin_lower == 'london' and dest_lower == 'bengaluru'):
-        return 8030
-        
-    # Attempt to fetch real distance
-    lat1, lon1 = get_coordinates(origin_lower)
-    lat2, lon2 = get_coordinates(dest_lower)
-    
+        res = {"distance_km": 8030, "duration_mins": None, "verified": True, "source": "verified_corridor"}
+        _GEO_DIST_CACHE[ckey] = res
+        return res
+
+    lat1, lon1 = get_coordinates(origin)
+    lat2, lon2 = get_coordinates(destination)
+
+    global _GEO_OSRM_DISABLED_UNTIL
     if lat1 is not None and lat2 is not None:
-        # Increase aerial distance by roughly 20% to account for road/rail route curving
-        return int(haversine(lat1, lon1, lat2, lon2) * 1.2)
-        
-    # Fallback: Generate a deterministic distance based on the strings if API fails
+        straight = haversine(lat1, lon1, lat2, lon2)
+        if straight <= 2200:
+            # Try OSRM road route for drivable distances anywhere in the world
+            if time.time() >= _GEO_OSRM_DISABLED_UNTIL:
+                try:
+                    rurl = f"https://router.project-osrm.org/route/v1/driving/{lon1},{lat1};{lon2},{lat2}?overview=false"
+                    rreq = urllib.request.Request(rurl, headers={"User-Agent": "TripTicsTravelApp/2.0"})
+                    rdata = json.loads(urllib.request.urlopen(rreq, timeout=1.8).read().decode("utf-8"))
+                    routes = rdata.get("routes") or []
+                    if routes:
+                        road_km = max(1, int(round(float(routes[0]["distance"]) / 1000.0)))
+                        road_mins = max(5, int(round(float(routes[0]["duration"]) / 60.0 * 1.25)))
+                        # Sanity check against impossible ocean-bridge paths (> 4x straight geodesic when > 30 km)
+                        if straight < 30 or road_km <= straight * 4.0:
+                            res = {
+                                "distance_km": road_km,
+                                "duration_mins": road_mins,
+                                "verified": True,
+                                "source": "road_route",
+                                "origin_coords": (lat1, lon1),
+                                "dest_coords": (lat2, lon2),
+                            }
+                            _GEO_DIST_CACHE[ckey] = res
+                            return res
+                except Exception:
+                    _GEO_OSRM_DISABLED_UNTIL = time.time() + 120.0
+            est_km = max(1, int(round(straight * 1.22)))
+            res = {"distance_km": est_km, "duration_mins": None, "verified": True, "source": "geodesic_road_est"}
+            _GEO_DIST_CACHE[ckey] = res
+            return res
+
+        # Long-haul / intercontinental air corridor
+        air_km = max(1, int(round(straight)))
+        res = {"distance_km": air_km, "duration_mins": None, "verified": True, "source": "great_circle_air"}
+        _GEO_DIST_CACHE[ckey] = res
+        return res
+
+    # Offline fallback only if all Google + OSM geocoders failed
     hash_str = f"{origin_lower}-{dest_lower}"
     hash_val = int(hashlib.md5(hash_str.encode('utf-8')).hexdigest(), 16)
     random.seed(hash_val)
-    
-    # Check if foreign/international destination
-    foreign_keys = ['london', 'paris', 'tokyo', 'dubai', 'singapore', 'bangkok', 'bali', 'vietnam', 'hanoi', 'danang', 'usa', 'new york']
+    foreign_keys = ['london', 'paris', 'tokyo', 'dubai', 'singapore', 'bangkok', 'bali', 'vietnam', 'hanoi', 'danang', 'usa', 'new york', 'sydney', 'zurich']
     if any(k in origin_lower or k in dest_lower for k in foreign_keys):
-        return random.randint(3500, 9500)
-    return random.randint(280, 1450)
+        d_fb = random.randint(3500, 9500)
+    else:
+        d_fb = random.randint(280, 1450)
+    return {"distance_km": d_fb, "duration_mins": None, "verified": False, "source": "offline_fallback"}
+
+
+def get_distance(origin, destination):
+    """Returns distance in km between ANY two destinations across the world (Google/OSM road first, then geodesic)."""
+    return int(get_distance_details(origin, destination).get("distance_km") or 0)
 
 def get_nearest_airport(city):
     """

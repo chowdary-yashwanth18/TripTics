@@ -128,7 +128,7 @@ class BudgetGuardianAgent(BaseTravelAgent):
         # If over budget, proactively fetch best under-budget destinations fast
         cheaper_picks = []
         if is_over:
-            sub_df = select_fast_candidate_df(df, "all", budget_inr, days, travelers, max_rows=8)
+            sub_df = select_fast_candidate_df(df, "all", budget_inr, days, travelers, max_rows=4)
             all_rec = recommend_destinations(
                 sub_df,
                 budget=budget_inr,

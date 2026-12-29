@@ -162,30 +162,53 @@ Total = Travel + (Hotel × days) + (Food × travelers × days) + (Local × days)
 
 ---
 
-## 🚀 How to Run Locally
+## 🚀 How to Run Locally (Windows PowerShell & Agentic Setup — AGENTRON 2026)
 
-### 1. Clone the Repository
-```bash
+### 1. Clone & Navigate
+```powershell
 git clone https://github.com/chowdary-yashwanth18/TripTics.git
 cd TripTics
 ```
 
-### 2. Install Dependencies
-```bash
+### 2. Create Virtual Environment & Install Dependencies
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
 ```
 
-### 3. Run the Flask App
-```bash
+### 3. Configure Environment Variables (`.env`)
+Copy `.env.example` to `.env` and add optional keys (never commit `.env`):
+```powershell
+Copy-Item .env.example .env
+```
+Supported keys in `.env`:
+- `FLASK_SECRET_KEY` (strong random secret for production)
+- `GEMINI_API_KEY` & `GEMINI_MODEL=gemini-3.5-flash-lite` (modern `google-genai` SDK reasoning; deterministic fallback if omitted)
+- `GROQ_API_KEY` & `GROQ_WHISPER_MODEL=whisper-large-v3-turbo` (Groq Whisper STT; falls back to browser Web Speech Recognition)
+- `EDGE_TTS_ENABLED=1` (Edge neural TTS; falls back to browser `speechSynthesis`)
+- `GOOGLE_PLACES_API_KEY` (optional verified routing & place details)
+- `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET` (Test Mode payment verification in Trip Diary)
+- `GMAIL_SMTP_USER`, `GMAIL_APP_PASSWORD` (forgot-password OTP emails)
+
+### 4. Run the Application
+```powershell
 python app.py
 ```
+Open **http://localhost:5000** in Chrome or Edge.
 
-### 4. Open in Browser
-```
-http://127.0.0.1:5000
+### 5. Run Automated Tests
+```powershell
+python -m unittest tests.test_hackathon_suite tests.test_payment_gateway tests.test_auth_and_admin -v
+python -m unittest tests.test_accuracy_validation -v
 ```
 
-> **Note:** Python 3.8+ recommended. No database setup required.
+### Core Agentic Upgrades (AGENTRON 2026)
+- **Multilingual Voice Concierge (`static/js/voice_agent.js`, `utils/agents/orchestrator.py`):** Supports English, Telugu, Hindi, and Tenglish / mixed Telugu-English commands with persistent session memory, missing-slot clarification, and dimensional 6-state Voice Orb.
+- **Restricted Tool Registry (`utils/agents/tool_registry.py`):** 15 schema-validated backend tools (`search_destinations`, `create_trip_plan`, `get_current_trip`, `update_trip_budget`, `change_trip_duration`, `change_traveler_count`, `add_attraction`, `remove_attraction`, `regenerate_itinerary`, `compare_hotels`, `compare_cabs`, `show_travel_options`, `save_trip_to_diary`, `show_expense_summary`, `navigate_to_page`) with confirmation gates and zero arbitrary code/URL execution.
+- **Intelligent Autocomplete (`/api/locations/autocomplete`, `static/js/location_autocomplete.js`):** Real dataset + Indian spelling aliases (`Vizag` ↔ `Visakhapatnam`, `Aruku` ↔ `Araku`, `Bangalore` ↔ `Bengaluru`).
+- **Low-Cost Cab Comparison (`/travel/cabs`, `/api/rides`):** 3 honest pricing states (`Live Quote`, `Estimated Fare`, `Price Unavailable`), passenger/luggage capacity rejection, and sorting.
+- **Light & Dark Mode (`templates/base.html`, `static/css/style.css`):** Zero-flash theme switcher saved in `localStorage`.
 
 ---
 

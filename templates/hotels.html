@@ -24,7 +24,7 @@
             <form action="{{ url_for('hotels') }}" method="POST" class="mx-auto" style="max-width: 680px;" id="hotelSearchForm">
                 <div class="input-group input-group-lg shadow-md rounded-pill overflow-hidden border bg-white p-1">
                     <span class="input-group-text bg-white border-0 ps-3 text-muted"><i class="bi bi-search fs-5 text-primary"></i></span>
-                    <input type="text" class="form-control border-0 py-3 ps-2 fs-6" name="location" id="locationInput" placeholder="Enter country or city (e.g. Japan, Goa, Araku, Tokyo, New York, Phuket)" required value="{{ location if location else '' }}">
+                    <input type="text" class="form-control border-0 py-3 ps-2 fs-6" name="location" id="locationInput" data-autocomplete="all" placeholder="Enter country or city (e.g. Japan, Goa, Araku, Tokyo, New York, Phuket)" required value="{{ location if location else '' }}">
                     <button class="btn btn-primary px-4 py-2 font-semibold rounded-pill shadow-sm" type="submit" data-rb-magnetic>
                         <i class="bi bi-search me-1"></i> Search Hotels
                     </button>
@@ -99,26 +99,40 @@
     </div>
 </div>
 
-{# ── Filter & Search Sub-bar ── #}
-<div class="row align-items-center mb-4">
-    <div class="col-md-6 mb-2 mb-md-0">
-        <h4 class="fw-bold text-dark mb-1">Available Stays & Facilities</h4>
-        <p class="text-muted small mb-0">Browse rooms, verified amenities, and direct booking portals</p>
-    </div>
-    <div class="col-md-6 text-md-end">
-        <div class="btn-group shadow-xs rounded-pill bg-white p-1 border" role="group">
-            <button type="button" class="btn btn-sm btn-primary rounded-pill px-3 py-1 font-semibold filter-btn active" onclick="filterHotels('all', this)">All Stays</button>
-            {% for app in country_info.apps[:3] %}
-            <button type="button" class="btn btn-sm btn-light rounded-pill px-3 py-1 text-muted filter-btn" onclick="filterHotels('{{ app.name }}', this)">{{ app.name.split(' ')[0] }}</button>
-            {% endfor %}
+{# ── Filter, Sort & Recommendation Modes Bar ── #}
+<div class="glass-card p-3 border rounded-4 mb-4 shadow-xs">
+    <div class="row align-items-center g-2">
+        <div class="col-md-5">
+            <h4 class="fw-bold text-dark mb-0">Available Stays &amp; Facilities</h4>
+            <small class="text-muted">Sort by Best Value, Lowest Price, or Highest Verified Rating</small>
+        </div>
+        <div class="col-md-7 d-flex flex-wrap justify-content-md-end align-items-center gap-2">
+            <div class="btn-group shadow-xs rounded-pill bg-white p-1 border" role="group">
+                <button type="button" class="btn btn-sm btn-primary rounded-pill px-3 py-1 font-semibold mode-btn active" onclick="sortHotelCards('best_value', this)">Best Value</button>
+                <button type="button" class="btn btn-sm btn-light rounded-pill px-3 py-1 text-muted mode-btn" onclick="sortHotelCards('lowest_price', this)">Lowest Price</button>
+                <button type="button" class="btn btn-sm btn-light rounded-pill px-3 py-1 text-muted mode-btn" onclick="sortHotelCards('highest_rating', this)">Highest Verified Rating</button>
+            </div>
+            <input type="number" id="hotelMaxPriceFilter" class="form-control form-control-sm rounded-pill px-3" style="max-width: 145px;" placeholder="Max ₹/night" oninput="applyHotelFilters()">
+            <select id="hotelMinRatingFilter" class="form-select form-select-sm rounded-pill" style="max-width: 130px;" onchange="applyHotelFilters()">
+                <option value="0">Any Rating</option>
+                <option value="4.0">4.0★ &amp; up</option>
+                <option value="4.3">4.3★ &amp; up</option>
+                <option value="4.5">4.5★ &amp; up</option>
+            </select>
         </div>
     </div>
+    <div id="hotelSelectFeedback" class="alert alert-success py-2 px-3 small mt-2 mb-0 d-none"></div>
 </div>
 
 {# ── Hotel Listings Grid ── #}
 <div class="row g-4 mb-5" id="hotelCardsGrid">
     {% for hotel in hotels %}
-    <div class="col-md-6 col-lg-4 hotel-card-item" data-app="{{ hotel.primary_app.app_name if hotel.primary_app else '' }}" data-rb-reveal>
+    <div class="col-md-6 col-lg-4 hotel-card-item"
+         data-app="{{ hotel.primary_app.app_name if hotel.primary_app else '' }}"
+         data-price="{{ hotel.price or 0 }}"
+         data-rating="{{ hotel.rating or 0 }}"
+         data-name="{{ hotel.name }}"
+         data-rb-reveal>
         <div class="glass-card h-100 border-0 shadow-sm overflow-hidden d-flex flex-column" data-rb-tilt data-rb-tilt-max="3.5" style="transition: transform 0.3s ease, box-shadow 0.3s ease; border-radius: 1.25rem;">
             
             {# ── Image Carousel ── #}
@@ -254,6 +268,9 @@
 
                 {# ── Country Hotel App Booking Buttons ── #}
                 <div class="mt-auto pt-3 border-top">
+                    <button type="button" class="btn btn-outline-primary w-100 rounded-pill fw-semibold btn-sm mb-2" onclick="selectHotelForActiveTrip('{{ location|e }}', '{{ hotel.name|e }}', this)">
+                        <i class="bi bi-check2-circle me-1"></i> Select for My Trip Budget
+                    </button>
                     {% if hotel.primary_app %}
                     {# Primary Button for That Country's Top App #}
                     <a href="{{ hotel.primary_app.url }}" target="_blank" class="btn w-100 rounded-pill fw-bold py-2 mb-2 shadow-sm text-white d-flex align-items-center justify-content-center gap-2" style="background: {{ hotel.primary_app.bg_gradient }};">
@@ -320,27 +337,86 @@ function quickSearch(dest) {
 }
 
 function filterHotels(appName, btnElement) {
-    // Update active button state
     document.querySelectorAll('.filter-btn').forEach(b => {
         b.classList.remove('active', 'btn-primary');
         b.classList.add('btn-light', 'text-muted');
     });
-    btnElement.classList.add('active', 'btn-primary');
-    btnElement.classList.remove('btn-light', 'text-muted');
-
-    const cards = document.querySelectorAll('.hotel-card-item');
-    cards.forEach(card => {
-        if (appName === 'all') {
-            card.style.display = 'block';
-        } else {
-            const cardApp = card.getAttribute('data-app') || '';
-            if (cardApp.toLowerCase().includes(appName.toLowerCase())) {
-                card.style.display = 'block';
-            } else {
-                card.style.display = 'none';
-            }
-        }
+    if (btnElement) {
+        btnElement.classList.add('active', 'btn-primary');
+        btnElement.classList.remove('btn-light', 'text-muted');
+    }
+    document.querySelectorAll('.hotel-card-item').forEach(card => {
+        const cardApp = card.getAttribute('data-app') || '';
+        card.style.display = (appName === 'all' || cardApp.toLowerCase().includes(appName.toLowerCase())) ? 'block' : 'none';
     });
 }
+
+function applyHotelFilters() {
+    const maxP = parseFloat(document.getElementById('hotelMaxPriceFilter')?.value || '0') || 0;
+    const minR = parseFloat(document.getElementById('hotelMinRatingFilter')?.value || '0') || 0;
+    document.querySelectorAll('.hotel-card-item').forEach(card => {
+        const p = parseFloat(card.getAttribute('data-price') || '0') || 0;
+        const r = parseFloat(card.getAttribute('data-rating') || '0') || 0;
+        const okP = (!maxP || p <= 0 || p <= maxP);
+        const okR = (!minR || r >= minR);
+        card.style.display = (okP && okR) ? 'block' : 'none';
+    });
+}
+
+function sortHotelCards(mode, btnEl) {
+    document.querySelectorAll('.mode-btn').forEach(b => {
+        b.classList.remove('active', 'btn-primary');
+        b.classList.add('btn-light', 'text-muted');
+    });
+    if (btnEl) {
+        btnEl.classList.add('active', 'btn-primary');
+        btnEl.classList.remove('btn-light', 'text-muted');
+    }
+    const grid = document.getElementById('hotelCardsGrid');
+    if (!grid) return;
+    const cards = Array.from(grid.querySelectorAll('.hotel-card-item'));
+    cards.sort((a, b) => {
+        const pa = parseFloat(a.getAttribute('data-price') || '0') || 999999;
+        const pb = parseFloat(b.getAttribute('data-price') || '0') || 999999;
+        const ra = parseFloat(a.getAttribute('data-rating') || '0') || 0;
+        const rb = parseFloat(b.getAttribute('data-rating') || '0') || 0;
+        if (mode === 'lowest_price') return pa - pb || rb - ra;
+        if (mode === 'highest_rating') return rb - ra || pa - pb;
+        return (rb * 1500 - pa) - (ra * 1500 - pb);
+    });
+    cards.forEach(c => grid.appendChild(c));
+}
+
+function selectHotelForActiveTrip(loc, hotelName, btnEl) {
+    const fb = document.getElementById('hotelSelectFeedback');
+    let sid = 'default';
+    try { sid = window.localStorage.getItem('vt2_voice_session_id') || 'default'; } catch (e) {}
+    if (btnEl) btnEl.disabled = true;
+    fetch('/api/trip/select-hotel', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ destination: loc, hotel_name: hotelName, session_id: sid })
+    })
+    .then(r => r.json())
+    .then(d => {
+        if (btnEl) btnEl.disabled = false;
+        if (d && d.success && fb) {
+            const sh = d.selected_hotel || {};
+            const rem = sh.total_stay_cost ? ` · Est. stay total: ₹${Number(sh.total_stay_cost).toLocaleString('en-IN')}` : '';
+            fb.innerHTML = `<i class="bi bi-check-circle-fill me-1"></i> Selected <strong>${hotelName}</strong>${rem}. ${sh.recommendation_reason || ''}`;
+            fb.classList.remove('d-none');
+        }
+    })
+    .catch(() => { if (btnEl) btnEl.disabled = false; });
+}
+
+document.addEventListener('DOMContentLoaded', function () {
+    const mode = new URLSearchParams(window.location.search).get('mode');
+    if (mode && ['lowest_price', 'highest_rating', 'best_value'].includes(mode)) {
+        const idxMap = { 'best_value': 0, 'lowest_price': 1, 'highest_rating': 2 };
+        const btns = document.querySelectorAll('.mode-btn');
+        if (btns[idxMap[mode]]) sortHotelCards(mode, btns[idxMap[mode]]);
+    }
+});
 </script>
 {% endblock %}

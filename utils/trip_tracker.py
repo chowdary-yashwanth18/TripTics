@@ -241,6 +241,10 @@ def get_all_trips():
         prebooked_total = sum(e["amount"] for e in trip_exps if e.get("is_prebooked", False))
         on_trip_total = sum(e["amount"] for e in trip_exps if not e.get("is_prebooked", False))
         grand_total = prebooked_total + on_trip_total
+        trip_budget = round(float(t.get("budget") or 0.0), 2)
+        if trip_budget <= 0 and t_id == "tirupati-nov24":
+            trip_budget = 15000.0
+        rem_bal = round(trip_budget - grand_total, 2) if trip_budget > 0 else 0.0
 
         # Status determination: check explicit status first, otherwise date-based
         status = t.get("status")
@@ -258,6 +262,8 @@ def get_all_trips():
 
         results.append({
             **t,
+            "budget": trip_budget,
+            "remaining_balance": rem_bal,
             "prebooked_total": round(prebooked_total, 2),
             "on_trip_total": round(on_trip_total, 2),
             "grand_total": round(grand_total, 2),
@@ -324,6 +330,12 @@ def get_trip_details(trip_id):
 
     travelers = max(1, int(trip.get("travelers", 1)))
     per_person_share = round(grand_total / travelers, 2)
+    trip_budget = round(float(trip.get("budget") or 0.0), 2)
+    if trip_budget <= 0 and trip.get("id") == "tirupati-nov24":
+        trip_budget = 15000.0
+    remaining_balance = round(trip_budget - grand_total, 2) if trip_budget > 0 else 0.0
+    over_budget = bool(trip_budget > 0 and grand_total > trip_budget)
+    budget_used_pct = min(100.0, round((grand_total / trip_budget) * 100.0, 1)) if trip_budget > 0 else 0.0
 
     status = trip.get("status")
     if not status:
@@ -339,13 +351,17 @@ def get_trip_details(trip_id):
             status = "Planned"
 
     return {
-        "trip": {**trip, "status": status},
+        "trip": {**trip, "status": status, "budget": trip_budget},
         "prebooked_expenses": prebooked_list,
         "on_trip_expenses": on_trip_list,
         "all_expenses": sorted_exps,
         "prebooked_total": round(prebooked_total, 2),
         "on_trip_total": round(on_trip_total, 2),
         "grand_total": round(grand_total, 2),
+        "budget": trip_budget,
+        "remaining_balance": remaining_balance,
+        "over_budget": over_budget,
+        "budget_used_pct": budget_used_pct,
         "travelers": travelers,
         "per_person_share": per_person_share,
         "category_breakdown": category_breakdown,
@@ -353,7 +369,7 @@ def get_trip_details(trip_id):
     }
 
 
-def create_or_update_trip(destination, start_date, end_date, origin="", travelers=1, notes=""):
+def create_or_update_trip(destination, start_date, end_date, origin="", travelers=1, notes="", budget=0.0):
     """Creates a new trip and returns the new trip ID."""
     data = _load_data()
     trip_id = f"{destination.lower().replace(' ', '-')}-{start_date}"
@@ -368,6 +384,7 @@ def create_or_update_trip(destination, start_date, end_date, origin="", traveler
         "start_date": start_date,
         "end_date": end_date,
         "travelers": max(1, int(travelers)),
+        "budget": round(max(0.0, float(budget or 0.0)), 2),
         "notes": notes.strip(),
         "created_at": datetime.now().isoformat()
     }
@@ -377,11 +394,53 @@ def create_or_update_trip(destination, start_date, end_date, origin="", traveler
     return trip_id
 
 
-def add_expense(trip_id, title, amount, category='misc', is_prebooked=False, payment_mode='UPI / PhonePe', notes='', date_val=None, time_val=None, utr=''):
-    """Adds a single expense entry to the trip diary."""
+def update_trip_budget(trip_id, budget_amount):
+    """Updates the planned budget for a trip so remaining balance stays live."""
+    data = _load_data()
+    try:
+        clean_b = round(max(0.0, float(budget_amount or 0.0)), 2)
+    except (ValueError, TypeError):
+        return False
+    for t in data.get("trips", []):
+        if t["id"] == trip_id:
+            t["budget"] = clean_b
+            _save_data(data)
+            return True
+    return False
+
+
+def is_duplicate_gateway_payment(trip_id, gateway_payment_id):
+    """Prevents recording the same verified gateway payment ID twice in trip_diary.json."""
+    pid = str(gateway_payment_id or "").strip()
+    if not pid:
+        return False
+    data = _load_data()
+    for e in data.get("expenses", []):
+        if e.get("trip_id") == trip_id and str(e.get("gateway_payment_id") or "").strip() == pid:
+            return True
+    return False
+
+
+def add_expense(
+    trip_id,
+    title,
+    amount,
+    category='misc',
+    is_prebooked=False,
+    payment_mode='UPI / PhonePe',
+    notes='',
+    date_val=None,
+    time_val=None,
+    utr='',
+    verification_status='self_logged',
+    gateway='',
+    gateway_order_id='',
+    gateway_payment_id='',
+):
+    """Adds a single expense entry to the trip diary with honest verification provenance."""
     data = _load_data()
     now = datetime.now()
-    
+
     exp_date = date_val or now.strftime("%Y-%m-%d")
     exp_time = time_val or now.strftime("%H:%M")
 
@@ -395,11 +454,18 @@ def add_expense(trip_id, title, amount, category='misc', is_prebooked=False, pay
         "payment_mode": (payment_mode or "UPI / PhonePe").strip(),
         "date": exp_date,
         "time": exp_time,
-        "notes": notes.strip()
+        "notes": notes.strip(),
+        "verification_status": str(verification_status or "self_logged"),
     }
     clean_utr = re.sub(r'\s+', '', str(utr or '')).strip()
     if clean_utr:
         new_exp["utr"] = clean_utr
+    if gateway:
+        new_exp["gateway"] = str(gateway).strip()
+    if gateway_order_id:
+        new_exp["gateway_order_id"] = str(gateway_order_id).strip()
+    if gateway_payment_id:
+        new_exp["gateway_payment_id"] = str(gateway_payment_id).strip()
 
     data["expenses"].append(new_exp)
     _save_data(data)

@@ -1,0 +1,1068 @@
+{% extends "base.html" %}
+
+{% block body_class %}rb-auth-body{% endblock %}
+{% block main_container_class %}container-fluid px-3 px-lg-5 py-4{% endblock %}
+
+{% block content %}
+<style>
+    body.rb-auth-body {
+        background:
+            radial-gradient(circle at 14% 18%, rgba(34, 211, 238, 0.14), transparent 38%),
+            radial-gradient(circle at 86% 22%, rgba(168, 85, 247, 0.18), transparent 42%),
+            radial-gradient(circle at 50% 90%, rgba(229, 190, 115, 0.12), transparent 40%),
+            #060913 !important;
+        color: #F8FAFC;
+        min-height: 100vh;
+    }
+
+    body.rb-auth-body .navbar {
+        background: rgba(7, 10, 22, 0.80) !important;
+        backdrop-filter: blur(20px);
+        border-bottom: 1px solid rgba(255, 255, 255, 0.10) !important;
+    }
+
+    body.rb-auth-body .navbar-brand {
+        color: #FAF6EE !important;
+        -webkit-text-fill-color: #FAF6EE !important;
+    }
+
+    body.rb-auth-body .nav-link {
+        color: rgba(226, 232, 240, 0.78) !important;
+    }
+
+    body.rb-auth-body .nav-link:hover {
+        color: #FFFFFF !important;
+        background: rgba(255, 255, 255, 0.08);
+    }
+
+    body.rb-auth-body footer {
+        background: #060913 !important;
+        border-top: 1px solid rgba(255, 255, 255, 0.08) !important;
+        color: #64748B !important;
+    }
+
+    .rb-auth-shell {
+        max-width: 1180px;
+        margin: 1rem auto 3rem;
+        position: relative;
+        z-index: 2;
+    }
+
+    .rb-auth-feature-card {
+        background: rgba(255, 255, 255, 0.04);
+        border: 1px solid rgba(255, 255, 255, 0.10);
+        border-radius: 1rem;
+        padding: 1rem 1.15rem;
+        backdrop-filter: blur(12px);
+        transition: border-color 0.25s ease, transform 0.25s ease;
+    }
+
+    .rb-auth-feature-card:hover {
+        border-color: rgba(34, 211, 238, 0.40);
+        transform: translateY(-2px);
+    }
+
+    .rb-auth-tabs {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 0.32rem;
+        background: rgba(255, 255, 255, 0.05);
+        border: 1px solid rgba(255, 255, 255, 0.10);
+        padding: 0.32rem;
+        border-radius: 999px;
+        margin-bottom: 1.35rem;
+    }
+
+    .rb-auth-tab {
+        text-align: center;
+        padding: 0.45rem 0.35rem;
+        border-radius: 999px;
+        font-size: 0.72rem;
+        font-weight: 700;
+        color: rgba(226, 232, 240, 0.74);
+        text-decoration: none;
+        transition: all 0.22s ease;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .rb-otp-grid {
+        display: grid;
+        grid-template-columns: repeat(6, minmax(0, 1fr));
+        gap: 0.5rem;
+        margin: 0.65rem 0 0.85rem;
+    }
+
+    .rb-otp-box {
+        height: 48px;
+        text-align: center;
+        font-size: 1.25rem;
+        font-weight: 800;
+        border-radius: 0.75rem !important;
+        background: rgba(255, 255, 255, 0.08) !important;
+        border: 1.5px solid rgba(255, 255, 255, 0.20) !important;
+        color: #FFFFFF !important;
+        transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.15s ease;
+    }
+
+    .rb-otp-box:focus {
+        border-color: #22D3EE !important;
+        box-shadow: 0 0 0 3px rgba(34, 211, 238, 0.24) !important;
+        transform: translateY(-1px);
+        outline: none;
+    }
+
+    .rb-auth-tab:hover {
+        color: #FFFFFF;
+    }
+
+    .rb-auth-tab.is-active {
+        background: linear-gradient(135deg, #F0CE88 0%, #C9963B 100%);
+        color: #090D1A !important;
+        box-shadow: 0 6px 18px -4px rgba(229, 190, 115, 0.45);
+    }
+
+    .rb-auth-tab.is-admin-active {
+        background: linear-gradient(135deg, #22D3EE 0%, #6366F1 100%);
+        color: #060913 !important;
+        box-shadow: 0 6px 18px -4px rgba(34, 211, 238, 0.45);
+    }
+
+    .rb-pw-wrap {
+        position: relative;
+    }
+
+    .rb-pw-toggle {
+        position: absolute;
+        right: 0.75rem;
+        top: 50%;
+        transform: translateY(-50%);
+        background: transparent;
+        border: none;
+        color: rgba(203, 213, 225, 0.75);
+        cursor: pointer;
+        padding: 0.2rem 0.35rem;
+        z-index: 4;
+    }
+
+    .rb-pw-toggle:hover {
+        color: #FFFFFF;
+    }
+
+    .rb-strength-track {
+        height: 4px;
+        background: rgba(255, 255, 255, 0.10);
+        border-radius: 999px;
+        overflow: hidden;
+        margin-top: 0.45rem;
+    }
+
+    .rb-strength-fill {
+        height: 100%;
+        width: 0%;
+        transition: width 0.25s ease, background-color 0.25s ease;
+    }
+
+    .rb-demo-chip {
+        background: rgba(255, 255, 255, 0.06);
+        border: 1px dashed rgba(255, 255, 255, 0.22);
+        color: #E2E8F0;
+        border-radius: 0.75rem;
+        padding: 0.42rem 0.75rem;
+        font-size: 0.73rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.2s ease;
+    }
+
+    .rb-demo-chip:hover {
+        background: rgba(34, 211, 238, 0.14);
+        border-color: rgba(34, 211, 238, 0.55);
+        color: #FFFFFF;
+    }
+</style>
+
+<div data-rb-bg="particles-dark" data-rb-fixed="1" aria-hidden="true"></div>
+
+<div class="rb-auth-shell">
+    <div class="row g-4 g-lg-5 align-items-center">
+        {# ── Left Futuristic Identity & Telemetry Showcase ── #}
+        <div class="col-lg-6">
+            <span class="badge rb-shiny-badge rounded-pill px-3 py-2 mb-3 d-inline-flex align-items-center gap-2"
+                  style="background: rgba(34, 211, 238, 0.10); border: 1px solid rgba(34, 211, 238, 0.30); color: #67E8F9; font-size: 0.70rem; letter-spacing: 0.14em; text-transform: uppercase;">
+                <span class="rb-live-pulse"></span> Zero-Trust Travel Identity Matrix
+            </span>
+
+            <h1 class="display-4 fw-bold mb-3" style="font-family: 'Playfair Display', Georgia, serif; line-height: 1.08;">
+                {% if mode == 'admin' %}
+                Admin Command <span class="rb-rotate-wrap"><span class="rb-rotate-word" data-rb-rotate-words="Control.|Telemetry.|Security.">Control.</span></span>
+                {% else %}
+                One Passport. <span class="rb-rotate-wrap"><span class="rb-rotate-word" data-rb-rotate-words="Infinite Routes.|Smart Budgets.|Live Stays.">Infinite Routes.</span></span>
+                {% endif %}
+            </h1>
+
+            <p class="lead mb-4" style="color: rgba(203, 213, 225, 0.84); font-size: 1rem;">
+                Sign in with your verified email &amp; encrypted credentials to unlock personalized itineraries, UPI Trip Diaries, OTP password recovery, and role-gated Admin telemetry.
+            </p>
+
+            <div class="row g-3">
+                <div class="col-sm-6">
+                    <div class="rb-auth-feature-card">
+                        <div class="d-flex align-items-center gap-2 mb-1">
+                            <i class="bi bi-shield-lock-fill text-info"></i>
+                            <strong class="small text-white">Salted Password Security</strong>
+                        </div>
+                        <p class="mb-0 small" style="color: #94A3B8; font-size: 0.76rem;">Werkzeug cryptographic hashing in isolated SQLite storage with full login audit history.</p>
+                    </div>
+                </div>
+                <div class="col-sm-6">
+                    <div class="rb-auth-feature-card">
+                        <div class="d-flex align-items-center gap-2 mb-1">
+                            <i class="bi bi-key-fill text-warning"></i>
+                            <strong class="small text-white">5-Min Email OTP Recovery</strong>
+                        </div>
+                        <p class="mb-0 small" style="color: #94A3B8; font-size: 0.76rem;">Time-bound 6-digit email verification codes via Gmail SMTP for secure admin &amp; account password recovery.</p>
+                    </div>
+                </div>
+                <div class="col-sm-6">
+                    <div class="rb-auth-feature-card">
+                        <div class="d-flex align-items-center gap-2 mb-1">
+                            <i class="bi bi-cpu-fill" style="color: #C084FC;"></i>
+                            <strong class="small text-white">Admin Command Center</strong>
+                        </div>
+                        <p class="mb-0 small" style="color: #94A3B8; font-size: 0.76rem;">Role-protected <code class="text-info">/admin</code> console to manage users, roles, audit events &amp; 193 destinations.</p>
+                    </div>
+                </div>
+                <div class="col-sm-6">
+                    <div class="rb-auth-feature-card">
+                        <div class="d-flex align-items-center gap-2 mb-1">
+                            <i class="bi bi-journal-bookmark-fill text-success"></i>
+                            <strong class="small text-white">Persistent Travel Identity</strong>
+                        </div>
+                        <p class="mb-0 small" style="color: #94A3B8; font-size: 0.76rem;">Seamless access across Planner, Voice AI Concierge, Hotels &amp; UPI Trip Diary.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        {# ── Right Smoked-Glass Credential Terminal ── #}
+        <div class="col-lg-6 col-xl-5 offset-xl-1">
+            <div class="rb-smoked-card rb-border-glow" data-rb-spotlight>
+                {# Mode Switcher Tabs (Sign In | Phone OTP | Sign Up | Admin) #}
+                <div class="rb-auth-tabs" role="tablist">
+                    <a href="{{ url_for('login', tab='login', next=next_url) }}"
+                       class="rb-auth-tab {% if mode == 'login' %}is-active{% endif %}">
+                        <i class="bi bi-envelope me-1"></i> Email
+                    </a>
+                    <a href="{{ url_for('login', tab='phone', next=next_url) }}"
+                       class="rb-auth-tab {% if mode == 'phone' %}is-active{% endif %}">
+                        <i class="bi bi-phone-vibrate me-1"></i> Phone OTP
+                    </a>
+                    <a href="{{ url_for('register', next=next_url) }}"
+                       class="rb-auth-tab {% if mode == 'register' %}is-active{% endif %}">
+                        <i class="bi bi-person-plus me-1"></i> Sign Up
+                    </a>
+                    <a href="{{ url_for('login', tab='admin', next=next_url) }}"
+                       class="rb-auth-tab {% if mode == 'admin' %}is-admin-active{% endif %}">
+                        <i class="bi bi-shield-shaded me-1"></i> Admin
+                    </a>
+                </div>
+
+                {% if error %}
+                <div class="alert alert-danger py-2 px-3 rounded-3 small mb-3 border-0" style="background: rgba(239, 68, 68, 0.18); color: #FCA5A5;">
+                    <i class="bi bi-exclamation-octagon-fill me-1"></i> {{ error }}
+                </div>
+                {% endif %}
+
+                {% if success_msg %}
+                <div class="alert alert-success py-2 px-3 rounded-3 small mb-3 border-0" style="background: rgba(16, 185, 129, 0.18); color: #6EE7B7;">
+                    <i class="bi bi-check-circle-fill me-1"></i> {{ success_msg }}
+                </div>
+                {% endif %}
+
+                {% if mode == 'phone' %}
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <div>
+                            <h3 class="editorial-card-title mb-0">Mobile SMS Verification</h3>
+                            <small class="text-muted">Enter your phone number to receive a 6-digit OTP</small>
+                        </div>
+                        <span class="badge rounded-pill px-2 py-1"
+                              style="{% if sms_gateway and sms_gateway.configured %}background: rgba(16,185,129,0.16); color: #6EE7B7; border: 1px solid rgba(16,185,129,0.35);{% else %}background: rgba(245,158,11,0.16); color: #FCD34D; border: 1px solid rgba(245,158,11,0.35);{% endif %} font-size: 0.62rem;">
+                            {{ sms_gateway.provider if sms_gateway else 'SMS Preview' }}
+                        </span>
+                    </div>
+
+                    <div id="phoneOtpAlert" class="d-none alert py-2 px-3 rounded-3 small mb-3 border-0"></div>
+
+                    <form id="phoneSendForm" onsubmit="sendLivePhoneOtp(event)">
+                        <div class="row g-2 mb-2">
+                            <div class="col-4">
+                                <label for="phoneCountry" class="editorial-field-label">Code</label>
+                                <select id="phoneCountry" class="form-select">
+                                    <option value="+91" selected>🇮🇳 +91</option>
+                                    <option value="+1">🇺🇸 +1</option>
+                                    <option value="+44">🇬🇧 +44</option>
+                                    <option value="+971">🇦🇪 +971</option>
+                                    <option value="+65">🇸🇬 +65</option>
+                                </select>
+                            </div>
+                            <div class="col-8">
+                                <label for="phoneInput" class="editorial-field-label">Mobile Number</label>
+                                <input type="tel" class="form-control" id="phoneInput" required placeholder="9876543210" autocomplete="tel-national">
+                            </div>
+                        </div>
+
+                        <div class="row g-2 mb-3">
+                            <div class="col-7">
+                                <label for="phoneUserName" class="editorial-field-label">Your Name (New Users)</label>
+                                <input type="text" class="form-control" id="phoneUserName" placeholder="Optional e.g. Rahul">
+                            </div>
+                            <div class="col-5">
+                                <label for="phoneCity" class="editorial-field-label">Home City</label>
+                                <input type="text" class="form-control" id="phoneCity" placeholder="Hyderabad">
+                            </div>
+                        </div>
+
+                        <button type="submit" id="sendOtpBtn" class="rb-planner-submit-btn" data-rb-magnetic data-rb-strength="4">
+                            <i class="bi bi-chat-dots-fill"></i>
+                            <span>Send OTP to Messages</span>
+                            <span>&rarr;</span>
+                        </button>
+                    </form>
+
+                    <div id="phoneVerifyStage" class="d-none mt-3 pt-3" style="border-top: 1px solid rgba(255,255,255,0.12);">
+                        <div id="phoneDemoPreviewBox" class="d-none p-2 px-3 rounded-3 mb-2" style="background: rgba(34,211,238,0.10); border: 1px solid rgba(34,211,238,0.30);">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <span class="small fw-semibold text-info"><i class="bi bi-phone-fill me-1"></i> Sandbox SMS Preview</span>
+                                <button type="button" class="btn btn-xs btn-outline-info rounded-pill px-2 py-0" style="font-size: 0.7rem;" onclick="autoFillPhoneOtp()">Auto-Fill OTP</button>
+                            </div>
+                            <div class="small mt-1" style="color: #E2E8F0;">
+                                Test OTP Code: <strong id="phoneDemoOtpCode" class="text-warning fs-6" style="letter-spacing: 0.14em;"></strong>
+                                <span class="d-block" style="font-size: 0.68rem; color: #94A3B8;">Add <code>TWILIO_*</code> or <code>FAST2SMS_API_KEY</code> in <code>.env</code> for live carrier SMS.</span>
+                            </div>
+                        </div>
+
+                        <div class="d-flex justify-content-between align-items-center">
+                            <label class="editorial-field-label mb-0">Enter 6-Digit SMS Code</label>
+                            <span id="phoneOtpTimer" class="small text-info fw-semibold" style="font-size: 0.72rem;">5:00</span>
+                        </div>
+
+                        <div class="rb-otp-grid" id="otpDigitBoxes">
+                            {% for i in range(6) %}
+                            <input type="text" inputmode="numeric" maxlength="1" class="form-control rb-otp-box" data-otp-idx="{{ i }}" aria-label="OTP digit {{ i+1 }}">
+                            {% endfor %}
+                        </div>
+
+                        <div class="d-flex gap-2">
+                            <button type="button" id="verifyOtpBtn" class="rb-planner-submit-btn flex-grow-1 mt-0" onclick="verifyLivePhoneOtp()" data-rb-magnetic data-rb-strength="4">
+                                <i class="bi bi-patch-check-fill"></i>
+                                <span>Verify &amp; Enter TripTics</span>
+                            </button>
+                            <button type="button" id="resendOtpBtn" class="btn btn-outline-light rounded-pill px-3" disabled onclick="sendLivePhoneOtp(null)">
+                                Resend
+                            </button>
+                        </div>
+                    </div>
+
+                {% elif mode in ('login', 'admin') %}
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <div>
+                            <h3 class="editorial-card-title mb-0">
+                                {% if mode == 'admin' %}Admin Terminal Sign In{% else %}Welcome Back, Explorer{% endif %}
+                            </h3>
+                            <small class="text-muted">
+                                {% if mode == 'admin' %}Restricted administrator access portal{% else %}Enter your email &amp; password to continue{% endif %}
+                            </small>
+                        </div>
+                        <span class="badge rounded-pill px-2 py-1"
+                              style="{% if mode == 'admin' %}background: rgba(34,211,238,0.16); color: #67E8F9; border: 1px solid rgba(34,211,238,0.35);{% else %}background: rgba(229,190,115,0.16); color: #F5D799; border: 1px solid rgba(229,190,115,0.35);{% endif %} font-size: 0.65rem;">
+                            {% if mode == 'admin' %}ADMIN CLEARANCE{% else %}TRAVELER{% endif %}
+                        </span>
+                    </div>
+
+                    <form action="{{ url_for('login', tab=mode) }}" method="POST">
+                        <input type="hidden" name="portal_tab" value="{{ mode }}">
+                        <input type="hidden" name="next" value="{{ next_url or '' }}">
+
+                        <div class="mb-3">
+                            <label for="authEmail" class="editorial-field-label">Email Address</label>
+                            <input type="email" class="form-control" id="authEmail" name="email" required
+                                   value="{{ prefill_email or '' }}"
+                                   placeholder="{% if mode == 'admin' %}admin@triptics.ai{% else %}you@example.com{% endif %}">
+                        </div>
+
+                        <div class="mb-3">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <label for="authPassword" class="editorial-field-label mb-1">Password</label>
+                                <a href="{{ url_for('forgot_password') }}" class="small text-decoration-none" style="color: #67E8F9; font-size: 0.74rem;">
+                                    Forgot Password?
+                                </a>
+                            </div>
+                            <div class="rb-pw-wrap">
+                                <input type="password" class="form-control pe-5" id="authPassword" name="password" required placeholder="Enter password">
+                                <button type="button" class="rb-pw-toggle" onclick="togglePw('authPassword', this)" aria-label="Show password">
+                                    <i class="bi bi-eye"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" name="remember" id="rememberCheck" checked>
+                                <label class="form-check-label small" for="rememberCheck" style="color: #CBD5E1;">Keep session active (14 days)</label>
+                            </div>
+                        </div>
+
+                        <button type="submit" class="rb-planner-submit-btn" data-rb-magnetic data-rb-strength="4"
+                                {% if mode == 'admin' %}style="background: linear-gradient(135deg, #22D3EE 0%, #6366F1 100%); color: #060913;"{% endif %}>
+                            <i class="bi {% if mode == 'admin' %}bi-shield-check{% else %}bi-unlock-fill{% endif %}"></i>
+                            <span>{% if mode == 'admin' %}Authenticate &amp; Enter Admin Console{% else %}Sign In to TripTics{% endif %}</span>
+                            <span>&rarr;</span>
+                        </button>
+                    </form>
+
+                    {# Hackathon Evaluator Quick-Fill Demo Helper #}
+                    <div class="mt-3 pt-3" style="border-top: 1px solid rgba(255,255,255,0.10);">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <span style="font-size: 0.68rem; color: #94A3B8; letter-spacing: 0.08em; text-transform: uppercase;">Quick Demo Credentials</span>
+                            <span style="font-size: 0.68rem; color: #67E8F9;">1-Click Fill</span>
+                        </div>
+                        <div class="d-flex flex-wrap gap-2">
+                            {% if mode == 'admin' %}
+                            <button type="button" class="rb-demo-chip flex-grow-1"
+                                    onclick="fillAuthDemo('admin@triptics.ai', 'Admin@TripTics2026')">
+                                <i class="bi bi-cpu me-1 text-info"></i> Admin: admin@triptics.ai
+                            </button>
+                            {% else %}
+                            <button type="button" class="rb-demo-chip flex-grow-1"
+                                    onclick="fillAuthDemo('explorer@triptics.ai', 'Travel@2026')">
+                                <i class="bi bi-compass me-1 text-warning"></i> Explorer: explorer@triptics.ai
+                            </button>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                {% elif mode == 'register' %}
+                    <div class="mb-3">
+                        <h3 class="editorial-card-title mb-0">Create Traveler Account</h3>
+                        <small class="text-muted">Register with email for synced itineraries &amp; trip history</small>
+                    </div>
+
+                    <form action="{{ url_for('register') }}" method="POST">
+                        <input type="hidden" name="next" value="{{ next_url or '' }}">
+                        <div class="row g-2 mb-2">
+                            <div class="col-sm-7">
+                                <label for="regName" class="editorial-field-label">Full Name</label>
+                                <input type="text" class="form-control" id="regName" name="name" required value="{{ prefill_name or '' }}" placeholder="e.g. Yashwanth">
+                            </div>
+                            <div class="col-sm-5">
+                                <label for="regCity" class="editorial-field-label">Home City</label>
+                                <input type="text" class="form-control" id="regCity" name="home_city" value="{{ prefill_city or '' }}" placeholder="Hyderabad">
+                            </div>
+                        </div>
+
+                        <div class="mb-2">
+                            <label for="regEmail" class="editorial-field-label">Email Address</label>
+                            <input type="email" class="form-control" id="regEmail" name="email" required value="{{ prefill_email or '' }}" placeholder="you@example.com">
+                        </div>
+
+                        <div class="mb-2">
+                            <label for="regPw" class="editorial-field-label">Password (Min 6 chars)</label>
+                            <div class="rb-pw-wrap">
+                                <input type="password" class="form-control pe-5" id="regPw" name="password" required minlength="6" placeholder="Create strong password" oninput="updatePwStrength(this.value, 'regStrengthBar', 'regStrengthLabel')">
+                                <button type="button" class="rb-pw-toggle" onclick="togglePw('regPw', this)" aria-label="Show password">
+                                    <i class="bi bi-eye"></i>
+                                </button>
+                            </div>
+                            <div class="rb-strength-track"><div id="regStrengthBar" class="rb-strength-fill"></div></div>
+                            <div id="regStrengthLabel" class="small mt-1" style="font-size: 0.7rem; color: #94A3B8;">Password strength</div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="regConfirm" class="editorial-field-label">Confirm Password</label>
+                            <div class="rb-pw-wrap">
+                                <input type="password" class="form-control pe-5" id="regConfirm" name="confirm_password" required minlength="6" placeholder="Re-enter password">
+                                <button type="button" class="rb-pw-toggle" onclick="togglePw('regConfirm', this)" aria-label="Show confirm password">
+                                    <i class="bi bi-eye"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <button type="submit" class="rb-planner-submit-btn" data-rb-magnetic data-rb-strength="4">
+                            <i class="bi bi-stars"></i>
+                            <span>Create My Account</span>
+                            <span>&rarr;</span>
+                        </button>
+                    </form>
+
+                {% elif mode == 'forgot' %}
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <div>
+                            <h3 class="editorial-card-title mb-0">Reset Credentials</h3>
+                            <small class="text-muted">Secure 6-digit OTP verification delivered directly to your email</small>
+                        </div>
+                        <span class="badge rounded-pill px-2 py-1"
+                              style="{% if email_gateway and email_gateway.configured %}background: rgba(16,185,129,0.16); color: #6EE7B7; border: 1px solid rgba(16,185,129,0.35);{% else %}background: rgba(245,158,11,0.16); color: #FCD34D; border: 1px solid rgba(245,158,11,0.35);{% endif %} font-size: 0.65rem;">
+                            {% if email_gateway and email_gateway.configured %}{{ email_gateway.provider }}{% else %}SMTP Needs .env{% endif %}
+                        </span>
+                    </div>
+
+                    <div id="forgotOtpAlert" class="alert py-2 px-3 small mb-3 d-none" role="alert"></div>
+
+                    {# Stage 1: Email Entry #}
+                    <div id="forgotRequestStage" class="{% if forgot_stage == 'verify' %}d-none{% endif %}">
+                        <form id="forgotRequestForm" action="{{ url_for('forgot_password') }}" method="POST" onsubmit="return sendEmailResetOtp(event);">
+                            <div class="mb-3">
+                                <label for="forgotEmail" class="editorial-field-label">Registered Email Address</label>
+                                <input type="email" class="form-control" id="forgotEmail" name="email" required
+                                       value="{{ prefill_email or '' }}" placeholder="Enter your registered admin or account email">
+                            </div>
+                            <button type="submit" id="forgotSendBtn" class="rb-planner-submit-btn" data-rb-magnetic data-rb-strength="4">
+                                <i class="bi bi-envelope-arrow-up-fill"></i>
+                                <span>Send OTP to Email</span>
+                                <span>&rarr;</span>
+                            </button>
+                        </form>
+                    </div>
+
+                    {# Stage 2: 6-Digit Email OTP Verification + Live Cooldown & Expiry Timers #}
+                    <div id="forgotVerifyStage" class="{% if forgot_stage != 'verify' %}d-none{% endif %}">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <span class="small" style="color: #CBD5E1;">Sent to: <strong id="forgotEmailDisplay" class="text-white">{{ prefill_email or '' }}</strong></span>
+                            <a href="{{ url_for('forgot_password') }}" class="small text-info text-decoration-none" style="font-size: 0.72rem;">Change Email</a>
+                        </div>
+
+                        <div class="d-flex justify-content-between align-items-center mt-2">
+                            <label class="editorial-field-label mb-0">Enter 6-Digit Email OTP</label>
+                            <span class="small text-info fw-semibold" style="font-size: 0.74rem;">
+                                Expires in: <strong id="emailOtpTimer">5:00</strong>
+                            </span>
+                        </div>
+
+                        <div class="rb-otp-grid" id="emailOtpDigitBoxes">
+                            {% for i in range(6) %}
+                            <input type="text" inputmode="numeric" maxlength="1" class="form-control rb-otp-box email-otp-box" data-email-otp-idx="{{ i }}" aria-label="Email OTP digit {{ i+1 }}">
+                            {% endfor %}
+                        </div>
+
+                        <div class="d-flex gap-2">
+                            <button type="button" id="emailVerifyOtpBtn" class="rb-planner-submit-btn flex-grow-1 mt-0" onclick="verifyEmailResetOtp()" data-rb-magnetic data-rb-strength="4">
+                                <i class="bi bi-patch-check-fill"></i>
+                                <span>Verify OTP</span>
+                            </button>
+                            <button type="button" id="emailResendOtpBtn" class="btn btn-outline-light rounded-pill px-3" disabled onclick="resendEmailResetOtp()">
+                                Resend (60s)
+                            </button>
+                        </div>
+                    </div>
+
+                    {# Stage 3: Set New Password (revealed strictly after backend OTP verification) #}
+                    <div id="forgotNewPwStage" class="d-none">
+                        <div class="mb-3 p-2 px-3 rounded-3 small" style="background: rgba(16,185,129,0.16); color: #6EE7B7; border: 1px solid rgba(16,185,129,0.35);">
+                            <i class="bi bi-shield-fill-check me-1"></i> Email OTP verified. Choose a strong new password below.
+                        </div>
+                        <form id="forgotResetPwForm" onsubmit="return submitVerifiedPasswordReset(event);">
+                            <div class="mb-2">
+                                <label for="forgotNewPw" class="editorial-field-label">New Password (Min 8 chars, Upper, Lower &amp; Number)</label>
+                                <div class="rb-pw-wrap">
+                                    <input type="password" class="form-control pe-5" id="forgotNewPw" required minlength="8" placeholder="Create strong new password" oninput="updatePwStrength(this.value, 'forgotStrengthBar', 'forgotStrengthLabel')">
+                                    <button type="button" class="rb-pw-toggle" onclick="togglePw('forgotNewPw', this)" aria-label="Show password">
+                                        <i class="bi bi-eye"></i>
+                                    </button>
+                                </div>
+                                <div class="rb-strength-track"><div id="forgotStrengthBar" class="rb-strength-fill"></div></div>
+                                <div id="forgotStrengthLabel" class="small mt-1" style="font-size: 0.7rem; color: #94A3B8;">Password strength</div>
+                            </div>
+
+                            <div class="mb-3">
+                                <label for="forgotConfPw" class="editorial-field-label">Confirm Password</label>
+                                <div class="rb-pw-wrap">
+                                    <input type="password" class="form-control pe-5" id="forgotConfPw" required minlength="8" placeholder="Re-enter new password">
+                                    <button type="button" class="rb-pw-toggle" onclick="togglePw('forgotConfPw', this)" aria-label="Show confirm password">
+                                        <i class="bi bi-eye"></i>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <button type="submit" id="forgotUpdatePwBtn" class="rb-planner-submit-btn" data-rb-magnetic data-rb-strength="4">
+                                <i class="bi bi-check2-circle"></i>
+                                <span>Update Password</span>
+                                <span>&rarr;</span>
+                            </button>
+                        </form>
+                    </div>
+
+                    <div class="text-center mt-3">
+                        <a href="{{ url_for('login', tab='admin') }}" class="small text-decoration-none" style="color: #94A3B8;">
+                            <i class="bi bi-arrow-left me-1"></i> Back to Sign In
+                        </a>
+                    </div>
+
+                {% elif mode == 'reset' %}
+                    <div class="mb-3">
+                        <h3 class="editorial-card-title mb-0">Set New Password</h3>
+                        <small class="text-muted">Verify your 6-digit email OTP and choose a strong new password</small>
+                    </div>
+
+                    <form action="{{ url_for('reset_password') }}" method="POST">
+                        <input type="hidden" name="token" value="{{ token or '' }}">
+
+                        {% if not token %}
+                        <div class="row g-2 mb-2">
+                            <div class="col-7">
+                                <label for="resetEmail" class="editorial-field-label">Account Email</label>
+                                <input type="email" class="form-control" id="resetEmail" name="email" required value="{{ prefill_email or '' }}" placeholder="you@example.com">
+                            </div>
+                            <div class="col-5">
+                                <label for="resetOtp" class="editorial-field-label">6-Digit OTP</label>
+                                <input type="text" class="form-control" id="resetOtp" name="otp_code" required maxlength="6" placeholder="000000">
+                            </div>
+                        </div>
+                        {% else %}
+                        <div class="mb-2 p-2 rounded-3 small" style="background: rgba(16,185,129,0.14); color: #6EE7B7;">
+                            <i class="bi bi-patch-check-fill me-1"></i> Signed reset link active. Enter your new password below.
+                        </div>
+                        {% endif %}
+
+                        <div class="mb-2">
+                            <label for="resetNewPw" class="editorial-field-label">New Password (Min 8 chars, Upper, Lower &amp; Number)</label>
+                            <div class="rb-pw-wrap">
+                                <input type="password" class="form-control pe-5" id="resetNewPw" name="new_password" required minlength="8" placeholder="Min 8 chars, upper, lower, digit" oninput="updatePwStrength(this.value, 'resetStrengthBar', 'resetStrengthLabel')">
+                                <button type="button" class="rb-pw-toggle" onclick="togglePw('resetNewPw', this)" aria-label="Show password">
+                                    <i class="bi bi-eye"></i>
+                                </button>
+                            </div>
+                            <div class="rb-strength-track"><div id="resetStrengthBar" class="rb-strength-fill"></div></div>
+                            <div id="resetStrengthLabel" class="small mt-1" style="font-size: 0.7rem; color: #94A3B8;">Password strength</div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="resetConfPw" class="editorial-field-label">Confirm New Password</label>
+                            <input type="password" class="form-control" id="resetConfPw" name="confirm_password" required minlength="8" placeholder="Re-enter new password">
+                        </div>
+
+                        <button type="submit" class="rb-planner-submit-btn" data-rb-magnetic data-rb-strength="4">
+                            <i class="bi bi-check2-circle"></i>
+                            <span>Update Password</span>
+                            <span>&rarr;</span>
+                        </button>
+                    </form>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function togglePw(inputId, btn) {
+    var inp = document.getElementById(inputId);
+    if (!inp) return;
+    var show = inp.type === 'password';
+    inp.type = show ? 'text' : 'password';
+    btn.innerHTML = show ? '<i class="bi bi-eye-slash"></i>' : '<i class="bi bi-eye"></i>';
+}
+
+function fillAuthDemo(email, pw) {
+    var e = document.getElementById('authEmail');
+    var p = document.getElementById('authPassword');
+    if (e) e.value = email;
+    if (p) p.value = pw;
+}
+
+function updatePwStrength(val, barId, labelId) {
+    var bar = document.getElementById(barId);
+    var lbl = document.getElementById(labelId);
+    if (!bar || !lbl) return;
+    var score = 0;
+    if (val.length >= 6) score += 1;
+    if (val.length >= 10) score += 1;
+    if (/[A-Z]/.test(val) && /[0-9]/.test(val)) score += 1;
+    if (/[^A-Za-z0-9]/.test(val)) score += 1;
+
+    var widths = ['10%', '30%', '55%', '80%', '100%'];
+    var colors = ['#EF4444', '#F59E0B', '#38BDF8', '#22D3EE', '#10B981'];
+    var labels = ['Too short', 'Fair', 'Good', 'Strong', 'Enterprise Strong'];
+    bar.style.width = val ? widths[score] : '0%';
+    bar.style.backgroundColor = colors[score];
+    lbl.textContent = val ? ('Strength: ' + labels[score]) : 'Password strength';
+    lbl.style.color = val ? colors[score] : '#94A3B8';
+}
+
+var phoneDemoCode = '';
+var phoneResendTimer = null;
+var phoneExpiryTimer = null;
+
+function setPhoneAlert(isOk, text) {
+    var el = document.getElementById('phoneOtpAlert');
+    if (!el) return;
+    el.classList.remove('d-none');
+    el.style.background = isOk ? 'rgba(16, 185, 129, 0.18)' : 'rgba(239, 68, 68, 0.18)';
+    el.style.color = isOk ? '#6EE7B7' : '#FCA5A5';
+    el.innerHTML = "<i class='bi " + (isOk ? "bi-check-circle-fill" : "bi-exclamation-octagon-fill") + " me-1'></i>" + text;
+}
+
+function startOtpCountdowns(cooldownSec, expMins) {
+    var resendBtn = document.getElementById('resendOtpBtn');
+    var timerEl = document.getElementById('phoneOtpTimer');
+    if (phoneResendTimer) clearInterval(phoneResendTimer);
+    if (phoneExpiryTimer) clearInterval(phoneExpiryTimer);
+
+    var cd = Number(cooldownSec || 20);
+    if (resendBtn) {
+        resendBtn.disabled = true;
+        resendBtn.textContent = 'Resend (' + cd + 's)';
+        phoneResendTimer = setInterval(function () {
+            cd -= 1;
+            if (cd <= 0) {
+                clearInterval(phoneResendTimer);
+                resendBtn.disabled = false;
+                resendBtn.textContent = 'Resend';
+            } else {
+                resendBtn.textContent = 'Resend (' + cd + 's)';
+            }
+        }, 1000);
+    }
+
+    var remSec = Number(expMins || 5) * 60;
+    if (timerEl) {
+        phoneExpiryTimer = setInterval(function () {
+            remSec -= 1;
+            if (remSec <= 0) {
+                clearInterval(phoneExpiryTimer);
+                timerEl.textContent = 'Expired';
+                return;
+            }
+            var m = Math.floor(remSec / 60);
+            var s = remSec % 60;
+            timerEl.textContent = m + ':' + (s < 10 ? '0' : '') + s;
+        }, 1000);
+    }
+}
+
+function autoFillPhoneOtp() {
+    if (!phoneDemoCode) return;
+    var boxes = document.querySelectorAll('#otpDigitBoxes .rb-otp-box');
+    for (var i = 0; i < boxes.length && i < phoneDemoCode.length; i++) {
+        boxes[i].value = phoneDemoCode[i];
+    }
+}
+
+function getEnteredOtp() {
+    var code = '';
+    document.querySelectorAll('#otpDigitBoxes .rb-otp-box').forEach(function (b) {
+        code += (b.value || '').trim();
+    });
+    return code;
+}
+
+function sendLivePhoneOtp(e) {
+    if (e) e.preventDefault();
+    var phone = (document.getElementById('phoneInput')?.value || '').trim();
+    var cc = document.getElementById('phoneCountry')?.value || '+91';
+    var btn = document.getElementById('sendOtpBtn');
+    if (btn) btn.disabled = true;
+
+    fetch('/api/auth/send-phone-otp', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ phone: phone, country_code: cc, purpose: 'login' })
+    })
+    .then(function (r) { return r.json(); })
+    .then(function (d) {
+        if (btn) btn.disabled = false;
+        if (!d || !d.success) {
+            setPhoneAlert(false, (d && d.error) || 'Could not send OTP.');
+            return;
+        }
+        setPhoneAlert(true, d.message || 'Verification code sent!');
+        document.getElementById('phoneVerifyStage')?.classList.remove('d-none');
+
+        var previewBox = document.getElementById('phoneDemoPreviewBox');
+        var demoCodeEl = document.getElementById('phoneDemoOtpCode');
+        if (d.demo_otp && previewBox && demoCodeEl) {
+            phoneDemoCode = String(d.demo_otp);
+            demoCodeEl.textContent = phoneDemoCode;
+            previewBox.classList.remove('d-none');
+        } else if (previewBox) {
+            previewBox.classList.add('d-none');
+        }
+
+        startOtpCountdowns(d.cooldown_seconds || 20, d.expires_minutes || 5);
+        var firstBox = document.querySelector('#otpDigitBoxes .rb-otp-box');
+        if (firstBox) firstBox.focus();
+    })
+    .catch(function () {
+        if (btn) btn.disabled = false;
+        setPhoneAlert(false, 'Network issue reaching OTP service.');
+    });
+}
+
+function verifyLivePhoneOtp() {
+    var phone = (document.getElementById('phoneInput')?.value || '').trim();
+    var cc = document.getElementById('phoneCountry')?.value || '+91';
+    var otp = getEnteredOtp();
+    var name = (document.getElementById('phoneUserName')?.value || '').trim();
+    var city = (document.getElementById('phoneCity')?.value || '').trim();
+    var nextUrl = {{ (next_url or '') | tojson }};
+    var btn = document.getElementById('verifyOtpBtn');
+    if (btn) btn.disabled = true;
+
+    fetch('/api/auth/verify-phone-otp', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+            phone: phone,
+            country_code: cc,
+            otp_code: otp,
+            name: name,
+            home_city: city,
+            next: nextUrl
+        })
+    })
+    .then(function (r) { return r.json(); })
+    .then(function (d) {
+        if (btn) btn.disabled = false;
+        if (!d || !d.success) {
+            setPhoneAlert(false, (d && d.error) || 'Invalid OTP code.');
+            return;
+        }
+        setPhoneAlert(true, d.message + ' Redirecting...');
+        window.location.href = d.redirect_url || '/account';
+    })
+    .catch(function () {
+        if (btn) btn.disabled = false;
+        setPhoneAlert(false, 'Verification request failed.');
+    });
+}
+
+document.addEventListener('DOMContentLoaded', function () {
+    function wireOtpGrid(selector, enterCb) {
+        var boxes = Array.prototype.slice.call(document.querySelectorAll(selector));
+        boxes.forEach(function (box, idx) {
+            box.addEventListener('input', function () {
+                box.value = box.value.replace(/\D/g, '').slice(0, 1);
+                if (box.value && idx < boxes.length - 1) {
+                    boxes[idx + 1].focus();
+                }
+            });
+            box.addEventListener('keydown', function (ev) {
+                if (ev.key === 'Backspace' && !box.value && idx > 0) {
+                    boxes[idx - 1].focus();
+                } else if (ev.key === 'Enter') {
+                    var filled = boxes.map(function (b) { return (b.value || '').trim(); }).join('');
+                    if (filled.length === 6 && enterCb) enterCb();
+                }
+            });
+            box.addEventListener('paste', function (ev) {
+                var pasted = (ev.clipboardData || window.clipboardData).getData('text').replace(/\D/g, '').slice(0, 6);
+                if (pasted.length) {
+                    ev.preventDefault();
+                    for (var j = 0; j < boxes.length && j < pasted.length; j++) {
+                        boxes[j].value = pasted[j];
+                    }
+                    if (pasted.length === 6) boxes[5].focus();
+                }
+            });
+        });
+    }
+    wireOtpGrid('#otpDigitBoxes .rb-otp-box', verifyLivePhoneOtp);
+    wireOtpGrid('#emailOtpDigitBoxes .email-otp-box', verifyEmailResetOtp);
+
+    {% if mode == 'forgot' and forgot_stage == 'verify' %}
+    startEmailOtpTimers({{ cooldown_seconds or 60 }}, {{ expires_seconds or 300 }});
+    {% endif %}
+});
+
+var emailResendTimer = null;
+var emailExpiryTimer = null;
+
+function setEmailOtpAlert(isOk, text) {
+    var el = document.getElementById('forgotOtpAlert');
+    if (!el) return;
+    el.classList.remove('d-none');
+    el.style.background = isOk ? 'rgba(16, 185, 129, 0.18)' : 'rgba(239, 68, 68, 0.18)';
+    el.style.color = isOk ? '#6EE7B7' : '#FCA5A5';
+    el.innerHTML = "<i class='bi " + (isOk ? "bi-check-circle-fill" : "bi-exclamation-octagon-fill") + " me-1'></i>" + text;
+}
+
+function startEmailOtpTimers(cooldownSec, expiresSec) {
+    var resendBtn = document.getElementById('emailResendOtpBtn');
+    var timerEl = document.getElementById('emailOtpTimer');
+    if (emailResendTimer) clearInterval(emailResendTimer);
+    if (emailExpiryTimer) clearInterval(emailExpiryTimer);
+
+    var cd = Number(cooldownSec || 60);
+    if (resendBtn) {
+        resendBtn.disabled = true;
+        resendBtn.textContent = 'Resend (' + cd + 's)';
+        emailResendTimer = setInterval(function () {
+            cd -= 1;
+            if (cd <= 0) {
+                clearInterval(emailResendTimer);
+                resendBtn.disabled = false;
+                resendBtn.textContent = 'Resend OTP';
+            } else {
+                resendBtn.textContent = 'Resend (' + cd + 's)';
+            }
+        }, 1000);
+    }
+
+    var rem = Number(expiresSec || 300);
+    if (timerEl) {
+        emailExpiryTimer = setInterval(function () {
+            rem -= 1;
+            if (rem <= 0) {
+                clearInterval(emailExpiryTimer);
+                timerEl.textContent = 'Expired';
+                timerEl.className = 'text-danger';
+                return;
+            }
+            var m = Math.floor(rem / 60);
+            var s = rem % 60;
+            timerEl.textContent = m + ':' + (s < 10 ? '0' : '') + s;
+        }, 1000);
+    }
+}
+
+function getEmailEnteredOtp() {
+    var code = '';
+    document.querySelectorAll('#emailOtpDigitBoxes .email-otp-box').forEach(function (b) {
+        code += (b.value || '').trim();
+    });
+    return code;
+}
+
+function sendEmailResetOtp(ev) {
+    if (ev) ev.preventDefault();
+    var email = (document.getElementById('forgotEmail')?.value || '').trim();
+    var btn = document.getElementById('forgotSendBtn');
+    if (!email) return false;
+    if (btn) btn.disabled = true;
+
+    fetch('/api/auth/forgot-password/send-otp', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: email })
+    })
+    .then(function (r) { return r.json(); })
+    .then(function (d) {
+        if (btn) btn.disabled = false;
+        if (!d || !d.success) {
+            setEmailOtpAlert(false, (d && d.error) || 'Could not dispatch OTP email.');
+            return;
+        }
+        setEmailOtpAlert(true, d.message);
+        document.getElementById('forgotRequestStage')?.classList.add('d-none');
+        document.getElementById('forgotVerifyStage')?.classList.remove('d-none');
+        var disp = document.getElementById('forgotEmailDisplay');
+        if (disp) disp.textContent = email;
+        startEmailOtpTimers(d.cooldown_seconds || 60, d.expires_seconds || 300);
+        document.querySelector('#emailOtpDigitBoxes .email-otp-box')?.focus();
+    })
+    .catch(function () {
+        if (btn) btn.disabled = false;
+        setEmailOtpAlert(false, 'Network error contacting email OTP service.');
+    });
+    return false;
+}
+
+function resendEmailResetOtp() {
+    var email = (document.getElementById('forgotEmail')?.value || document.getElementById('forgotEmailDisplay')?.textContent || '').trim();
+    var btn = document.getElementById('emailResendOtpBtn');
+    if (!email) return;
+    if (btn) btn.disabled = true;
+
+    fetch('/api/auth/forgot-password/send-otp', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: email })
+    })
+    .then(function (r) { return r.json(); })
+    .then(function (d) {
+        if (!d || !d.success) {
+            setEmailOtpAlert(false, (d && d.error) || 'Wait before requesting another OTP.');
+            if (d && d.cooldown_seconds) startEmailOtpTimers(d.cooldown_seconds, 300);
+            else if (btn) btn.disabled = false;
+            return;
+        }
+        document.querySelectorAll('#emailOtpDigitBoxes .email-otp-box').forEach(function (b) { b.value = ''; });
+        setEmailOtpAlert(true, 'A new 6-digit verification code has been dispatched to your email.');
+        startEmailOtpTimers(d.cooldown_seconds || 60, d.expires_seconds || 300);
+        document.querySelector('#emailOtpDigitBoxes .email-otp-box')?.focus();
+    })
+    .catch(function () {
+        if (btn) btn.disabled = false;
+        setEmailOtpAlert(false, 'Network error resending OTP.');
+    });
+}
+
+function verifyEmailResetOtp() {
+    var email = (document.getElementById('forgotEmail')?.value || document.getElementById('forgotEmailDisplay')?.textContent || '').trim();
+    var otp = getEmailEnteredOtp();
+    var btn = document.getElementById('emailVerifyOtpBtn');
+    if (otp.length !== 6) {
+        setEmailOtpAlert(false, 'Please enter all 6 digits from your email.');
+        return;
+    }
+    if (btn) btn.disabled = true;
+
+    fetch('/api/auth/forgot-password/verify-otp', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: email, otp_code: otp })
+    })
+    .then(function (r) { return r.json(); })
+    .then(function (d) {
+        if (btn) btn.disabled = false;
+        if (!d || !d.success) {
+            setEmailOtpAlert(false, (d && d.error) || 'Invalid or expired OTP.');
+            return;
+        }
+        setEmailOtpAlert(true, d.message);
+        document.getElementById('forgotVerifyStage')?.classList.add('d-none');
+        document.getElementById('forgotNewPwStage')?.classList.remove('d-none');
+        document.getElementById('forgotNewPw')?.focus();
+    })
+    .catch(function () {
+        if (btn) btn.disabled = false;
+        setEmailOtpAlert(false, 'Network error verifying OTP.');
+    });
+}
+
+function submitVerifiedPasswordReset(ev) {
+    if (ev) ev.preventDefault();
+    var newPw = document.getElementById('forgotNewPw')?.value || '';
+    var confPw = document.getElementById('forgotConfPw')?.value || '';
+    var btn = document.getElementById('forgotUpdatePwBtn');
+    if (newPw !== confPw) {
+        setEmailOtpAlert(false, 'Passwords do not match.');
+        return false;
+    }
+    if (btn) btn.disabled = true;
+
+    fetch('/api/auth/forgot-password/reset', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ new_password: newPw, confirm_password: confPw })
+    })
+    .then(function (r) { return r.json(); })
+    .then(function (d) {
+        if (btn) btn.disabled = false;
+        if (!d || !d.success) {
+            setEmailOtpAlert(false, (d && d.error) || 'Could not update password.');
+            return;
+        }
+        setEmailOtpAlert(true, d.message + ' Redirecting to sign in...');
+        setTimeout(function () {
+            window.location.href = d.redirect_url || '/login?tab=admin';
+        }, 1200);
+    })
+    .catch(function () {
+        if (btn) btn.disabled = false;
+        setEmailOtpAlert(false, 'Network error updating password.');
+    });
+    return false;
+}
+</script>
+{% endblock %}

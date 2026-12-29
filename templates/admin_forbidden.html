@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+
+{% block body_class %}nx-dash-body{% endblock %}
+{% block content %}
+<div data-rb-bg="particles-dark" data-rb-fixed="1" aria-hidden="true"></div>
+<div class="row justify-content-center my-5 position-relative" style="z-index: 2;">
+    <div class="col-md-7 col-lg-5">
+        <div class="rb-smoked-card rb-border-glow text-center p-4 p-md-5">
+            <div class="mx-auto mb-3 rounded-circle d-grid" style="width: 64px; height: 64px; place-items: center; background: rgba(239,68,68,0.18); border: 1px solid rgba(239,68,68,0.45); color: #FCA5A5;">
+                <i class="bi bi-shield-exclamation fs-2"></i>
+            </div>
+            <h3 class="fw-bold text-white mb-2">Admin Clearance Required (403)</h3>
+            <p class="small mb-4" style="color: #94A3B8;">
+                You are currently signed in as <strong class="text-white">{{ user.email }}</strong> ({{ user.role }}).
+                Only administrator accounts can open the TripTics Admin Command Center.
+            </p>
+            <div class="d-flex flex-wrap justify-content-center gap-2">
+                <a href="{{ url_for('login', tab='admin', next='/admin') }}" class="btn rounded-pill px-4 fw-bold" style="background: linear-gradient(135deg, #22D3EE, #6366F1); color: #060913;">
+                    Switch to Admin Login
+                </a>
+                <a href="{{ url_for('account') }}" class="btn btn-outline-light rounded-pill px-4">My Account</a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

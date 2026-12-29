@@ -7,6 +7,7 @@ rates, and source records).
 """
 
 import os
+import re
 import json
 import urllib.request
 from datetime import datetime, timezone
@@ -28,7 +29,10 @@ CURRENCY_REGISTRY = {
     "CAD": {"name": "Canadian Dollar", "symbol": "C$", "decimals": 2},
     "MYR": {"name": "Malaysian Ringgit", "symbol": "RM", "decimals": 2},
     "CNY": {"name": "Chinese Yuan", "symbol": "¥", "decimals": 2},
-    "NZD": {"name": "New Zealand Dollar", "symbol": "NZ$", "decimals": 2}
+    "NZD": {"name": "New Zealand Dollar", "symbol": "NZ$", "decimals": 2},
+    "KRW": {"name": "South Korean Won", "symbol": "₩", "decimals": 0},
+    "BRL": {"name": "Brazilian Real", "symbol": "R$", "decimals": 2},
+    "ZAR": {"name": "South African Rand", "symbol": "R", "decimals": 2},
 }
 
 # Verified Baseline Reference Rates (1 INR = X Foreign Currency) as robust fallback
@@ -48,7 +52,10 @@ VERIFIED_BENCHMARK_RATES = {
     "CAD": 0.0148,
     "MYR": 0.0470,
     "CNY": 0.0760,
-    "NZD": 0.0180
+    "NZD": 0.0180,
+    "KRW": 15.2,
+    "BRL": 0.062,
+    "ZAR": 0.195,
 }
 
 _RATES_CACHE = None
@@ -210,28 +217,31 @@ def get_currency_info(state_or_country):
     loc = str(state_or_country).lower().strip()
     rates, timestamp, is_live = get_all_exchange_rates()
 
-    # Destination mapping to ISO 4217 currency
+    # Destination mapping to ISO 4217 currency (strict word boundaries to prevent substring collisions)
     mapping = [
         (['vietnam', 'hanoi', 'ha long', 'da nang', 'ho chi minh', 'phu quoc', 'hoi an'], 'VND'),
-        (['japan', 'tokyo', 'kyoto', 'osaka', 'sapporo', 'hiroshima', 'nara'], 'JPY'),
+        (['japan', 'tokyo', 'kyoto', 'osaka', 'sapporo', 'hiroshima', 'nara', 'shinjuku', 'shibuya'], 'JPY'),
+        (['korea', 'seoul', 'busan', 'jeju', 'incheon'], 'KRW'),
         (['indonesia', 'bali', 'ubud', 'jakarta', 'lombok'], 'IDR'),
-        (['thailand', 'bangkok', 'phuket', 'chiang mai', 'pattaya'], 'THB'),
+        (['thailand', 'bangkok', 'phuket', 'chiang mai', 'pattaya', 'krabi'], 'THB'),
         (['uae', 'dubai', 'abu dhabi', 'united arab emirates', 'sharjah'], 'AED'),
         (['singapore'], 'SGD'),
-        (['uk', 'united kingdom', 'england', 'scotland', 'london'], 'GBP'),
-        (['usa', 'united states', 'america', 'new york', 'california', 'las vegas'], 'USD'),
-        (['europe', 'france', 'germany', 'italy', 'spain', 'netherlands', 'belgium', 'greece', 'paris', 'rome', 'nice'], 'EUR'),
-        (['switzerland', 'swiss', 'zurich', 'geneva', 'interlaken'], 'CHF'),
-        (['australia', 'sydney', 'melbourne'], 'AUD'),
-        (['canada', 'toronto', 'vancouver'], 'CAD'),
-        (['malaysia', 'kuala lumpur'], 'MYR'),
-        (['china', 'beijing', 'shanghai'], 'CNY'),
-        (['new zealand', 'auckland'], 'NZD')
+        (['uk', 'united kingdom', 'england', 'scotland', 'london', 'manchester', 'edinburgh'], 'GBP'),
+        (['usa', 'united states', 'america', 'new york', 'california', 'las vegas', 'austin', 'san antonio', 'texas', 'chicago', 'miami', 'san francisco', 'los angeles', 'seattle', 'boston'], 'USD'),
+        (['europe', 'france', 'germany', 'italy', 'spain', 'netherlands', 'belgium', 'greece', 'portugal', 'austria', 'ireland', 'paris', 'rome', 'nice', 'berlin', 'munich', 'barcelona', 'madrid', 'amsterdam', 'venice', 'lisbon', 'athens', 'santorini', 'vienna', 'prague'], 'EUR'),
+        (['switzerland', 'swiss', 'zurich', 'zürich', 'geneva', 'interlaken', 'lucerne', 'basel'], 'CHF'),
+        (['australia', 'sydney', 'melbourne', 'brisbane', 'perth', 'adelaide', 'gold coast'], 'AUD'),
+        (['canada', 'toronto', 'vancouver', 'montreal', 'calgary', 'ottawa'], 'CAD'),
+        (['malaysia', 'kuala lumpur', 'penang', 'langkawi'], 'MYR'),
+        (['china', 'beijing', 'shanghai', 'shenzhen', 'guangzhou'], 'CNY'),
+        (['new zealand', 'auckland', 'queenstown', 'wellington'], 'NZD'),
+        (['brazil', 'rio de janeiro', 'sao paulo', 'são paulo'], 'BRL'),
+        (['south africa', 'cape town', 'johannesburg'], 'ZAR'),
     ]
 
     detected_code = 'INR'
     for keywords, code in mapping:
-        if any(k in loc for k in keywords):
+        if any(re.search(rf"\b{re.escape(k)}\b", loc) for k in keywords):
             detected_code = code
             break
 

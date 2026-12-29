@@ -39,6 +39,16 @@ def select_fast_candidate_df(df, destination, budget, days, travelers, travel_st
         + sub["Avg_Local_Travel_Per_Day"].fillna(400) * max(1, days)
     )
     sub = sub.assign(_est=est_col, _gap=(est_col - max(500, budget) * 0.72).abs())
+    try:
+        from utils.geography import CITY_COORDINATES
+        known_mask = sub["Destination"].astype(str).str.lower().str.strip().isin(CITY_COORDINATES)
+        if int(known_mask.sum()) >= max_rows:
+            sub_known = sub[known_mask]
+            within_known = sub_known[sub_known["_est"] <= max(500, budget)]
+            if len(within_known) >= 1:
+                return within_known.sort_values("_gap").head(max_rows).drop(columns=["_est", "_gap"])
+    except Exception:
+        pass
     within = sub[sub["_est"] <= max(500, budget)]
     ranked = within.sort_values("_gap") if not within.empty else sub.sort_values("_est")
     return ranked.head(max_rows).drop(columns=["_est", "_gap"])

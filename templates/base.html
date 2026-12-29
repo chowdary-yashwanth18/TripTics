@@ -1,9 +1,21 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="light">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>TripTics - Budget Trip Planner</title>
+    <title>TripTics - Autonomous AI Travel Concierge</title>
+    <script>
+        (function () {
+            try {
+                var saved = localStorage.getItem('triptics_theme');
+                if (saved === 'dark' || saved === 'light') {
+                    document.documentElement.setAttribute('data-theme', saved);
+                } else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+                    document.documentElement.setAttribute('data-theme', 'dark');
+                }
+            } catch (e) {}
+        })();
+    </script>
     <!-- Bootstrap CSS -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <!-- Bootstrap Icons -->
@@ -11,7 +23,7 @@
     <!-- Custom CSS -->
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
     <!-- React Bits Visual & Motion System -->
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/reactbits_ui.css', v='1.2') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/reactbits_ui.css', v='1.3') }}">
 </head>
 {% set is_front_hero = (request.endpoint == 'planner' and recommendations is not defined) %}
 <body class="{% block body_class %}{% endblock %}">
@@ -32,24 +44,103 @@
             </button>
             <div class="collapse navbar-collapse" id="navbarNav">
                 <ul class="navbar-nav ms-auto gap-1 align-items-lg-center">
-                    <li class="nav-item">
-                        <a class="nav-link {% if request.endpoint == 'planner' %}active-page{% endif %}"
-                           href="{{ url_for('planner') }}">Plan Trip &amp; Explore</a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link {% if request.endpoint == 'hotels' %}active-page{% endif %}"
-                           href="{{ url_for('hotels') }}">Hotels</a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link {% if request.endpoint == 'dashboard' %}active-page{% endif %}"
-                           href="{{ url_for('dashboard') }}">Analytics Dashboard</a>
-                    </li>
-                    <li class="nav-item">
-                        <a class="nav-link {% if request.endpoint == 'trip_diary' %}active-page{% endif %}"
-                           href="{{ url_for('trip_diary') }}">
-                            <i class="bi bi-journal-bookmark-fill text-warning me-1"></i>Trip Diary &amp; Expenses
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle {% if request.endpoint in ('planner', 'results_page') %}active-page{% endif %}"
+                           href="{{ url_for('planner') }}" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                            <i class="bi bi-compass me-1"></i>Trips
                         </a>
+                        <ul class="dropdown-menu shadow-lg border-0 rounded-4 p-2">
+                            <li><a class="dropdown-item rounded-3 small fw-semibold" href="{{ url_for('planner') }}#planner-form-card"><i class="bi bi-plus-circle me-2 text-primary"></i>Create Trip</a></li>
+                            <li><a class="dropdown-item rounded-3 small fw-semibold" href="{{ url_for('results_page') }}"><i class="bi bi-stars me-2 text-warning"></i>Suggested Trip Plan</a></li>
+                            <li><a class="dropdown-item rounded-3 small fw-semibold" href="{{ url_for('planner', mode='modify') }}"><i class="bi bi-sliders me-2 text-info"></i>Modified Trip Plan</a></li>
+                            <li><a class="dropdown-item rounded-3 small fw-semibold" href="{{ url_for('trip_diary') }}#saved-trips"><i class="bi bi-bookmark-check me-2 text-success"></i>Saved Trips</a></li>
+                        </ul>
                     </li>
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle {% if request.endpoint == 'hotels' %}active-page{% endif %}"
+                           href="{{ url_for('hotels') }}" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                            <i class="bi bi-building me-1"></i>Hotels
+                        </a>
+                        <ul class="dropdown-menu shadow-lg border-0 rounded-4 p-2">
+                            <li><a class="dropdown-item rounded-3 small fw-semibold" href="{{ url_for('hotels') }}"><i class="bi bi-buildings me-2 text-primary"></i>Recommended Hotels</a></li>
+                            <li><a class="dropdown-item rounded-3 small fw-semibold" href="{{ url_for('hotels', mode='lowest_price') }}"><i class="bi bi-piggy-bank me-2 text-success"></i>Budget Hotels</a></li>
+                            <li><a class="dropdown-item rounded-3 small fw-semibold" href="{{ url_for('hotels', mode='best_value') }}"><i class="bi bi-gem me-2 text-warning"></i>Best Value Hotels</a></li>
+                            <li><a class="dropdown-item rounded-3 small fw-semibold" href="{{ url_for('hotels', mode='highest_rating') }}"><i class="bi bi-star-fill me-2 text-warning"></i>Highest-Rated Verified Hotels</a></li>
+                        </ul>
+                    </li>
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle {% if request.endpoint == 'travel_cabs_page' %}active-page{% endif %}"
+                           href="{{ url_for('travel_cabs_page') }}" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                            <i class="bi bi-taxi-front me-1"></i>Travel
+                        </a>
+                        <ul class="dropdown-menu shadow-lg border-0 rounded-4 p-2">
+                            <li><a class="dropdown-item rounded-3 small fw-semibold" href="{{ url_for('travel_cabs_page') }}"><i class="bi bi-car-front me-2 text-primary"></i>Local Cabs</a></li>
+                            <li><a class="dropdown-item rounded-3 small fw-semibold" href="{{ url_for('travel_cabs_page') }}#compare"><i class="bi bi-arrow-left-right me-2 text-success"></i>Cab Comparison (Uber · Rapido · Ola)</a></li>
+                            <li><a class="dropdown-item rounded-3 small fw-semibold" href="{{ url_for('planner') }}#planner-form-card"><i class="bi bi-train-front me-2 text-info"></i>Trains, Buses &amp; Flights</a></li>
+                        </ul>
+                    </li>
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle {% if request.endpoint in ('trip_diary', 'dashboard') %}active-page{% endif %}"
+                           href="{{ url_for('trip_diary') }}" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                            <i class="bi bi-journal-bookmark-fill text-warning me-1"></i>Trip Diary
+                        </a>
+                        <ul class="dropdown-menu shadow-lg border-0 rounded-4 p-2">
+                            <li><a class="dropdown-item rounded-3 small fw-semibold" href="{{ url_for('trip_diary') }}"><i class="bi bi-map me-2 text-primary"></i>Saved Itinerary</a></li>
+                            <li><a class="dropdown-item rounded-3 small fw-semibold" href="{{ url_for('trip_diary') }}#razorpay-checkout-card"><i class="bi bi-wallet2 me-2 text-success"></i>Expense Tracker</a></li>
+                            <li><a class="dropdown-item rounded-3 small fw-semibold" href="{{ url_for('trip_diary') }}#live-budget-val"><i class="bi bi-pie-chart me-2 text-warning"></i>Budget Summary</a></li>
+                            <li><hr class="dropdown-divider my-1"></li>
+                            <li><a class="dropdown-item rounded-3 small fw-semibold" href="{{ url_for('dashboard') }}"><i class="bi bi-graph-up-arrow me-2 text-info"></i>Analytics Dashboard</a></li>
+                        </ul>
+                    </li>
+                    <li class="nav-item ms-lg-1">
+                        <button type="button" id="ttThemeToggle" class="btn btn-sm btn-outline-secondary rounded-pill px-2 py-1 d-inline-flex align-items-center gap-1" title="Switch Light / Dark theme" aria-label="Toggle Light and Dark theme">
+                            <i class="bi bi-moon-stars-fill" id="ttThemeIcon"></i>
+                            <span class="d-lg-none d-xl-inline small" id="ttThemeLabel">Dark</span>
+                        </button>
+                    </li>
+                    {% if current_user %}
+                        {% if current_user.role == 'admin' %}
+                        <li class="nav-item">
+                            <a class="nav-link {% if request.endpoint == 'admin_dashboard' %}active-page{% endif %}"
+                               href="{{ url_for('admin_dashboard') }}">
+                                <i class="bi bi-shield-lock-fill text-info me-1"></i>Admin Console
+                            </a>
+                        </li>
+                        {% endif %}
+                        <li class="nav-item dropdown ms-lg-1">
+                            <a class="btn dropdown-toggle rb-nav-user-pill" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                <span class="rounded-circle d-inline-grid text-dark fw-bold"
+                                      style="width: 24px; height: 24px; display: inline-grid; place-items: center; background: linear-gradient(135deg, #22D3EE, #E5BE73); font-size: 0.72rem;">
+                                    {{ current_user.name[:1] | upper }}
+                                </span>
+                                <span>{{ current_user.name.split(' ')[0] }}</span>
+                                {% if current_user.role == 'admin' %}
+                                <span class="badge bg-info text-dark rounded-pill" style="font-size: 0.58rem;">ADMIN</span>
+                                {% endif %}
+                            </a>
+                            <ul class="dropdown-menu dropdown-menu-end shadow-lg border-0 rounded-4 p-2" style="min-width: 210px;">
+                                <li class="px-2 py-1 small text-muted text-truncate">{{ current_user.email }}</li>
+                                <li><hr class="dropdown-divider my-1"></li>
+                                <li><a class="dropdown-item rounded-3 small fw-semibold" href="{{ url_for('account') }}"><i class="bi bi-person-badge me-2 text-primary"></i>Account &amp; Security</a></li>
+                                {% if current_user.role == 'admin' %}
+                                <li><a class="dropdown-item rounded-3 small fw-semibold" href="{{ url_for('admin_dashboard') }}"><i class="bi bi-cpu me-2 text-info"></i>Admin Command Center</a></li>
+                                {% endif %}
+                                <li><a class="dropdown-item rounded-3 small fw-semibold text-danger" href="{{ url_for('logout') }}"><i class="bi bi-box-arrow-right me-2"></i>Sign Out</a></li>
+                            </ul>
+                        </li>
+                    {% else %}
+                        <li class="nav-item">
+                            <a class="nav-link {% if request.endpoint == 'login' and request.args.get('tab') == 'admin' %}active-page{% endif %}"
+                               href="{{ url_for('login', tab='admin') }}">
+                                <i class="bi bi-shield-lock me-1"></i>Admin
+                            </a>
+                        </li>
+                        <li class="nav-item ms-lg-1 mt-2 mt-lg-0">
+                            <a class="rb-nav-signin-pill" href="{{ url_for('login') }}">
+                                <i class="bi bi-person-circle"></i> Sign In
+                            </a>
+                        </li>
+                    {% endif %}
                     {% if is_front_hero %}
                     <li class="nav-item ms-lg-2 mt-2 mt-lg-0">
                         <a class="btn editorial-nav-cta" href="#planner-form-card" onclick="document.getElementById('starting_city')?.focus();">Plan My Trip</a>
@@ -90,9 +181,32 @@
     <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
 
     <!-- TripTics 2.0 Autonomous AI Voice Companion (Additive Overlay) -->
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/voice_agent.css', v='4.2') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/voice_agent.css', v='5.0') }}">
     {% include 'components/voice_companion.html' %}
-    <script src="{{ url_for('static', filename='js/voice_agent.js', v='4.2') }}"></script>
+    <script src="{{ url_for('static', filename='js/location_autocomplete.js', v='1.0') }}"></script>
+    <script src="{{ url_for('static', filename='js/voice_agent.js', v='5.0') }}"></script>
+    <script>
+        (function () {
+            var btn = document.getElementById('ttThemeToggle');
+            var icon = document.getElementById('ttThemeIcon');
+            var lbl = document.getElementById('ttThemeLabel');
+            function syncThemeBtn() {
+                var cur = document.documentElement.getAttribute('data-theme') || 'light';
+                if (icon) icon.className = cur === 'dark' ? 'bi bi-sun-fill text-warning' : 'bi bi-moon-stars-fill';
+                if (lbl) lbl.textContent = cur === 'dark' ? 'Light' : 'Dark';
+            }
+            if (btn) {
+                btn.addEventListener('click', function () {
+                    var cur = document.documentElement.getAttribute('data-theme') || 'light';
+                    var next = cur === 'dark' ? 'light' : 'dark';
+                    document.documentElement.setAttribute('data-theme', next);
+                    try { localStorage.setItem('triptics_theme', next); } catch (e) {}
+                    syncThemeBtn();
+                });
+            }
+            syncThemeBtn();
+        })();
+    </script>
 
     <!-- Luxury Route Transition Loader -->
     <div id="rbRouteLoader" class="rb-route-loader" aria-hidden="true">

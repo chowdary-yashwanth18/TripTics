@@ -916,6 +916,174 @@
     </div>
 </div>
 
+{% if structured_itinerary %}
+<div class="row g-4 mb-5" id="interactive-itinerary-section">
+    {# ── LEFT COLUMN: Interactive Day-by-Day AI Itinerary + Attractions ── #}
+    <div class="col-lg-7">
+        <div class="glass-card p-4 border-0 shadow-sm rounded-4 h-100">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3 pb-2 border-bottom">
+                <div>
+                    <span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill px-2 py-1 mb-1" style="font-size: 0.7rem;">
+                        <i class="bi bi-calendar-check me-1"></i> Interactive AI Day-by-Day Timeline
+                    </span>
+                    <h4 class="fw-bold text-dark mb-0">{{ structured_itinerary.destination }} ({{ structured_itinerary.days }} Days · {{ structured_itinerary.travelers }} Travelers)</h4>
+                </div>
+                <span class="badge bg-light text-dark border rounded-pill px-3 py-2 small" id="itinConflictBadge">
+                    {% if structured_itinerary.schedule_conflicts %}
+                    <i class="bi bi-exclamation-triangle-fill text-warning me-1"></i> {{ structured_itinerary.schedule_conflicts|length }} Alert(s)
+                    {% else %}
+                    <i class="bi bi-check-circle-fill text-success me-1"></i> Schedule Balanced
+                    {% endif %}
+                </span>
+            </div>
+
+            {# ── Add / Remove Attraction Selector ── #}
+            <div class="p-3 rounded-4 border bg-light mb-3">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                    <small class="fw-bold text-dark"><i class="bi bi-pin-map-fill text-primary me-1"></i> Customize Attractions (updates fees, transport &amp; timeline):</small>
+                    <div class="input-group input-group-sm" style="max-width: 260px;">
+                        <input type="text" id="customAttractionInput" class="form-control" placeholder="Add attraction...">
+                        <button type="button" class="btn btn-primary fw-semibold" onclick="addCustomAttraction()">Add</button>
+                    </div>
+                </div>
+                <div class="d-flex flex-wrap gap-1" id="attractionChipsWrap">
+                    {% for attr in structured_itinerary.available_attractions[:12] %}
+                    {% set is_sel = attr.name in structured_itinerary.selected_attractions %}
+                    <button type="button"
+                            class="btn btn-xs rounded-pill px-2 py-1 fw-semibold attr-toggle-chip {% if is_sel %}btn-primary text-white{% else %}btn-outline-secondary{% endif %}"
+                            data-attr="{{ attr.name }}"
+                            onclick="toggleAttractionChip(this)">
+                        {% if is_sel %}<i class="bi bi-check2 me-1"></i>{% else %}<i class="bi bi-plus me-1"></i>{% endif %}{{ attr.name }}
+                    </button>
+                    {% endfor %}
+                </div>
+                <div id="itinChangeAlert" class="alert alert-info py-2 px-3 small mt-2 mb-0 d-none"></div>
+            </div>
+
+            <div id="itinConflictBox">
+                {% if structured_itinerary.schedule_conflicts %}
+                <div class="alert alert-warning py-2 px-3 small rounded-3 mb-3">
+                    <strong><i class="bi bi-exclamation-circle me-1"></i> Schedule / Budget Alerts:</strong>
+                    <ul class="mb-0 ps-3 mt-1">
+                        {% for c in structured_itinerary.schedule_conflicts %}
+                        <li>{{ c }}</li>
+                        {% endfor %}
+                    </ul>
+                </div>
+                {% endif %}
+            </div>
+
+            {# ── Day-by-Day Timeline Cards ── #}
+            <div class="d-flex flex-column gap-3" id="interactiveDayCards">
+                {% for day in structured_itinerary.day_cards %}
+                <div class="p-3 rounded-4 border bg-white shadow-xs">
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2 pb-2 border-bottom">
+                        <div>
+                            <span class="badge bg-primary rounded-pill me-1">Day {{ day.day_number }}</span>
+                            <small class="text-muted fw-semibold">{{ day.date }}</small>
+                        </div>
+                        <div class="small text-muted">
+                            Food: <strong>₹{{ "{:,}".format(day.food_budget_inr) }}</strong> ·
+                            Local Transit: <strong>₹{{ "{:,}".format(day.local_transport_inr) }}</strong> ·
+                            Entry Fees: <strong>₹{{ "{:,}".format(day.entry_fees_inr) }}</strong> ·
+                            <span class="text-primary fw-bold">Day Total: ₹{{ "{:,}".format(day.daily_spending_inr) }}</span>
+                        </div>
+                    </div>
+                    <div class="d-flex flex-column gap-2">
+                        {% for slot in day.slots %}
+                        <details class="p-2 rounded-3 bg-light border">
+                            <summary class="d-flex flex-wrap justify-content-between align-items-center gap-2 cursor-pointer small fw-semibold text-dark">
+                                <span>{{ slot.icon }} <strong>{{ slot.period }}</strong> ({{ slot.time }}) — <span class="text-primary">{{ slot.title }}</span></span>
+                                <span class="badge {% if slot.fee_source == 'verified' %}bg-success-subtle text-success border border-success-subtle{% elif slot.fee_source == 'estimated' %}bg-info-subtle text-dark border{% else %}bg-secondary-subtle text-secondary border{% endif %} rounded-pill" style="font-size: 0.66rem;">
+                                    Fee: {{ slot.entry_fee_label }} ({% if slot.fee_source == 'verified' %}Verified{% elif slot.fee_source == 'estimated' %}Est.{% else %}Unknown{% endif %})
+                                </span>
+                            </summary>
+                            <div class="pt-2 mt-2 border-top small text-muted" style="font-size: 0.78rem;">
+                                <div>{{ slot.description }}</div>
+                                <div class="mt-1">
+                                    <i class="bi bi-clock me-1"></i> Hours: <strong>{{ slot.opening_hours }}</strong> ·
+                                    <i class="bi bi-car-front ms-2 me-1"></i> Travel: <strong>{{ slot.travel_time_est }}</strong>
+                                </div>
+                            </div>
+                        </details>
+                        {% endfor %}
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+    {# ── RIGHT COLUMN: Budget Guardian + Stays + Cab Comparison ── #}
+    <div class="col-lg-5 d-flex flex-column gap-4">
+        {# 1. Budget Guardian Breakdown #}
+        {% set cb = structured_itinerary.cost_breakdown %}
+        <div class="glass-card p-4 border-0 shadow-sm rounded-4" id="budgetGuardianCard">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h5 class="fw-bold text-dark mb-0"><i class="bi bi-shield-check text-success me-1"></i> Budget Guardian Breakdown</h5>
+                <span class="badge {% if cb.over_budget %}bg-danger{% else %}bg-success{% endif %} rounded-pill px-3 py-1" id="bgStatusBadge">
+                    {% if cb.over_budget %}Over Budget{% else %}Within Budget{% endif %}
+                </span>
+            </div>
+            <div class="list-group list-group-flush small mb-3" id="bgBreakdownRows">
+                <div class="list-group-item d-flex justify-content-between px-0"><span>🏨 Accommodation</span><strong>₹{{ "{:,}".format(cb.accommodation) }}</strong></div>
+                <div class="list-group-item d-flex justify-content-between px-0"><span>🍲 Food &amp; Dining</span><strong>₹{{ "{:,}".format(cb.food) }}</strong></div>
+                <div class="list-group-item d-flex justify-content-between px-0"><span>🚆 Transport &amp; Local Transit</span><strong>₹{{ "{:,}".format(cb.transportation) }}</strong></div>
+                <div class="list-group-item d-flex justify-content-between px-0"><span>🎟️ Verified Attraction Entry Fees</span><strong>₹{{ "{:,}".format(cb.entry_fees) }}</strong></div>
+                <div class="list-group-item d-flex justify-content-between px-0"><span>🧾 Buffer / Other Expenses</span><strong>₹{{ "{:,}".format(cb.other_expenses) }}</strong></div>
+                <div class="list-group-item d-flex justify-content-between px-0 bg-light px-2 rounded-3 mt-1">
+                    <span class="fw-bold">Estimated Total vs Budget (₹{{ "{:,}".format(budget) }})</span>
+                    <strong class="text-primary">₹{{ "{:,}".format(cb.total_estimated) }}</strong>
+                </div>
+                <div class="list-group-item d-flex justify-content-between px-0 px-2">
+                    <span class="fw-bold">Remaining Budget</span>
+                    <strong class="{% if cb.over_budget %}text-danger{% else %}text-success{% endif %}">
+                        {% if cb.over_budget %}-₹{{ "{:,}".format(cb.remaining_budget|abs) }}{% else %}₹{{ "{:,}".format(cb.remaining_budget) }}{% endif %}
+                    </strong>
+                </div>
+            </div>
+            <div id="bgAdviceBox">
+                {% if cb.over_budget %}
+                <div class="alert alert-warning py-2 px-3 small mb-0 rounded-3">
+                    <strong>Cost Optimization Tips:</strong> Switch to a Budget/Best-Value stay below or compare Rapido/Uber/Ola local rides instead of full-day cabs to stay inside ₹{{ "{:,}".format(budget) }}. *(Your selected attractions are preserved.)*
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        {# 2. Smart Hotel Selector #}
+        <div class="glass-card p-4 border-0 shadow-sm rounded-4">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                <h5 class="fw-bold text-dark mb-0"><i class="bi bi-building text-primary me-1"></i> Smart Stays</h5>
+                <div class="btn-group btn-group-sm" role="group">
+                    <button type="button" class="btn btn-primary" onclick="loadSmartStays('best_value', this)">Best Value</button>
+                    <button type="button" class="btn btn-outline-secondary" onclick="loadSmartStays('lowest_price', this)">Lowest Price</button>
+                    <button type="button" class="btn btn-outline-secondary" onclick="loadSmartStays('highest_rating', this)">Top Rated</button>
+                </div>
+            </div>
+            <div id="smartStaysList" class="d-flex flex-column gap-2 small">
+                <div class="text-muted">Loading smart stay picks for {{ structured_itinerary.destination }}...</div>
+            </div>
+            <div id="smartStayFeedback" class="alert alert-success py-2 px-3 small mt-2 mb-0 d-none"></div>
+        </div>
+
+        {# 3. Low-Cost Cab Comparison Launcher #}
+        <div class="glass-card p-4 border-0 shadow-sm rounded-4">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <h5 class="fw-bold text-dark mb-0"><i class="bi bi-taxi-front-fill text-warning me-1"></i> Low-Cost Cab Comparison</h5>
+                <span class="badge bg-info-subtle text-dark border rounded-pill" style="font-size: 0.68rem;">Uber · Rapido · Ola</span>
+            </div>
+            <p class="text-muted small mb-3">
+                Compare passenger capacity, luggage fit, and honest fare estimates for {{ travelers }} traveler{{ 's' if travelers != 1 else '' }} in {{ structured_itinerary.destination }}.
+            </p>
+            <a href="{{ url_for('travel_cabs_page', location=structured_itinerary.destination, passengers=travelers) }}" class="btn btn-outline-primary w-100 rounded-pill fw-bold">
+                <i class="bi bi-arrow-left-right me-1"></i> Open Cab Comparison ({{ structured_itinerary.destination }}) &rarr;
+            </a>
+        </div>
+    </div>
+</div>
+{% endif %}
+
 {% if display_list %}
     <div class="row mb-3 mt-4" id="destination-cards-section">
         <div class="col-12">
@@ -1824,6 +1992,160 @@ function handleFloatingSubmit(e) {
     input.value = '';
     executeAiChat(query);
 }
+
+// ── Interactive Day-by-Day Itinerary & Smart Stay Helpers ──
+const TT_RESULTS_META = {
+    destination: {{ (structured_itinerary.destination if structured_itinerary else (target_location or '')) | tojson }},
+    days: {{ (days or 3) | int }},
+    travelers: {{ (travelers or 2) | int }},
+    budget: {{ (budget or 20000) | int }},
+    selectedHotelNightly: null
+};
+
+function getSelectedAttractions() {
+    return Array.from(document.querySelectorAll('.attr-toggle-chip.btn-primary')).map(b => b.getAttribute('data-attr')).filter(Boolean);
+}
+
+function toggleAttractionChip(btn) {
+    const active = btn.classList.contains('btn-primary');
+    btn.classList.toggle('btn-primary', !active);
+    btn.classList.toggle('text-white', !active);
+    btn.classList.toggle('btn-outline-secondary', active);
+    btn.innerHTML = (!active ? '<i class="bi bi-check2 me-1"></i>' : '<i class="bi bi-plus me-1"></i>') + btn.getAttribute('data-attr');
+    recalculateInteractiveItinerary(active ? ('Removed ' + btn.getAttribute('data-attr')) : ('Added ' + btn.getAttribute('data-attr')));
+}
+
+function addCustomAttraction() {
+    const inp = document.getElementById('customAttractionInput');
+    const val = (inp?.value || '').trim();
+    if (!val) return;
+    const wrap = document.getElementById('attractionChipsWrap');
+    if (wrap) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'btn btn-xs rounded-pill px-2 py-1 fw-semibold attr-toggle-chip btn-primary text-white';
+        b.setAttribute('data-attr', val);
+        b.innerHTML = `<i class="bi bi-check2 me-1"></i>${val}`;
+        b.onclick = function () { toggleAttractionChip(b); };
+        wrap.appendChild(b);
+    }
+    if (inp) inp.value = '';
+    recalculateInteractiveItinerary('Added custom attraction: ' + val);
+}
+
+function recalculateInteractiveItinerary(changeMsg) {
+    if (!TT_RESULTS_META.destination) return;
+    fetch('/api/itinerary/update-attractions', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+            destination: TT_RESULTS_META.destination,
+            days: TT_RESULTS_META.days,
+            travelers: TT_RESULTS_META.travelers,
+            budget: TT_RESULTS_META.budget,
+            selected_attractions: getSelectedAttractions(),
+            hotel_nightly: TT_RESULTS_META.selectedHotelNightly
+        })
+    })
+    .then(r => r.json())
+    .then(d => {
+        if (!d || !d.success || !d.itinerary) return;
+        const it = d.itinerary;
+        const cb = it.cost_breakdown;
+        const alertEl = document.getElementById('itinChangeAlert');
+        if (alertEl && changeMsg) {
+            alertEl.textContent = `${changeMsg} — Total updated to ₹${Number(cb.total_estimated).toLocaleString('en-IN')}.`;
+            alertEl.classList.remove('d-none');
+        }
+        const dayBox = document.getElementById('interactiveDayCards');
+        if (dayBox && Array.isArray(it.day_cards)) {
+            dayBox.innerHTML = it.day_cards.map(day => `
+                <div class="p-3 rounded-4 border bg-white shadow-xs">
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2 pb-2 border-bottom">
+                        <div><span class="badge bg-primary rounded-pill me-1">Day ${day.day_number}</span> <small class="text-muted fw-semibold">${day.date}</small></div>
+                        <div class="small text-muted">Food: <strong>₹${Number(day.food_budget_inr).toLocaleString('en-IN')}</strong> · Local Transit: <strong>₹${Number(day.local_transport_inr).toLocaleString('en-IN')}</strong> · Entry Fees: <strong>₹${Number(day.entry_fees_inr).toLocaleString('en-IN')}</strong> · <span class="text-primary fw-bold">Day Total: ₹${Number(day.daily_spending_inr).toLocaleString('en-IN')}</span></div>
+                    </div>
+                    <div class="d-flex flex-column gap-2">
+                        ${(day.slots || []).map(sl => `
+                            <details class="p-2 rounded-3 bg-light border">
+                                <summary class="d-flex flex-wrap justify-content-between align-items-center gap-2 cursor-pointer small fw-semibold text-dark">
+                                    <span>${sl.icon || ''} <strong>${sl.period}</strong> (${sl.time}) — <span class="text-primary">${sl.title}</span></span>
+                                    <span class="badge bg-secondary-subtle text-dark border rounded-pill" style="font-size:0.66rem;">Fee: ${sl.entry_fee_label}</span>
+                                </summary>
+                                <div class="pt-2 mt-2 border-top small text-muted">${sl.description || ''}</div>
+                            </details>
+                        `).join('')}
+                    </div>
+                </div>
+            `).join('');
+        }
+        const rows = document.getElementById('bgBreakdownRows');
+        const badge = document.getElementById('bgStatusBadge');
+        if (badge) {
+            badge.className = `badge ${cb.over_budget ? 'bg-danger' : 'bg-success'} rounded-pill px-3 py-1`;
+            badge.textContent = cb.over_budget ? 'Over Budget' : 'Within Budget';
+        }
+        if (rows) {
+            const remTxt = cb.over_budget ? `-₹${Math.abs(cb.remaining_budget).toLocaleString('en-IN')}` : `₹${cb.remaining_budget.toLocaleString('en-IN')}`;
+            rows.innerHTML = `
+                <div class="list-group-item d-flex justify-content-between px-0"><span>🏨 Accommodation</span><strong>₹${cb.accommodation.toLocaleString('en-IN')}</strong></div>
+                <div class="list-group-item d-flex justify-content-between px-0"><span>🍲 Food &amp; Dining</span><strong>₹${cb.food.toLocaleString('en-IN')}</strong></div>
+                <div class="list-group-item d-flex justify-content-between px-0"><span>🚆 Transport &amp; Local Transit</span><strong>₹${cb.transportation.toLocaleString('en-IN')}</strong></div>
+                <div class="list-group-item d-flex justify-content-between px-0"><span>🎟️ Verified Attraction Entry Fees</span><strong>₹${cb.entry_fees.toLocaleString('en-IN')}</strong></div>
+                <div class="list-group-item d-flex justify-content-between px-0"><span>🧾 Buffer / Other Expenses</span><strong>₹${cb.other_expenses.toLocaleString('en-IN')}</strong></div>
+                <div class="list-group-item d-flex justify-content-between px-0 bg-light px-2 rounded-3 mt-1"><span class="fw-bold">Estimated Total vs Budget (₹${TT_RESULTS_META.budget.toLocaleString('en-IN')})</span><strong class="text-primary">₹${cb.total_estimated.toLocaleString('en-IN')}</strong></div>
+                <div class="list-group-item d-flex justify-content-between px-0 px-2"><span class="fw-bold">Remaining Budget</span><strong class="${cb.over_budget ? 'text-danger' : 'text-success'}">${remTxt}</strong></div>
+            `;
+        }
+    })
+    .catch(() => {});
+}
+
+function loadSmartStays(mode, btnEl) {
+    if (!TT_RESULTS_META.destination) return;
+    if (btnEl && btnEl.parentElement) {
+        Array.from(btnEl.parentElement.querySelectorAll('button')).forEach(b => {
+            b.className = 'btn btn-outline-secondary';
+        });
+        btnEl.className = 'btn btn-primary';
+    }
+    const listEl = document.getElementById('smartStaysList');
+    fetch(`/api/hotels/recommend?location=${encodeURIComponent(TT_RESULTS_META.destination)}&mode=${encodeURIComponent(mode)}&guests=${TT_RESULTS_META.travelers}&days=${TT_RESULTS_META.days}&budget=${TT_RESULTS_META.budget}`)
+        .then(r => r.json())
+        .then(d => {
+            if (!listEl || !d || !d.success) return;
+            const hotels = (d.hotels || []).slice(0, 3);
+            if (!hotels.length) {
+                listEl.innerHTML = `<div class="text-muted">No curated local stay data found for ${TT_RESULTS_META.destination}. <a href="/hotels?location=${encodeURIComponent(TT_RESULTS_META.destination)}">Browse Hotels Page</a></div>`;
+                return;
+            }
+            listEl.innerHTML = hotels.map(h => `
+                <div class="p-2 px-3 rounded-3 border bg-light d-flex justify-content-between align-items-start gap-2">
+                    <div>
+                        <div class="fw-bold text-dark">${h.name}</div>
+                        <div class="text-muted" style="font-size:0.74rem;">${h.rating_label} · ${h.price_label}</div>
+                        <div class="text-primary" style="font-size:0.72rem;">${h.recommendation_reason || ''}</div>
+                    </div>
+                    <button type="button" class="btn btn-xs btn-outline-primary rounded-pill px-2 py-1 flex-shrink-0" onclick='pickStayInResults(${JSON.stringify(h.name)}, ${JSON.stringify(h.price_per_night || null)})'>Select</button>
+                </div>
+            `).join('');
+        })
+        .catch(() => {});
+}
+
+function pickStayInResults(name, nightly) {
+    TT_RESULTS_META.selectedHotelNightly = nightly;
+    const fb = document.getElementById('smartStayFeedback');
+    if (fb) {
+        fb.textContent = `Selected stay: ${name}` + (nightly ? ` (~₹${nightly}/night)` : '') + ' — trip budget updated!';
+        fb.classList.remove('d-none');
+    }
+    recalculateInteractiveItinerary(`Selected stay "${name}"`);
+}
+
+document.addEventListener('DOMContentLoaded', function () {
+    if (TT_RESULTS_META.destination) loadSmartStays('best_value');
+});
 </script>
 
 {# ── Floating AI Chatbot Widget ── #}

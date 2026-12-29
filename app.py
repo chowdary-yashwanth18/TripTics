@@ -1,7 +1,10 @@
-from flask import Flask, render_template, request, url_for, flash, redirect, jsonify
+from flask import Flask, render_template, request, url_for, flash, redirect, jsonify, session
+from functools import wraps
+import json
 import os
 import re
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
+from urllib.parse import urlparse
 from utils.data_loader import load_destinations
 from utils.recommender import recommend_destinations
 from utils.analytics import generate_analytics_charts, get_kpi_metrics, get_key_insights
@@ -9,10 +12,34 @@ from utils.state_info import STATE_INFO
 from utils.state_districts import STATE_DISTRICTS
 from utils.hotel_generator import generate_hotels
 from utils.currency import get_currency_info
+from utils.auth_store import (
+    init_auth_db,
+    register_user,
+    authenticate_user,
+    get_user_by_id,
+    create_password_reset,
+    verify_password_reset_otp,
+    revoke_password_reset,
+    complete_password_reset,
+    update_user_profile_or_password,
+    list_all_users,
+    list_recent_audit_logs,
+    admin_set_user_role,
+    admin_toggle_user_status,
+    log_auth_event,
+    create_phone_otp,
+    verify_phone_otp,
+)
+from utils.email_service import get_email_gateway_status, send_password_reset_otp_email
+from utils.sms_service import get_sms_gateway_status
 
 app = Flask(__name__)
-app.secret_key = 'triptics_secret_key_123'
+app.secret_key = os.environ.get('FLASK_SECRET_KEY') or os.urandom(32).hex()
+app.config['SESSION_COOKIE_HTTPONLY'] = True
+app.config['SESSION_COOKIE_SAMESITE'] = 'Lax'
+app.permanent_session_lifetime = timedelta(days=14)
 app.config['TEMPLATES_AUTO_RELOAD'] = True
+init_auth_db()
 
 
 @app.after_request
@@ -25,6 +52,54 @@ def add_no_cache_headers(response):
 
 # Register generate_hotels for use inside Jinja templates
 app.jinja_env.globals.update(generate_hotels=generate_hotels)
+
+
+def _current_session_user():
+    uid = session.get('user_id')
+    if not uid:
+        return None
+    u = get_user_by_id(uid)
+    if not u or not int(u.get('is_active', 1)):
+        session.pop('user_id', None)
+        session.pop('user_role', None)
+        return None
+    return u
+
+
+@app.context_processor
+def inject_current_user():
+    return {'current_user': _current_session_user()}
+
+
+def _is_safe_next_url(target):
+    if not target or not isinstance(target, str):
+        return False
+    parsed = urlparse(target)
+    return (not parsed.scheme) and (not parsed.netloc) and target.startswith('/') and (not target.startswith('//'))
+
+
+def login_required(fn):
+    @wraps(fn)
+    def wrapper(*args, **kwargs):
+        user = _current_session_user()
+        if not user:
+            flash('Please sign in to access your TripTics account.', 'info')
+            return redirect(url_for('login', next=request.path))
+        return fn(*args, **kwargs)
+    return wrapper
+
+
+def admin_required(fn):
+    @wraps(fn)
+    def wrapper(*args, **kwargs):
+        user = _current_session_user()
+        if not user:
+            flash('Admin credentials required. Sign in through the Admin Console.', 'warning')
+            return redirect(url_for('login', tab='admin', next=request.path))
+        if user.get('role') != 'admin':
+            return render_template('admin_forbidden.html', user=user), 403
+        return fn(*args, **kwargs)
+    return wrapper
 
 # ── Load dataset once at startup ─────────────────────────────────────────────
 destinations_df = load_destinations()
@@ -153,7 +228,7 @@ def planner():
             rec['atms'] = rec['master_guide'].get('atms', {})
 
         # Attach active trip diary & live expense tracking for this destination
-        from utils.trip_tracker import get_all_trips, get_trip_details, create_or_update_trip, add_expense
+        from utils.trip_tracker import get_all_trips, get_trip_details, create_or_update_trip, add_expense, update_trip_budget
         dest_main = display_location or (recommendation_data['matches'][0]['Destination'] if recommendation_data.get('matches') else 'My Trip')
         all_trips = get_all_trips()
         matching_trip = next((t for t in all_trips if t['destination'].lower() == dest_main.lower()), None)
@@ -161,9 +236,11 @@ def planner():
         from datetime import timedelta
         end_d = (date.today() + timedelta(days=days)).isoformat()
         if not matching_trip:
-            trip_id_to_use = create_or_update_trip(dest_main, start_d, end_d, origin=starting_city, travelers=travelers, notes=f"{days}-Day trip to {dest_main}")
+            trip_id_to_use = create_or_update_trip(dest_main, start_d, end_d, origin=starting_city, travelers=travelers, notes=f"{days}-Day trip to {dest_main}", budget=budget)
         else:
             trip_id_to_use = matching_trip['id']
+            if not matching_trip.get('budget') and budget:
+                update_trip_budget(trip_id_to_use, budget)
 
         trip_diary_details = get_trip_details(trip_id_to_use)
 
@@ -201,12 +278,54 @@ def planner():
                                starting_city=starting_city,
                                travel_date=travel_date,
                                trip_diary=trip_diary_details,
-                               currency_info=get_currency_info(actual_state))
+                               currency_info=get_currency_info(actual_state),
+                               structured_itinerary=_build_results_structured_itinerary(display_location, days, travelers, budget, actual_state))
 
     states = sorted(destinations_df['State'].unique().tolist())
     destinations = sorted(destinations_df['Destination'].unique().tolist())
     all_locations = sorted(list(set(states + destinations)))
     return render_template('planner.html', error=None, locations=all_locations, states_list=states, state_districts=STATE_DISTRICTS)
+
+
+def _build_results_structured_itinerary(destination, days, travelers, budget, state=''):
+    try:
+        from utils.agents.tool_registry import build_structured_itinerary
+        return build_structured_itinerary(destination, days, travelers, budget, state=state or '')
+    except Exception:
+        return None
+
+
+@app.route('/results', methods=['GET', 'POST'])
+def results_page():
+    """Compatible alias route rendering itinerary results from POST, query args, or active session plan."""
+    if request.method == 'POST':
+        return planner()
+    dest = (request.args.get('destination') or request.args.get('target_state') or '').strip()
+    start = (request.args.get('starting_city') or 'Visakhapatnam').strip()
+    days = int(request.args.get('days') or 3)
+    travelers = int(request.args.get('travelers') or 2)
+    budget = int(request.args.get('budget') or 20000)
+    if not dest:
+        from utils.travel_memory import get_active_plan
+        ap = get_active_plan(session_id=_scoped_voice_session_id('default'))
+        if ap and ap.get('destination'):
+            dest = ap['destination']
+            start = ap.get('starting_city') or start
+            days = int(ap.get('days') or days)
+            travelers = int(ap.get('travelers') or travelers)
+            budget = int(ap.get('budget') or budget)
+    if not dest:
+        return redirect(url_for('planner'))
+    # Evaluate planner flow programmatically with merged parameters
+    with app.test_request_context('/planner', method='POST', data={
+        'starting_city': start,
+        'target_state': dest,
+        'days': str(days),
+        'travelers': str(travelers),
+        'budget': str(budget),
+        'budget_currency': 'INR',
+    }):
+        return planner()
 
 
 @app.route('/dashboard')
@@ -312,20 +431,98 @@ def api_photo():
         return "Error fetching photo", 500
 
 
+@app.route('/api/locations/autocomplete')
+def api_locations_autocomplete():
+    """Debounced location autocomplete returning grounded cities, districts, states, and attractions."""
+    from utils.location_autocomplete import search_locations
+    q = (request.args.get('q') or request.args.get('query') or '').strip()
+    kind = (request.args.get('kind') or 'all').strip()
+    try:
+        limit = int(request.args.get('limit') or 10)
+    except (TypeError, ValueError):
+        limit = 10
+    if not q:
+        return jsonify({'success': True, 'query': '', 'results': []})
+    matches = search_locations(q, kind=kind, limit=limit)
+    return jsonify({'success': True, 'query': q, 'results': matches})
+
+
 @app.route('/api/rides')
 def api_rides():
-    """Generates localized ride options and distance-based prices for a location."""
+    """Intelligent Ride & Cab Comparison API supporting 3 pricing states & capacity filtering."""
     from utils.rides import generate_ride_options
+    from utils.agents.tool_registry import compute_cab_comparison
+
     location = (request.args.get('location') or request.args.get('destination') or '').strip()
     pickup = request.args.get('pickup', 'Current Location / Hotel')
     dropoff = request.args.get('dropoff', '')
     distance_km = request.args.get('distance_km', None)
-    
-    if not location:
-        return {'rides': [], 'error': 'No location provided'}, 400
-    
-    result = generate_ride_options(location, pickup=pickup, dropoff=dropoff, distance_km=distance_km)
-    return result
+    try:
+        passengers = int(request.args.get('passengers') or 2)
+    except (TypeError, ValueError):
+        passengers = 2
+    try:
+        luggage = int(request.args.get('luggage') or 1)
+    except (TypeError, ValueError):
+        luggage = 1
+    vehicle_type = (request.args.get('vehicle_type') or '').strip().lower()
+    budget_pref = (request.args.get('budget_preference') or 'lowest_price').strip().lower()
+    sort_by = (request.args.get('sort_by') or 'lowest_price').strip().lower()
+    prov_raw = (request.args.get('providers') or '').strip()
+    providers = [p.strip() for p in prov_raw.split(',') if p.strip()] if prov_raw else None
+
+    if not location and not (pickup and dropoff):
+        return {'rides': [], 'options': [], 'error': 'No location provided'}, 400
+
+    base_res = generate_ride_options(location or 'India', pickup=pickup, dropoff=dropoff, distance_km=distance_km)
+    comp = compute_cab_comparison(
+        destination=location,
+        pickup=pickup,
+        dropoff=dropoff,
+        passengers=passengers,
+        luggage=luggage,
+        vehicle_type=vehicle_type,
+        budget_preference=budget_pref,
+        sort_by=sort_by,
+        providers=providers,
+    )
+    base_res['comparison'] = comp
+    base_res['options'] = comp['options']
+    base_res['recommendation_label'] = comp['recommendation_label']
+    base_res['potential_savings_inr'] = comp['potential_savings_inr']
+    base_res['excluded_reasons'] = comp['excluded_reasons']
+    return base_res
+
+
+@app.route('/travel/cabs')
+@app.route('/rides')
+def travel_cabs_page():
+    """Dedicated Intelligent Low-Cost Cab Comparison workspace."""
+    from utils.agents.tool_registry import compute_cab_comparison
+    location = (request.args.get('location') or 'Visakhapatnam').strip()
+    pickup = (request.args.get('pickup') or f'{location} Railway Station').strip()
+    dropoff = (request.args.get('dropoff') or f'{location} City Center').strip()
+    try:
+        passengers = max(1, min(50, int(request.args.get('passengers') or 2)))
+    except (TypeError, ValueError):
+        passengers = 2
+    try:
+        luggage = max(0, min(30, int(request.args.get('luggage') or 1)))
+    except (TypeError, ValueError):
+        luggage = 1
+    vehicle_type = (request.args.get('vehicle_type') or '').strip().lower()
+    sort_by = (request.args.get('sort_by') or 'lowest_price').strip().lower()
+
+    comp = compute_cab_comparison(
+        destination=location,
+        pickup=pickup,
+        dropoff=dropoff,
+        passengers=passengers,
+        luggage=luggage,
+        vehicle_type=vehicle_type,
+        sort_by=sort_by,
+    )
+    return render_template('cabs.html', comparison=comp, sort_by=sort_by, vehicle_type=vehicle_type)
 
 
 @app.route('/api/weather')
@@ -408,12 +605,146 @@ def api_chatbot():
 # TRIP TICS 2.0 - AUTONOMOUS AI VOICE TRAVEL COMPANION ROUTES
 # ==============================================================================
 
+def _scoped_voice_session_id(raw_sid):
+    """Prevents cross-user trip/conversation leakage when authenticated."""
+    sid = re.sub(r"[^a-zA-Z0-9_\-:.]", "", str(raw_sid or "default").strip()) or "default"
+    cur_u = _current_session_user()
+    if cur_u:
+        return f"u{cur_u['id']}_{sid}"
+    return sid
+
+
+@app.route('/api/voice-agent/capabilities', methods=['GET'])
+def voice_agent_capabilities():
+    from utils.speech_services import get_speech_and_ai_capabilities
+    return jsonify({'success': True, **get_speech_and_ai_capabilities()})
+
+
+@app.route('/api/voice-agent/stt', methods=['POST'])
+def voice_agent_stt():
+    from utils.speech_services import transcribe_audio_groq
+    lang = request.form.get('language') or (request.get_json(silent=True) or {}).get('language') or 'en-IN'
+    fobj = request.files.get('audio')
+    if fobj:
+        audio_bytes = fobj.read()
+        fname = fobj.filename or 'speech.webm'
+    else:
+        payload = request.get_json(silent=True) or {}
+        b64 = payload.get('audio_base64') or ''
+        fname = payload.get('filename') or 'speech.webm'
+        if b64:
+            import base64
+            try:
+                audio_bytes = base64.b64decode(b64.split(',')[-1])
+            except Exception:
+                audio_bytes = b''
+        else:
+            audio_bytes = b''
+    res = transcribe_audio_groq(audio_bytes, filename=fname, language=lang)
+    return jsonify(res), 200
+
+
+@app.route('/api/voice-agent/tts', methods=['POST'])
+def voice_agent_tts():
+    from flask import Response
+    from utils.speech_services import synthesize_speech_edge_tts
+    data = request.get_json(silent=True) or {}
+    text = (data.get('text') or '').strip()
+    lang = data.get('language') or 'en-IN'
+    audio_bytes, meta = synthesize_speech_edge_tts(text, language=lang)
+    if audio_bytes:
+        return Response(audio_bytes, mimetype='audio/mpeg', headers={'X-TTS-Provider': 'edge-tts', 'Cache-Control': 'no-store'})
+    return jsonify({'success': False, **meta}), 200
+
+
+@app.route('/api/voice-agent/tools', methods=['GET'])
+def voice_agent_tools():
+    from utils.agents.tool_registry import TOOL_SCHEMAS
+    return jsonify({'success': True, 'tools': list(TOOL_SCHEMAS.keys()), 'schemas': TOOL_SCHEMAS})
+
+
+@app.route('/api/voice-agent/execute-tool', methods=['POST'])
+def voice_agent_execute_tool():
+    from utils.agents.tool_registry import execute_registered_tool
+    data = request.get_json(silent=True) or {}
+    tool_name = (data.get('tool') or '').strip()
+    args = data.get('args') or {}
+    raw_sid = data.get('session_id') or 'default'
+    res = execute_registered_tool(tool_name, args, session_id=_scoped_voice_session_id(raw_sid))
+    status = 200 if res.get('success') else 400
+    return jsonify(res), status
+
+
+@app.route('/api/itinerary/update-attractions', methods=['POST'])
+def api_itinerary_update_attractions():
+    from utils.agents.tool_registry import build_structured_itinerary
+    data = request.get_json(silent=True) or {}
+    dest = (data.get('destination') or '').strip()
+    if not dest:
+        return jsonify({'success': False, 'error': 'Destination required'}), 400
+    try:
+        days = int(data.get('days') or 3)
+        travelers = int(data.get('travelers') or 2)
+        budget = int(data.get('budget') or 20000)
+    except (TypeError, ValueError):
+        return jsonify({'success': False, 'error': 'Invalid numeric fields'}), 400
+    selected = data.get('selected_attractions')
+    hotel_nightly = data.get('hotel_nightly')
+    res = build_structured_itinerary(
+        dest,
+        days=days,
+        travelers=travelers,
+        budget=budget,
+        state=data.get('state') or '',
+        selected_attractions=selected,
+        custom_hotel_nightly=hotel_nightly,
+    )
+    return jsonify({'success': True, 'itinerary': res})
+
+
+@app.route('/api/hotels/recommend', methods=['GET'])
+def api_hotels_recommend():
+    from utils.agents.tool_registry import _compute_hotel_recommendations
+    location = (request.args.get('location') or 'Araku').strip()
+    mode = (request.args.get('mode') or 'best_value').strip()
+    try:
+        max_price = int(request.args.get('max_price')) if request.args.get('max_price') else None
+    except (TypeError, ValueError):
+        max_price = None
+    try:
+        guests = int(request.args.get('guests') or 2)
+        days = int(request.args.get('days') or 3)
+        budget = int(request.args.get('budget') or 20000)
+        min_rating = float(request.args.get('min_rating') or 0.0)
+    except (TypeError, ValueError):
+        guests, days, budget, min_rating = 2, 3, 20000, 0.0
+    stays, rooms, nights = _compute_hotel_recommendations(
+        location, mode=mode, max_price=max_price, guests=guests, min_rating=min_rating, budget=budget, days=days
+    )
+    return jsonify({'success': True, 'location': location, 'mode': mode, 'rooms_needed': rooms, 'nights': nights, 'hotels': stays})
+
+
+@app.route('/api/trip/select-hotel', methods=['POST'])
+def api_trip_select_hotel():
+    from utils.agents.tool_registry import execute_registered_tool
+    data = request.get_json(silent=True) or {}
+    dest = (data.get('destination') or '').strip()
+    hotel_name = (data.get('hotel_name') or '').strip()
+    raw_sid = data.get('session_id') or 'default'
+    res = execute_registered_tool(
+        'compare_hotels',
+        {'destination': dest or 'Araku', 'mode': 'best_value', 'hotel_name': hotel_name, 'select_top': True},
+        session_id=_scoped_voice_session_id(raw_sid),
+    )
+    return jsonify(res), (200 if res.get('success') else 400)
+
+
 @app.route('/api/voice-agent/turn', methods=['POST'])
 def voice_agent_turn():
     data = request.get_json(silent=True) or {}
     user_message = (data.get('message') or data.get('user_message') or '').strip()
     language = data.get('language') or 'en-IN'
-    session_id = data.get('session_id') or 'default'
+    session_id = _scoped_voice_session_id(data.get('session_id') or 'default')
     page_context = data.get('page_context') if isinstance(data.get('page_context'), dict) else {}
     stt_confidence = data.get('stt_confidence', 1.0)
 
@@ -436,7 +767,7 @@ def voice_agent_turn():
 
 @app.route('/api/voice-agent/memory', methods=['GET'])
 def voice_agent_memory():
-    session_id = (request.args.get('session_id') or 'default').strip() or 'default'
+    session_id = _scoped_voice_session_id(request.args.get('session_id') or 'default')
     from utils.travel_memory import load_memory
     mem = load_memory(session_id=session_id)
     return {
@@ -449,7 +780,7 @@ def voice_agent_memory():
 @app.route('/api/voice-agent/continue', methods=['POST'])
 def voice_agent_continue():
     data = request.get_json(silent=True) or {}
-    session_id = data.get('session_id') or 'default'
+    session_id = _scoped_voice_session_id(data.get('session_id') or 'default')
     plan_id = data.get('plan_id') or None
     from utils.travel_memory import resume_saved_plan, list_saved_plans
     restored = resume_saved_plan(plan_id=plan_id, session_id=session_id)
@@ -468,7 +799,7 @@ def voice_agent_continue():
 @app.route('/api/voice-agent/reset', methods=['POST'])
 def voice_agent_reset():
     data = request.get_json(silent=True) or {}
-    session_id = data.get('session_id') or 'default'
+    session_id = _scoped_voice_session_id(data.get('session_id') or 'default')
     keep_preferences = data.get('keep_preferences', True)
     from utils.travel_memory import reset_session
     fresh = reset_session(session_id=session_id, keep_preferences=bool(keep_preferences))
@@ -488,14 +819,51 @@ def trip_diary():
     from utils.trip_tracker import get_all_trips, get_trip_details
     trip_id = request.args.get('trip_id', '').strip()
     all_trips = get_all_trips()
-    
+
     if not trip_id and all_trips:
         trip_id = all_trips[0]['id']
-        
+
     details = get_trip_details(trip_id) if trip_id else None
     today_date = date.today().isoformat()
-    
-    return render_template('trip_diary.html', all_trips=all_trips, details=details, today_date=today_date)
+
+    from utils.payment_gateway import get_payment_gateway_status, list_trip_gateway_orders
+    payment_gateway_status = get_payment_gateway_status()
+    gateway_orders = list_trip_gateway_orders(trip_id) if trip_id else []
+
+    return render_template(
+        'trip_diary.html',
+        all_trips=all_trips,
+        details=details,
+        today_date=today_date,
+        payment_gateway_status=payment_gateway_status,
+        gateway_orders=gateway_orders,
+    )
+
+
+def _diary_totals_dict(updated):
+    if not updated:
+        return {
+            'prebooked_total': 0.0,
+            'on_trip_total': 0.0,
+            'grand_total': 0.0,
+            'budget': 0.0,
+            'remaining_balance': 0.0,
+            'over_budget': False,
+            'budget_used_pct': 0.0,
+            'per_person_share': 0.0,
+            'travelers': 1,
+        }
+    return {
+        'prebooked_total': updated.get('prebooked_total', 0.0),
+        'on_trip_total': updated.get('on_trip_total', 0.0),
+        'grand_total': updated.get('grand_total', 0.0),
+        'budget': updated.get('budget', 0.0),
+        'remaining_balance': updated.get('remaining_balance', 0.0),
+        'over_budget': updated.get('over_budget', False),
+        'budget_used_pct': updated.get('budget_used_pct', 0.0),
+        'per_person_share': updated.get('per_person_share', 0.0),
+        'travelers': updated.get('travelers', 1),
+    }
 
 
 @app.route('/trip-diary/create', methods=['POST'])
@@ -507,15 +875,36 @@ def trip_create():
     start_date = request.form.get('start_date', '').strip()
     end_date = request.form.get('end_date', '').strip()
     travelers = int(request.form.get('travelers', 1) or 1)
+    try:
+        budget_val = float(request.form.get('budget', 0) or 0)
+    except (ValueError, TypeError):
+        budget_val = 0.0
     notes = request.form.get('notes', '').strip()
-    
+
     if not dest or not start_date or not end_date:
         flash('Please provide Destination and Travel Dates.', 'warning')
         return redirect(url_for('trip_diary'))
-        
-    new_id = create_or_update_trip(dest, start_date, end_date, origin=origin, travelers=travelers, notes=notes)
+
+    new_id = create_or_update_trip(dest, start_date, end_date, origin=origin, travelers=travelers, notes=notes, budget=budget_val)
     flash(f'Trip diary started for {dest}! Add pre-booked stays or start logging live expenses.', 'success')
     return redirect(url_for('trip_diary', trip_id=new_id))
+
+
+@app.route('/trip-diary/update-budget', methods=['POST'])
+def trip_update_budget():
+    """Updates planned trip budget and recalculates live remaining balance."""
+    from utils.trip_tracker import get_trip_details, update_trip_budget
+    payload = request.get_json(silent=True) or request.form
+    trip_id = str(payload.get('trip_id') or '').strip()
+    try:
+        new_budget = float(payload.get('budget') or 0)
+    except (ValueError, TypeError):
+        return jsonify({'success': False, 'error': 'Invalid budget value.'}), 400
+    if not trip_id or new_budget < 0:
+        return jsonify({'success': False, 'error': 'Invalid trip or negative budget.'}), 400
+    update_trip_budget(trip_id, new_budget)
+    updated = get_trip_details(trip_id)
+    return jsonify({'success': True, **_diary_totals_dict(updated)})
 
 
 @app.route('/trip-diary/add-expense', methods=['POST'])
@@ -555,11 +944,7 @@ def trip_add_expense():
         return jsonify({
             'success': True,
             'expense': new_exp,
-            'prebooked_total': updated['prebooked_total'] if updated else 0.0,
-            'on_trip_total': updated['on_trip_total'] if updated else 0.0,
-            'grand_total': updated['grand_total'] if updated else 0.0,
-            'per_person_share': updated['per_person_share'] if updated else 0.0,
-            'travelers': updated['travelers'] if updated else 1
+            **_diary_totals_dict(updated),
         })
 
     flash(f'Added ₹{amount:.2f} for "{title}" to your trip diary!', 'success')
@@ -584,11 +969,7 @@ def trip_delete_expense():
         return jsonify({
             'success': True,
             'deleted_id': exp_id,
-            'prebooked_total': updated['prebooked_total'] if updated else 0.0,
-            'on_trip_total': updated['on_trip_total'] if updated else 0.0,
-            'grand_total': updated['grand_total'] if updated else 0.0,
-            'per_person_share': updated['per_person_share'] if updated else 0.0,
-            'travelers': updated['travelers'] if updated else 1
+            **_diary_totals_dict(updated),
         })
 
     if exp_id:
@@ -689,16 +1070,19 @@ def trip_auto_sync_payment():
         return jsonify({'success': False, 'error': f'Duplicate transaction blocked: UPI UTR #{utr} is already recorded on this trip.'}), 409
 
     if not title:
-        title = "Verified UPI Merchant Payment"
+        title = "UPI Merchant Payment"
     if not category:
         category = 'misc'
 
     if utr_ok:
-        note_text = f'✓ Verified UPI Payment (UTR #{utr})'
+        ver_status = 'utr_recorded'
+        note_text = f'UTR Reference Recorded (#{utr}) — self-reported UPI ref'
     elif sms_ok:
-        note_text = '✓ Verified via PhonePe / Bank SMS Notification'
+        ver_status = 'sms_parsed'
+        note_text = 'Parsed from PhonePe / Bank SMS text (local log)'
     else:
-        note_text = f'✓ Confirmed UPI App / QR Payment ({merchant_vpa})'
+        ver_status = 'self_logged'
+        note_text = f'Self-Confirmed UPI App / QR ({merchant_vpa}) — not gateway-verified'
 
     new_exp = add_expense(
         trip_id,
@@ -708,22 +1092,662 @@ def trip_auto_sync_payment():
         is_prebooked=False,
         payment_mode=payment_mode,
         notes=note_text,
-        utr=utr if utr_ok else ''
+        utr=utr if utr_ok else '',
+        verification_status=ver_status,
     )
     updated = get_trip_details(trip_id)
 
     return jsonify({
         'success': True,
         'auto_captured': True,
-        'verified': True,
+        'gateway_verified': False,
+        'verification_status': ver_status,
         'expense': new_exp,
-        'prebooked_total': updated['prebooked_total'] if updated else 0.0,
-        'on_trip_total': updated['on_trip_total'] if updated else 0.0,
-        'grand_total': updated['grand_total'] if updated else 0.0,
-        'per_person_share': updated['per_person_share'] if updated else 0.0,
-        'travelers': updated['travelers'] if updated else 1
+        **_diary_totals_dict(updated),
     })
 
 
+# ==============================================================================
+# REGULATED PAYMENT GATEWAY ROUTES (RAZORPAY + STRIPE)
+# ==============================================================================
+
+def _credit_verified_gateway_order(order):
+    """Idempotently records a cryptographically verified gateway payment in Trip Diary."""
+    from utils.trip_tracker import add_expense, get_trip_details, is_duplicate_gateway_payment
+    from utils.payment_gateway import attach_expense_to_order
+
+    if not order:
+        return None, None
+    pay_id = order.get('payment_id') or order.get('provider_order_id') or ''
+    if order.get('expense_id') or is_duplicate_gateway_payment(order['trip_id'], pay_id):
+        details = get_trip_details(order['trip_id'])
+        existing_exp = next(
+            (e for e in (details.get('all_expenses') or []) if e.get('id') == order.get('expense_id') or (pay_id and e.get('gateway_payment_id') == pay_id)),
+            None,
+        ) if details else None
+        return existing_exp, details
+
+    gw_label = 'Razorpay Checkout' if order.get('gateway') == 'razorpay' else 'Stripe Checkout'
+    cur = order.get('currency', 'INR')
+    disp = order.get('amount_display', order.get('amount_inr', 0))
+    orig_note = f" | Charged: {cur} {disp}" if cur != 'INR' else ""
+    exp = add_expense(
+        order['trip_id'],
+        order['title'],
+        order['amount_inr'],
+        category=order.get('category', 'misc'),
+        is_prebooked=False,
+        payment_mode=f"{gw_label} ({cur})",
+        notes=f"Gateway Verified via {order.get('verified_via', gw_label)} · Payment ID: {pay_id}{orig_note}",
+        verification_status='gateway_verified',
+        gateway=order.get('gateway', ''),
+        gateway_order_id=order.get('provider_order_id', ''),
+        gateway_payment_id=pay_id,
+    )
+    attach_expense_to_order(order['order_id'], exp['id'])
+    details = get_trip_details(order['trip_id'])
+    return exp, details
+
+
+@app.route('/api/payments/config', methods=['GET'])
+def api_payments_config():
+    from utils.payment_gateway import get_payment_gateway_status
+    return jsonify({'success': True, **get_payment_gateway_status()})
+
+
+@app.route('/api/payments/create-order', methods=['POST'])
+def api_payments_create_order():
+    from utils.payment_gateway import create_razorpay_order, create_stripe_checkout_session
+    from utils.trip_tracker import get_all_trips
+
+    data = request.get_json(silent=True) or {}
+    gateway = (data.get('gateway') or 'razorpay').strip().lower()
+    trip_id = str(data.get('trip_id') or '').strip()
+    if not trip_id:
+        trips = get_all_trips()
+        trip_id = trips[0]['id'] if trips else 'default'
+    title = (data.get('title') or 'TripTics Travel Settlement').strip()
+    category = (data.get('category') or 'misc').strip()
+    currency = (data.get('currency') or ('INR' if gateway == 'razorpay' else 'USD')).strip().upper()
+    try:
+        amount = float(data.get('amount') or 0)
+    except (ValueError, TypeError):
+        amount = 0.0
+
+    cur_u = _current_session_user()
+    uid = cur_u['id'] if cur_u else None
+
+    if gateway == 'razorpay':
+        ok, msg, info = create_razorpay_order(trip_id, amount, title, category=category, user_id=uid)
+    elif gateway == 'stripe':
+        base_url = request.host_url.rstrip('/')
+        s_url = f"{base_url}{url_for('trip_diary')}?trip_id={trip_id}&stripe_session_id={{CHECKOUT_SESSION_ID}}"
+        c_url = f"{base_url}{url_for('trip_diary')}?trip_id={trip_id}&stripe_cancelled=1"
+        ok, msg, info = create_stripe_checkout_session(
+            trip_id,
+            amount,
+            currency=currency,
+            title=title,
+            category=category,
+            success_url=s_url,
+            cancel_url=c_url,
+            user_id=uid,
+        )
+    else:
+        return jsonify({'success': False, 'error': f'Unsupported payment gateway: {gateway}'}), 400
+
+    if not ok:
+        status_code = 503 if 'not configured' in msg.lower() else 400
+        return jsonify({'success': False, 'error': msg}), status_code
+    return jsonify({'success': True, 'message': msg, **(info or {})})
+
+
+@app.route('/api/payments/razorpay/verify', methods=['POST'])
+def api_payments_razorpay_verify():
+    from utils.payment_gateway import verify_razorpay_checkout, list_trip_gateway_orders
+
+    data = request.get_json(silent=True) or {}
+    ok, msg, order, already_verified = verify_razorpay_checkout(
+        data.get('razorpay_order_id'),
+        data.get('razorpay_payment_id'),
+        data.get('razorpay_signature'),
+    )
+    if not ok:
+        return jsonify({'success': False, 'error': msg, 'already_verified': already_verified}), 409 if already_verified else 400
+
+    exp, updated = _credit_verified_gateway_order(order)
+    orders = list_trip_gateway_orders(order['trip_id']) if order else []
+    return jsonify({
+        'success': True,
+        'gateway_verified': True,
+        'already_verified': already_verified,
+        'message': msg,
+        'order': order,
+        'expense': exp,
+        'transactions': orders,
+        **_diary_totals_dict(updated),
+    })
+
+
+@app.route('/api/payments/razorpay/failed', methods=['POST'])
+def api_payments_razorpay_failed():
+    from utils.payment_gateway import record_gateway_failure, get_order_by_provider_ref, list_trip_gateway_orders
+
+    data = request.get_json(silent=True) or {}
+    oid = data.get('order_id')
+    recorded = record_gateway_failure(
+        oid,
+        reason=data.get('reason') or data.get('description') or 'payment.failed',
+        payment_id=data.get('payment_id') or '',
+    )
+    order = get_order_by_provider_ref(oid) if oid else None
+    txs = list_trip_gateway_orders(order['trip_id']) if order else []
+    return jsonify({'success': True, 'recorded': recorded, 'order': order, 'transactions': txs})
+
+
+@app.route('/api/payments/history', methods=['GET'])
+def api_payments_history():
+    from utils.payment_gateway import list_trip_gateway_orders
+    trip_id = str(request.args.get('trip_id') or '').strip()
+    if not trip_id:
+        return jsonify({'success': True, 'transactions': []})
+    return jsonify({'success': True, 'transactions': list_trip_gateway_orders(trip_id, limit=25)})
+
+
+@app.route('/api/payments/stripe/verify', methods=['POST'])
+def api_payments_stripe_verify():
+    from utils.payment_gateway import verify_stripe_session, list_trip_gateway_orders
+
+    data = request.get_json(silent=True) or {}
+    ok, msg, order, already_verified = verify_stripe_session(data.get('session_id'))
+    if not ok:
+        return jsonify({'success': False, 'error': msg}), 400
+
+    exp, updated = _credit_verified_gateway_order(order)
+    orders = list_trip_gateway_orders(order['trip_id']) if order else []
+    return jsonify({
+        'success': True,
+        'gateway_verified': True,
+        'already_verified': already_verified,
+        'message': msg,
+        'order': order,
+        'expense': exp,
+        'transactions': orders,
+        **_diary_totals_dict(updated),
+    })
+
+
+@app.route('/api/payments/webhook/razorpay', methods=['POST'])
+def api_payments_webhook_razorpay():
+    from utils.payment_gateway import verify_razorpay_webhook
+
+    raw_body = request.get_data() or b''
+    sig = request.headers.get('X-Razorpay-Signature', '')
+    ok, msg, order, _ = verify_razorpay_webhook(raw_body, sig)
+    if not ok:
+        return jsonify({'success': False, 'error': msg}), 400
+    if order:
+        _credit_verified_gateway_order(order)
+    return jsonify({'success': True, 'message': msg})
+
+
+@app.route('/api/payments/webhook/stripe', methods=['POST'])
+def api_payments_webhook_stripe():
+    from utils.payment_gateway import verify_stripe_webhook
+
+    raw_body = request.get_data() or b''
+    sig = request.headers.get('Stripe-Signature', '')
+    ok, msg, order, _ = verify_stripe_webhook(raw_body, sig)
+    if not ok:
+        return jsonify({'success': False, 'error': msg}), 400
+    if order:
+        _credit_verified_gateway_order(order)
+    return jsonify({'success': True, 'message': msg})
+
+
+# ==============================================================================
+# FUTURISTIC USER AUTHENTICATION, PASSWORD RESET & ADMIN CONSOLE ROUTES
+# ==============================================================================
+
+@app.route('/login', methods=['GET', 'POST'])
+def login():
+    tab = request.args.get('tab', 'login').strip().lower()
+    if tab not in ('login', 'admin', 'phone'):
+        tab = 'login'
+    next_url = request.args.get('next', '') or request.form.get('next', '')
+    sms_gateway = get_sms_gateway_status()
+
+    if request.method == 'POST':
+        portal_tab = request.form.get('portal_tab', 'login').strip().lower()
+        email = request.form.get('email', '').strip()
+        password = request.form.get('password', '')
+        remember = bool(request.form.get('remember'))
+        required_role = 'admin' if portal_tab == 'admin' else None
+
+        ok, msg, user = authenticate_user(
+            email,
+            password,
+            required_role=required_role,
+            ip_address=request.remote_addr or '',
+        )
+        if not ok:
+            return render_template('auth_portal.html', mode=portal_tab, error=msg, prefill_email=email, next_url=next_url)
+
+        session.clear()
+        session['user_id'] = user['id']
+        session['user_role'] = user['role']
+        session.permanent = remember
+        flash(f"Welcome back, {user['name']}!", 'success')
+
+        if _is_safe_next_url(next_url):
+            return redirect(next_url)
+        if user['role'] == 'admin':
+            return redirect(url_for('admin_dashboard'))
+        return redirect(url_for('account'))
+
+    return render_template('auth_portal.html', mode=tab, next_url=next_url, sms_gateway=sms_gateway)
+
+
+@app.route('/api/auth/send-phone-otp', methods=['POST'])
+def api_send_phone_otp():
+    data = request.get_json(silent=True) or {}
+    raw_phone = (data.get('phone') or request.form.get('phone') or '').strip()
+    cc = (data.get('country_code') or request.form.get('country_code') or '+91').strip() or '+91'
+    purpose = (data.get('purpose') or 'login').strip()
+    ok, msg, info = create_phone_otp(
+        raw_phone,
+        purpose=purpose,
+        default_cc=cc,
+        ip_address=request.remote_addr or '',
+    )
+    if not ok:
+        return jsonify({'success': False, 'error': msg}), 400
+    return jsonify({
+        'success': True,
+        'message': msg,
+        **(info or {}),
+    })
+
+
+@app.route('/api/auth/verify-phone-otp', methods=['POST'])
+def api_verify_phone_otp():
+    data = request.get_json(silent=True) or {}
+    raw_phone = (data.get('phone') or request.form.get('phone') or '').strip()
+    cc = (data.get('country_code') or request.form.get('country_code') or '+91').strip() or '+91'
+    otp_code = (data.get('otp_code') or request.form.get('otp_code') or '').strip()
+    name = (data.get('name') or request.form.get('name') or '').strip()
+    home_city = (data.get('home_city') or request.form.get('home_city') or '').strip()
+    verify_mode = (data.get('mode') or 'login').strip().lower()
+    next_url = (data.get('next') or '').strip()
+
+    attach_uid = None
+    if verify_mode == 'attach':
+        cur_u = _current_session_user()
+        if not cur_u:
+            return jsonify({'success': False, 'error': 'Please sign in first to verify a mobile number.'}), 401
+        attach_uid = cur_u['id']
+
+    ok, msg, user = verify_phone_otp(
+        raw_phone,
+        otp_code,
+        default_cc=cc,
+        name=name,
+        home_city=home_city,
+        attach_user_id=attach_uid,
+        ip_address=request.remote_addr or '',
+    )
+    if not ok or not user:
+        return jsonify({'success': False, 'error': msg}), 400
+
+    if not attach_uid:
+        session.clear()
+        session['user_id'] = user['id']
+        session['user_role'] = user['role']
+        session.permanent = True
+
+    dest_url = next_url if _is_safe_next_url(next_url) else (
+        url_for('admin_dashboard') if user.get('role') == 'admin' and not attach_uid else url_for('account')
+    )
+    return jsonify({
+        'success': True,
+        'message': msg,
+        'redirect_url': dest_url,
+        'user': {
+            'id': user['id'],
+            'name': user['name'],
+            'email': user['email'],
+            'phone': user.get('phone', ''),
+            'phone_verified': bool(user.get('phone_verified')),
+            'role': user['role'],
+        },
+    })
+
+
+@app.route('/register', methods=['GET', 'POST'])
+def register():
+    next_url = request.args.get('next', '') or request.form.get('next', '')
+    if request.method == 'POST':
+        name = request.form.get('name', '').strip()
+        email = request.form.get('email', '').strip()
+        home_city = request.form.get('home_city', '').strip()
+        password = request.form.get('password', '')
+        confirm_password = request.form.get('confirm_password', '')
+
+        if password != confirm_password:
+            return render_template(
+                'auth_portal.html',
+                mode='register',
+                error='Passwords do not match.',
+                prefill_name=name,
+                prefill_email=email,
+                prefill_city=home_city,
+                next_url=next_url,
+            )
+
+        ok, msg, user = register_user(
+            name=name,
+            email=email,
+            password=password,
+            home_city=home_city,
+            role='traveler',
+            ip_address=request.remote_addr or '',
+        )
+        if not ok:
+            return render_template(
+                'auth_portal.html',
+                mode='register',
+                error=msg,
+                prefill_name=name,
+                prefill_email=email,
+                prefill_city=home_city,
+                next_url=next_url,
+            )
+
+        session.clear()
+        session['user_id'] = user['id']
+        session['user_role'] = user['role']
+        session.permanent = True
+        flash(f"Account created! Welcome to TripTics, {user['name']}.", 'success')
+        if _is_safe_next_url(next_url):
+            return redirect(next_url)
+        return redirect(url_for('account'))
+
+    return render_template('auth_portal.html', mode='register', next_url=next_url)
+
+
+def _handle_send_reset_otp(email, ip_address):
+    """Creates and emails a 5-minute OTP via Gmail SMTP without leaking OTPs or user existence."""
+    email_cfg = get_email_gateway_status()
+    if not email_cfg.get('configured'):
+        return False, 503, 'Email delivery is not configured yet. Set GMAIL_SMTP_USER and GMAIL_APP_PASSWORD in .env.', {}
+
+    ok, msg, reset_info = create_password_reset(
+        email,
+        ip_address=ip_address,
+        ttl_minutes=5,
+        cooldown_seconds=60,
+        hourly_limit=8,
+    )
+    if not ok:
+        code = 429 if ('wait' in msg.lower() or 'too many' in msg.lower()) else 400
+        return False, code, msg, reset_info or {}
+
+    if reset_info:
+        sent, send_msg = send_password_reset_otp_email(
+            to_email=reset_info['email'],
+            recipient_name=reset_info['name'],
+            otp_code=reset_info['otp_code'],
+            ttl_minutes=reset_info['expires_minutes'],
+        )
+        if not sent:
+            revoke_password_reset(reset_info.get('reset_id'))
+            return False, 502, send_msg, {}
+
+    generic_msg = 'If an account matches that email address, a 6-digit verification code has been sent via email. It expires in 5 minutes.'
+    return True, 200, generic_msg, {'expires_seconds': 300, 'cooldown_seconds': 60}
+
+
+@app.route('/forgot-password', methods=['GET', 'POST'])
+def forgot_password():
+    email_gateway = get_email_gateway_status()
+    if request.method == 'POST':
+        email = request.form.get('email', '').strip()
+        ok, _, msg, meta = _handle_send_reset_otp(email, request.remote_addr or '')
+        if not ok:
+            return render_template(
+                'auth_portal.html',
+                mode='forgot',
+                forgot_stage='request',
+                error=msg,
+                prefill_email=email,
+                email_gateway=email_gateway,
+            )
+
+        return render_template(
+            'auth_portal.html',
+            mode='forgot',
+            forgot_stage='verify',
+            prefill_email=email.strip().lower(),
+            success_msg=msg,
+            expires_seconds=meta.get('expires_seconds', 300),
+            cooldown_seconds=meta.get('cooldown_seconds', 60),
+            email_gateway=email_gateway,
+        )
+
+    return render_template('auth_portal.html', mode='forgot', forgot_stage='request', email_gateway=email_gateway)
+
+
+@app.route('/api/auth/forgot-password/send-otp', methods=['POST'])
+def api_forgot_send_otp():
+    data = request.get_json(silent=True) or {}
+    email = (data.get('email') or request.form.get('email') or '').strip()
+    ok, status_code, msg, meta = _handle_send_reset_otp(email, request.remote_addr or '')
+    if not ok:
+        return jsonify({'success': False, 'error': msg, **meta}), status_code
+    return jsonify({
+        'success': True,
+        'message': msg,
+        'expires_seconds': meta.get('expires_seconds', 300),
+        'cooldown_seconds': meta.get('cooldown_seconds', 60),
+    })
+
+
+@app.route('/api/auth/forgot-password/verify-otp', methods=['POST'])
+def api_forgot_verify_otp():
+    data = request.get_json(silent=True) or {}
+    email = (data.get('email') or request.form.get('email') or '').strip()
+    otp_code = (data.get('otp_code') or request.form.get('otp_code') or '').strip()
+
+    ok, msg, info = verify_password_reset_otp(email, otp_code, ip_address=request.remote_addr or '')
+    if not ok:
+        return jsonify({'success': False, 'error': msg}), 400
+
+    session['pw_reset_grant'] = info['reset_grant']
+    session['pw_reset_email'] = info['email']
+    return jsonify({
+        'success': True,
+        'message': msg,
+        'email': info['email'],
+    })
+
+
+@app.route('/api/auth/forgot-password/reset', methods=['POST'])
+def api_forgot_complete_reset():
+    data = request.get_json(silent=True) or {}
+    email = (session.get('pw_reset_email') or data.get('email') or '').strip()
+    reset_grant = session.get('pw_reset_grant') or ''
+    otp_code = (data.get('otp_code') or '').strip()
+    new_pw = data.get('new_password') or ''
+    confirm_pw = data.get('confirm_password') or ''
+
+    if new_pw != confirm_pw:
+        return jsonify({'success': False, 'error': 'Passwords do not match.'}), 400
+
+    ok, msg = complete_password_reset(
+        new_password=new_pw,
+        email=email,
+        otp_code=otp_code,
+        reset_grant=reset_grant,
+        ip_address=request.remote_addr or '',
+    )
+    if not ok:
+        return jsonify({'success': False, 'error': msg}), 400
+
+    session.pop('pw_reset_grant', None)
+    session.pop('pw_reset_email', None)
+    return jsonify({
+        'success': True,
+        'message': msg,
+        'redirect_url': url_for('login', tab='admin'),
+    })
+
+
+@app.route('/reset-password', methods=['GET', 'POST'])
+def reset_password():
+    token = request.args.get('token', '') or request.form.get('token', '')
+    prefill_email = request.args.get('email', '') or request.form.get('email', '')
+    if request.method == 'POST':
+        otp_code = request.form.get('otp_code', '').strip()
+        new_pw = request.form.get('new_password', '')
+        confirm_pw = request.form.get('confirm_password', '')
+
+        if new_pw != confirm_pw:
+            return render_template(
+                'auth_portal.html',
+                mode='reset',
+                token=token,
+                prefill_email=prefill_email,
+                error='Passwords do not match.',
+            )
+
+        ok, msg = complete_password_reset(
+            new_password=new_pw,
+            token=token,
+            email=prefill_email,
+            otp_code=otp_code,
+            ip_address=request.remote_addr or '',
+        )
+        if not ok:
+            return render_template(
+                'auth_portal.html',
+                mode='reset',
+                token=token,
+                prefill_email=prefill_email,
+                error=msg,
+            )
+        flash(msg, 'success')
+        return redirect(url_for('login'))
+
+    return render_template('auth_portal.html', mode='reset', token=token, prefill_email=prefill_email)
+
+
+@app.route('/logout')
+def logout():
+    user = _current_session_user()
+    if user:
+        log_auth_event(user['email'], 'logout', 'User signed out', ip_address=request.remote_addr or '')
+    session.clear()
+    flash('You have signed out cleanly.', 'info')
+    return redirect(url_for('login'))
+
+
+@app.route('/account', methods=['GET', 'POST'])
+@login_required
+def account():
+    user = _current_session_user()
+    if request.method == 'POST':
+        name = request.form.get('name', '').strip()
+        home_city = request.form.get('home_city', '').strip()
+        current_pw = request.form.get('current_password', '')
+        new_pw = request.form.get('new_password', '')
+        confirm_pw = request.form.get('confirm_password', '')
+
+        if new_pw and new_pw != confirm_pw:
+            return render_template('account.html', user=user, error='New passwords do not match.')
+
+        ok, msg = update_user_profile_or_password(
+            user_id=user['id'],
+            name=name,
+            home_city=home_city,
+            current_password=current_pw,
+            new_password=new_pw,
+        )
+        if not ok:
+            return render_template('account.html', user=user, error=msg)
+        flash(msg, 'success')
+        return redirect(url_for('account'))
+
+    from utils.trip_tracker import get_all_trips
+    saved_trips = get_all_trips()
+    return render_template('account.html', user=user, saved_trips=saved_trips, sms_gateway=get_sms_gateway_status())
+
+
+@app.route('/admin')
+@admin_required
+def admin_dashboard():
+    admin_user = _current_session_user()
+    users = list_all_users()
+    audit_logs = list_recent_audit_logs(limit=25)
+
+    from utils.trip_tracker import get_all_trips
+    trips = get_all_trips()
+
+    # Load real runtime cache telemetry safely without touching files
+    base_dir = os.path.dirname(os.path.abspath(__file__))
+    photo_count = 0
+    voice_sessions = 0
+    try:
+        with open(os.path.join(base_dir, 'data', 'verified_photos_cache.json'), 'r', encoding='utf-8') as f:
+            photo_count = len(json.load(f))
+    except Exception:
+        pass
+    try:
+        with open(os.path.join(base_dir, 'data', 'agent_memory.json'), 'r', encoding='utf-8') as f:
+            voice_sessions = len((json.load(f) or {}).get('sessions', {}))
+    except Exception:
+        pass
+
+    dest_records = destinations_df[['Destination', 'State', 'Type', 'Avg_Hotel_Per_Day', 'Crowd_Level']].head(30).to_dict('records')
+    telemetry = {
+        'total_users': len(users),
+        'active_users': sum(1 for u in users if int(u.get('is_active', 0)) == 1),
+        'admin_count': sum(1 for u in users if u.get('role') == 'admin'),
+        'total_destinations': len(destinations_df),
+        'total_states': len(STATE_INFO),
+        'saved_trips': len(trips),
+        'voice_sessions': voice_sessions,
+        'cached_photos': photo_count,
+    }
+    return render_template(
+        'admin_dashboard.html',
+        admin_user=admin_user,
+        users=users,
+        audit_logs=audit_logs,
+        trips=trips[:15],
+        dest_records=dest_records,
+        telemetry=telemetry,
+    )
+
+
+@app.route('/admin/users/<int:user_id>/role', methods=['POST'])
+@admin_required
+def admin_update_role(user_id):
+    admin_user = _current_session_user()
+    next_role = request.form.get('role', 'traveler').strip().lower()
+    ok, msg = admin_set_user_role(user_id, next_role, actor_user_id=admin_user['id'])
+    flash(msg, 'success' if ok else 'danger')
+    return redirect(url_for('admin_dashboard'))
+
+
+@app.route('/admin/users/<int:user_id>/status', methods=['POST'])
+@admin_required
+def admin_toggle_status(user_id):
+    admin_user = _current_session_user()
+    ok, msg = admin_toggle_user_status(user_id, actor_user_id=admin_user['id'])
+    flash(msg, 'success' if ok else 'danger')
+    return redirect(url_for('admin_dashboard'))
+
+
 if __name__ == '__main__':
-    app.run(host='0.0.0.0', port=5000, debug=True, use_reloader=False)
+    debug_flag = os.environ.get('FLASK_DEBUG', '0').lower() in ('1', 'true', 'yes')
+    app.run(host='0.0.0.0', port=5000, debug=debug_flag, use_reloader=False)

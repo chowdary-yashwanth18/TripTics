@@ -150,6 +150,12 @@
         var langPills = document.querySelectorAll(".vt2-lang-pill");
         var modeBtns = document.querySelectorAll("[data-mode]");
 
+        var voiceOrb = document.getElementById("vt2-voice-orb");
+        var liveTranscriptEl = document.getElementById("vt2-live-transcript");
+        var currentAbortCtrl = null;
+        var currentAudioEl = null;
+        var currentAudioUrl = null;
+        var capabilities = { groq_stt_configured: false, edge_tts_available: false };
         var sessionId = getSessionId();
         var currentLang = "en-IN";
         var currentMode = "voice";
@@ -168,6 +174,13 @@
         var speechQueueToken = 0;
         var pendingNavTimer = null;
 
+        fetch("/api/voice-agent/capabilities")
+            .then(function (r) { return r.json(); })
+            .then(function (c) {
+                if (c && c.success) capabilities = c;
+            })
+            .catch(function () {});
+
         if (document.getElementById("floating-ai-widget")) {
             triggerBtn.classList.add("vt2-stacked");
             panel.classList.add("vt2-stacked");
@@ -177,6 +190,15 @@
             statusDot.className = "vt2-status-dot";
             if (mode) statusDot.classList.add("is-" + mode);
             statusText.textContent = text;
+            if (voiceOrb) {
+                voiceOrb.className = "vt2-orb-3d";
+                if (mode) voiceOrb.classList.add("is-" + mode);
+            }
+            if (liveTranscriptEl && text && mode === "listening") {
+                liveTranscriptEl.textContent = text;
+            } else if (liveTranscriptEl && !mode && activeTranscript) {
+                liveTranscriptEl.textContent = "Last heard: \"" + activeTranscript.slice(0, 48) + "\"";
+            }
         }
 
         function renderModeUI() {
@@ -571,6 +593,17 @@
 
         function stopSpeaking() {
             speechQueueToken += 1;
+            if (currentAudioEl) {
+                try {
+                    currentAudioEl.pause();
+                    currentAudioEl.src = "";
+                } catch (e) {}
+                currentAudioEl = null;
+            }
+            if (currentAudioUrl) {
+                try { URL.revokeObjectURL(currentAudioUrl); } catch (e) {}
+                currentAudioUrl = null;
+            }
             if (window.speechSynthesis) {
                 window.speechSynthesis.cancel();
             }
@@ -582,27 +615,8 @@
             }
         }
 
-        function pickBestVoice(langCode) {
-            var voices = (window.speechSynthesis && window.speechSynthesis.getVoices()) || [];
-            var exact = voices.filter(function (v) {
-                return v.lang && v.lang.toLowerCase() === langCode.toLowerCase();
-            });
-            var preferred = exact.find(function (v) {
-                return /natural|neural|google|ravi|heera|shruti|mohan|swara/i.test(v.name || "");
-            });
-            if (preferred) return preferred;
-            if (exact.length) return exact[0];
-            var shortPrefix = langCode.split("-")[0].toLowerCase();
-            return voices.find(function (v) {
-                return v.lang && v.lang.toLowerCase().startsWith(shortPrefix);
-            }) || null;
-        }
-
-        function speakText(text, lang) {
+        function speakWithBrowserSynthesis(text, targetLang, myToken) {
             if (!text || !window.speechSynthesis) return;
-            stopSpeaking();
-            var myToken = speechQueueToken;
-            var targetLang = lang || currentLang;
             var chosenVoice = pickBestVoice(targetLang);
 
             // Split into crisp sentences so TTS sounds natural & yields quickly on barge-in
@@ -620,7 +634,7 @@
                         triggerBtn.classList.remove("is-speaking");
                         stopSpeechBtn.classList.add("d-none");
                         if (!isListening && !isBusy) {
-                            setStatus("ready", "Ready · " + (LANG_CONFIG[currentLang] || LANG_CONFIG["en-IN"]).label);
+                            setStatus("", "Ready · " + (LANG_CONFIG[currentLang] || LANG_CONFIG["en-IN"]).label);
                         }
                     }
                     return;
@@ -647,6 +661,62 @@
                 window.speechSynthesis.speak(utter);
             }
             nextChunk();
+        }
+
+        function speakText(text, lang) {
+            if (!text) return;
+            stopSpeaking();
+            var myToken = speechQueueToken;
+            var targetLang = lang || currentLang;
+
+            if (capabilities.edge_tts_available) {
+                fetch("/api/voice-agent/tts", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ text: text, language: targetLang })
+                })
+                .then(function (resp) {
+                    if (myToken !== speechQueueToken) return null;
+                    var ct = (resp.headers.get("Content-Type") || "").toLowerCase();
+                    if (resp.ok && ct.indexOf("audio/") !== -1) {
+                        return resp.blob();
+                    }
+                    return null;
+                })
+                .then(function (blob) {
+                    if (myToken !== speechQueueToken) return;
+                    if (!blob) {
+                        speakWithBrowserSynthesis(text, targetLang, myToken);
+                        return;
+                    }
+                    currentAudioUrl = URL.createObjectURL(blob);
+                    currentAudioEl = new Audio(currentAudioUrl);
+                    isSpeaking = true;
+                    triggerBtn.classList.add("is-speaking");
+                    stopSpeechBtn.classList.remove("d-none");
+                    setStatus("speaking", "Speaking response via Edge Neural TTS...");
+                    currentAudioEl.onended = function () {
+                        if (myToken === speechQueueToken) stopSpeaking();
+                    };
+                    currentAudioEl.onerror = function () {
+                        if (myToken === speechQueueToken) {
+                            speakWithBrowserSynthesis(text, targetLang, myToken);
+                        }
+                    };
+                    currentAudioEl.play().catch(function () {
+                        if (myToken === speechQueueToken) {
+                            speakWithBrowserSynthesis(text, targetLang, myToken);
+                        }
+                    });
+                })
+                .catch(function () {
+                    if (myToken === speechQueueToken) {
+                        speakWithBrowserSynthesis(text, targetLang, myToken);
+                    }
+                });
+                return;
+            }
+            speakWithBrowserSynthesis(text, targetLang, myToken);
         }
 
         function drawWaveform() {
@@ -745,11 +815,74 @@
                 renderModeUI();
             }
 
+            // Groq Whisper Audio Upload Recorder when configured (with Web Speech fallback)
+            if (capabilities.groq_stt_configured && navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder) {
+                startGroqRecorder();
+                return;
+            }
+
             var SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
             if (!SpeechRec) {
-                setStatus("", "Voice mic requires Chrome or Edge — type below");
+                setStatus("error", "Voice mic unavailable — please type below");
                 textInput.focus();
                 return;
+            }
+
+            function startGroqRecorder() {
+                navigator.mediaDevices.getUserMedia({ audio: true }).then(function (stream) {
+                    var recChunks = [];
+                    var recorder = new MediaRecorder(stream);
+                    isListening = true;
+                    micBtn.classList.add("is-listening");
+                    triggerBtn.classList.add("is-listening");
+                    micIcon.className = "bi bi-stop-fill";
+                    setStatus("listening", "Recording via Groq Whisper (" + (LANG_CONFIG[currentLang] || LANG_CONFIG["en-IN"]).label + ") — tap Stop when done");
+
+                    recorder.ondataavailable = function (ev) {
+                        if (ev.data && ev.data.size > 0) recChunks.push(ev.data);
+                    };
+                    recorder.onstop = function () {
+                        stream.getTracks().forEach(function (t) { try { t.stop(); } catch (e) {} });
+                        resetMicUi();
+                        var blob = new Blob(recChunks, { type: "audio/webm" });
+                        if (blob.size < 64) {
+                            setStatus("", "No audio recorded — tap Mic or type below");
+                            return;
+                        }
+                        setStatus("thinking", "Transcribing with Groq Whisper...");
+                        var fd = new FormData();
+                        fd.append("audio", blob, "voice.webm");
+                        fd.append("language", currentLang);
+                        fetch("/api/voice-agent/stt", { method: "POST", body: fd })
+                            .then(function (r) { return r.json(); })
+                            .then(function (d) {
+                                if (d && d.success && d.transcript) {
+                                    activeTranscript = d.transcript;
+                                    if (liveTranscriptEl) liveTranscriptEl.textContent = "Heard: \"" + d.transcript + "\"";
+                                    submitTurn(d.transcript, d.confidence || 0.94);
+                                } else {
+                                    setStatus("error", (d && d.error) || "Speech fallback: type or tap Mic again");
+                                }
+                            })
+                            .catch(function () {
+                                setStatus("error", "Groq Whisper unreachable — please type below");
+                            });
+                    };
+
+                    var prevOnClick = micBtn.onclick;
+                    var stopNow = function (ev) {
+                        if (ev) ev.stopImmediatePropagation();
+                        micBtn.removeEventListener("click", stopNow, true);
+                        try { recorder.stop(); } catch (e) {}
+                    };
+                    micBtn.addEventListener("click", stopNow, true);
+                    recorder.start();
+                    silenceSendTimer = setTimeout(function () {
+                        if (recorder.state === "recording") stopNow();
+                    }, 9000);
+                }).catch(function () {
+                    setStatus("error", "Microphone permission denied — allow mic or type below");
+                });
             }
 
             activeTranscript = "";
@@ -914,7 +1047,13 @@
 
             stopSpeaking();
             textInput.value = "";
+            if (liveTranscriptEl) liveTranscriptEl.textContent = "You: \"" + clean.slice(0, 60) + (clean.length > 60 ? "..." : "") + "\"";
             appendMessage("user", clean);
+
+            if (currentAbortCtrl) {
+                try { currentAbortCtrl.abort(); } catch (e) {}
+            }
+            currentAbortCtrl = (typeof AbortController !== "undefined") ? new AbortController() : null;
 
             isBusy = true;
             sendBtn.disabled = true;
@@ -922,6 +1061,7 @@
 
             fetch("/api/voice-agent/turn", {
                 method: "POST",
+                signal: currentAbortCtrl ? currentAbortCtrl.signal : undefined,
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({
                     message: clean,
@@ -937,13 +1077,17 @@
                 sendBtn.disabled = false;
 
                 if (!data || !data.success) {
+                    setStatus("error", (data && data.error) || "Could not process request");
                     appendMessage("assistant", (data && data.error) || "I could not process that request. Please try again.", {});
-                    setStatus("", "Ready");
                     return;
                 }
 
                 if (data.language && LANG_CONFIG[data.language] && data.language !== currentLang) {
                     currentLang = data.language;
+                }
+
+                if (data.client_action) {
+                    setStatus("executing", data.client_action.label || "Executing website action...");
                 }
 
                 renderActivePlan(data.active_plan || null, data.ride_state || null);
@@ -969,11 +1113,15 @@
                     handleClientAction(data.client_action);
                 }
             })
-            .catch(function () {
+            .catch(function (err) {
                 isBusy = false;
                 sendBtn.disabled = false;
+                if (err && err.name === "AbortError") {
+                    setStatus("", "Cancelled");
+                    return;
+                }
+                setStatus("error", "Connection issue — please try again");
                 appendMessage("assistant", "I encountered a connection issue reaching TripTics. Please try again.", {});
-                setStatus("", "Ready");
             });
         }
 

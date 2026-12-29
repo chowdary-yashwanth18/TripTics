@@ -3,3 +3,7 @@ pandas
 numpy
 matplotlib
 plotly
+razorpay
+google-genai
+groq
+edge-tts
