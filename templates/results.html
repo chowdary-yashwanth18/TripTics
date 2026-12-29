@@ -4,7 +4,7 @@
 ₹{{ amount }}{% if currency_info and currency_info.code != 'INR' %} ({{ currency_info.symbol }}{{ (amount * currency_info.rate)|int }}){% endif %}
 {%- endmacro %}
 
-{% macro destination_card(rec, budget, days, travelers, currency_info, is_top=False, is_alt=False) %}
+{% macro destination_card(rec, budget, days, travelers, currency_info, is_top=False, is_alt=False, is_wide=False) %}
     <div class="glass-card h-100 position-relative {% if is_alt or rec.Total_Cost > budget %}border-warning{% elif is_top %}border-primary shadow-lg rb-border-glow{% endif %}" data-rb-tilt data-rb-tilt-max="2.8">
         {% if is_alt or rec.Total_Cost > budget %}
         <div class="position-absolute top-0 start-50 translate-middle badge rounded-pill bg-warning text-dark px-3 py-2 shadow" style="z-index: 1;">
@@ -17,6 +17,8 @@
         {% endif %}
         
         <div class="p-4 pt-5">
+            {% set dest_id = rec.Destination | replace(' ', '_') | replace(',', '') | replace("'", "") %}
+            {% if is_wide %}<div class="row g-4 align-items-start"><div class="col-12 col-lg-6">{% endif %}
             <h4 class="card-title text-primary fw-bold">{{ rec.Destination }}, {{ rec.State }}</h4>
             {% if rec.Distance_km > 0 %}
             <p class="text-muted small mb-2"><i class="bi bi-pin-map-fill text-danger"></i> Distance from {{ starting_city }}: <strong class="text-dark">{{ rec.Distance_km }} km</strong></p>
@@ -393,6 +395,7 @@
             </div>
             {% endif %}
 
+            {% if is_wide %}</div><div class="col-12 col-lg-6">{% endif %}
             {# ── Famous Stays & Dining ── #}
             {% set local_stays = generate_hotels(rec.Destination ~ ', ' ~ rec.State) %}
             {% if local_stays %}
@@ -663,6 +666,7 @@
                 </div>
             </div>
             {% endif %}
+            {% if is_wide %}</div></div>{% endif %}
         </div>
     </div>
 {% endmacro %}
@@ -1093,9 +1097,10 @@
         </div>
     </div>
     <div class="row g-4 mb-5">
+        {% set total_cards = display_list|length %}
         {% for rec in display_list %}
-        <div class="col-md-4" id="rec-card-{{ loop.index }}" data-rb-reveal>
-            {{ destination_card(rec, budget, days, travelers, currency_info, is_top=(loop.index == 1)) }}
+        <div class="{% if total_cards == 1 %}col-12{% elif total_cards == 2 %}col-12 col-lg-6{% else %}col-12 col-md-6 col-xl-4{% endif %}" id="rec-card-{{ loop.index }}" data-rb-reveal>
+            {{ destination_card(rec, budget, days, travelers, currency_info, is_top=(loop.index == 1), is_wide=(total_cards == 1)) }}
         </div>
         {% endfor %}
     </div>
@@ -1126,9 +1131,10 @@
     {% endif %}
 
     <div class="row g-4 mb-5">
+        {% set total_alts = alternatives|length %}
         {% for rec in alternatives %}
-        <div class="col-md-4" id="alt-card-{{ loop.index }}" data-rb-reveal>
-            {{ destination_card(rec, budget, days, travelers, currency_info, is_alt=True) }}
+        <div class="{% if total_alts == 1 %}col-12{% elif total_alts == 2 %}col-12 col-lg-6{% else %}col-12 col-md-6 col-xl-4{% endif %}" id="alt-card-{{ loop.index }}" data-rb-reveal>
+            {{ destination_card(rec, budget, days, travelers, currency_info, is_alt=True, is_wide=(total_alts == 1)) }}
         </div>
         {% endfor %}
     </div>
