@@ -150,6 +150,7 @@
         var expandIcon = document.getElementById("vt2-expand-icon");
         var chatModeBtn = document.getElementById("vt2-chatmode-btn");
         var statePill = document.getElementById("vt2-state-pill");
+        var enginePill = document.getElementById("vt2-voice-engine-pill");
         var resetBtn = document.getElementById("vt2-reset-btn");
         var autoSpeakBtn = document.getElementById("vt2-autospeak-btn");
         var stopRecBtn = document.getElementById("vt2-stop-rec-btn");
@@ -183,7 +184,7 @@
         var micDataArr = null;
         var recTimerHandle = null;
         var recStartedAt = 0;
-        var capabilities = { groq_stt_configured: false, edge_tts_available: false };
+        var capabilities = { groq_stt_configured: false, edge_tts_available: false, elevenlabs_tts_configured: false };
         var sessionId = getSessionId();
         var currentLang = "en-IN";
         var currentMode = "voice";
@@ -208,9 +209,20 @@
         fetch("/api/voice-agent/capabilities")
             .then(function (r) { return r.json(); })
             .then(function (c) {
-                if (c && c.success) capabilities = c;
+                if (c && c.success) {
+                    capabilities = c;
+                    if (enginePill && c.elevenlabs_tts_configured) {
+                        enginePill.classList.remove("d-none");
+                    }
+                }
             })
             .catch(function () {});
+
+        if (enginePill) {
+            enginePill.addEventListener("click", function () {
+                speakText("Hello! TripTics AI voice is powered by ElevenLabs multilingual neural speech.", toBcp47Lang(currentLang));
+            });
+        }
 
         if (document.getElementById("floating-ai-widget")) {
             triggerBtn.classList.add("vt2-stacked");
@@ -665,7 +677,9 @@
                         });
                     } else {
                         var hint = document.createElement("span");
-                        hint.textContent = "Groq Voice · Google Gemini";
+                        hint.textContent = capabilities.elevenlabs_tts_configured
+                            ? "ElevenLabs · Groq · Gemini"
+                            : "Groq Voice · Google Gemini";
                         actionsLeft.appendChild(hint);
                     }
                     footer.appendChild(actionsLeft);
@@ -799,7 +813,8 @@
             var myToken = speechQueueToken;
             var targetLang = toBcp47Lang(lang || currentLang);
 
-            if (capabilities.edge_tts_available) {
+            var activeTtsProvider = "edge-tts";
+            if (capabilities.elevenlabs_tts_configured || capabilities.edge_tts_available) {
                 fetch("/api/voice-agent/tts", {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
@@ -808,6 +823,7 @@
                 .then(function (resp) {
                     if (myToken !== speechQueueToken) return null;
                     var ct = (resp.headers.get("Content-Type") || "").toLowerCase();
+                    activeTtsProvider = (resp.headers.get("X-TTS-Provider") || "edge-tts").toLowerCase();
                     if (resp.ok && ct.indexOf("audio/") !== -1) {
                         return resp.blob();
                     }
@@ -829,7 +845,7 @@
                         pauseSpeechBtn.innerHTML = "<i class='bi bi-pause-fill'></i> Pause";
                     }
                     stopSpeechBtn.classList.remove("d-none");
-                    setStatus("speaking", "Speaking response via Edge Neural TTS...");
+                    setStatus("speaking", activeTtsProvider === "elevenlabs" ? "Speaking via ElevenLabs Voice..." : "Speaking via Edge Neural TTS...");
                     currentAudioEl.onended = function () {
                         if (myToken === speechQueueToken) stopSpeaking();
                     };

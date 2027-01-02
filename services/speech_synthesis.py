@@ -13,7 +13,11 @@ import subprocess
 import tempfile
 from typing import Any, Dict, Optional, Tuple
 
-from utils.speech_services import read_env_secret, synthesize_speech_edge_tts
+from utils.speech_services import (
+    read_env_secret,
+    synthesize_speech_edge_tts,
+    synthesize_speech_elevenlabs,
+)
 
 
 def is_piper_configured() -> bool:
@@ -55,11 +59,17 @@ def _synthesize_piper(text: str) -> Optional[bytes]:
 
 
 def synthesize_speech(text: str, language: str = "en-IN", prefer_local: bool = False) -> Tuple[Optional[bytes], Dict[str, Any]]:
-    """Returns `(audio_bytes, meta)` for Piper WAV, Edge TTS MP3, or browser fallback."""
+    """Returns `(audio_bytes, meta)` trying Piper (if prefer_local), ElevenLabs, Edge TTS, then browser fallback."""
     if prefer_local or read_env_secret("PREFER_LOCAL_TTS", "0") == "1":
         wav_bytes = _synthesize_piper(text)
         if wav_bytes:
             return wav_bytes, {"provider": "piper_local", "mime_type": "audio/wav"}
+
+    el_bytes, el_meta = synthesize_speech_elevenlabs(text, language=language)
+    if el_bytes:
+        out_el = dict(el_meta or {})
+        out_el.setdefault("mime_type", "audio/mpeg")
+        return el_bytes, out_el
 
     mp3_bytes, meta = synthesize_speech_edge_tts(text, language=language)
     if mp3_bytes:

@@ -517,6 +517,41 @@ class TestHackathonFeaturesAndSecurity(unittest.TestCase):
         ):
             self.assertIn(f'name: "{expected_action}"', bridge_js)
 
+    def test_elevenlabs_tts_integration_and_fallback(self):
+        from utils.speech_services import synthesize_speech_elevenlabs, get_speech_and_ai_capabilities
+
+        class _FakeResp:
+            def __init__(self, data):
+                self._data = data
+            def read(self):
+                return self._data
+            def __enter__(self):
+                return self
+            def __exit__(self, *a):
+                return False
+
+        fake_mp3 = b"ID3\x03\x00" + (b"\xaa" * 120)
+        with patch.dict(os.environ, {"ELEVENLABS_API_KEY": "test_el_secret_999"}):
+            caps = get_speech_and_ai_capabilities()
+            self.assertTrue(caps["elevenlabs_tts_configured"])
+            self.assertNotIn("test_el_secret_999", json.dumps(caps))
+
+            audio, meta = synthesize_speech_elevenlabs(
+                "Welcome to TripTics Araku Valley.",
+                language="en-IN",
+                api_opener=lambda req, timeout=8.0: _FakeResp(fake_mp3),
+            )
+            self.assertEqual(audio, fake_mp3)
+            self.assertEqual(meta["provider"], "elevenlabs")
+
+            # Timeout/error cleanly falls back without raising
+            def _boom(req, timeout=8.0):
+                raise TimeoutError("elevenlabs mock timeout")
+
+            audio_fb, meta_fb = synthesize_speech_elevenlabs("Test", api_opener=_boom)
+            self.assertIsNone(audio_fb)
+            self.assertEqual(meta_fb["fallback"], "edge_tts")
+
 
 if __name__ == "__main__":
     unittest.main()

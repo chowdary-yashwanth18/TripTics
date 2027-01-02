@@ -167,6 +167,25 @@
     color: #CBD5E1;
 }
 
+.vt2-engine-pill {
+    font-size: 0.62rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: rgba(16, 185, 129, 0.18);
+    border: 1px solid rgba(52, 211, 153, 0.45);
+    color: #6EE7B7;
+    cursor: pointer;
+    transition: background 0.15s ease, transform 0.15s ease;
+}
+
+.vt2-engine-pill:hover {
+    background: rgba(16, 185, 129, 0.30);
+    color: #ECFDF5;
+    transform: scale(1.04);
+}
+
 .vt2-state-pill.is-listening {
     background: rgba(16, 185, 129, 0.2);
     border-color: rgba(52, 211, 153, 0.55);

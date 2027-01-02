@@ -88,16 +88,16 @@ html {
    TWILIGHT LUXURY EDITORIAL HERO (FRONT PAGE OVERRIDES)
    ══════════════════════════════════════════════════════════════ */
 body.editorial-front-page {
-    background: #0D1428 !important;
+    background: #142042 !important;
     color: #F8FAFC;
 }
 
 body.editorial-front-page .navbar.navbar-editorial {
-    background: rgba(13, 20, 40, 0.64) !important;
-    backdrop-filter: blur(22px) saturate(175%);
-    -webkit-backdrop-filter: blur(22px) saturate(175%);
-    border-bottom: 1px solid rgba(255, 255, 255, 0.14) !important;
-    box-shadow: 0 10px 35px rgba(8, 13, 30, 0.25) !important;
+    background: rgba(24, 38, 76, 0.72) !important;
+    backdrop-filter: blur(22px) saturate(180%);
+    -webkit-backdrop-filter: blur(22px) saturate(180%);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.20) !important;
+    box-shadow: 0 10px 35px rgba(10, 18, 40, 0.22) !important;
 }
 
 body.editorial-front-page .navbar.navbar-editorial .navbar-brand {
@@ -107,12 +107,23 @@ body.editorial-front-page .navbar.navbar-editorial .navbar-brand {
 }
 
 body.editorial-front-page .navbar.navbar-editorial .nav-link {
-    color: rgba(241, 245, 249, 0.78) !important;
+    color: rgba(248, 250, 252, 0.90) !important;
 }
 
 body.editorial-front-page .navbar.navbar-editorial .nav-link:hover {
     color: #FFFFFF !important;
+    background: rgba(255, 255, 255, 0.12);
+}
+
+body.editorial-front-page .navbar.navbar-editorial #ttThemeToggle {
+    color: rgba(248, 250, 252, 0.90);
+    border-color: rgba(255, 255, 255, 0.26);
     background: rgba(255, 255, 255, 0.08);
+}
+
+body.editorial-front-page .navbar.navbar-editorial #ttThemeToggle:hover {
+    background: rgba(255, 255, 255, 0.16);
+    color: #FFFFFF;
 }
 
 body.editorial-front-page .navbar.navbar-editorial .nav-link.active-page {
@@ -162,8 +173,8 @@ body.rb-auth-body .navbar-toggler {
 body.editorial-front-page .rb-nav-signin-pill,
 body.nx-dash-body .rb-nav-signin-pill,
 body.rb-auth-body .rb-nav-signin-pill {
-    background: rgba(255, 255, 255, 0.10);
-    border: 1px solid rgba(255, 255, 255, 0.22);
+    background: rgba(255, 255, 255, 0.14);
+    border: 1px solid rgba(255, 255, 255, 0.28);
     color: #F8FAFC !important;
     box-shadow: none;
 }
@@ -204,7 +215,7 @@ body.editorial-front-page .editorial-nav-cta {
 }
 
 body.editorial-front-page .editorial-hero-stage {
-    background: #0D1428 !important;
+    background: #142042 !important;
     background-image: none !important;
     min-height: calc(100vh - 68px);
     padding: 2.5rem 0 3.25rem;
@@ -232,24 +243,24 @@ body.editorial-front-page .editorial-hero-stage {
 
 .rb-hero-backdrop-layer.is-active {
     opacity: 1;
-    filter: brightness(1.14) saturate(1.14);
+    filter: brightness(1.33) contrast(1.04) saturate(1.18);
     transform: scale(1.0);
 }
 
-/* Balanced airy twilight scrim: sharp text legibility on left while keeping full photo vibrancy */
+/* Lighter balanced twilight scrim: lets palace & scenery shine while keeping crisp text readability */
 .rb-hero-backdrop-scrim {
     position: absolute;
     inset: 0;
     z-index: 1;
     pointer-events: none;
     background:
-        linear-gradient(180deg, rgba(13, 20, 40, 0.34) 0%, rgba(13, 20, 40, 0.02) 26%, rgba(13, 20, 40, 0.10) 78%, #101832 100%),
-        linear-gradient(96deg, rgba(11, 17, 36, 0.78) 0%, rgba(13, 20, 42, 0.56) 38%, rgba(15, 23, 46, 0.22) 64%, rgba(15, 23, 46, 0.08) 100%);
+        linear-gradient(180deg, rgba(18, 30, 62, 0.22) 0%, rgba(18, 30, 62, 0.0) 28%, rgba(18, 30, 62, 0.06) 76%, #142042 100%),
+        linear-gradient(96deg, rgba(14, 24, 52, 0.58) 0%, rgba(16, 28, 58, 0.36) 38%, rgba(18, 31, 64, 0.10) 64%, rgba(18, 31, 64, 0.0) 100%);
 }
 
 @media (max-width: 991.98px) {
     .rb-hero-backdrop-scrim {
-        background: linear-gradient(180deg, rgba(11, 17, 36, 0.74) 0%, rgba(13, 20, 42, 0.46) 56%, #101832 100%);
+        background: linear-gradient(180deg, rgba(14, 24, 52, 0.56) 0%, rgba(16, 28, 58, 0.32) 56%, #142042 100%);
     }
 }
 
@@ -260,10 +271,10 @@ body.editorial-front-page .editorial-kicker {
     gap: 0.55rem;
     padding: 0.38rem 0.9rem 0.38rem 0.45rem;
     border-radius: 999px;
-    background: rgba(255, 255, 255, 0.07);
-    border: 1px solid rgba(229, 190, 115, 0.32);
+    background: rgba(255, 255, 255, 0.13);
+    border: 1px solid rgba(240, 206, 136, 0.45);
     backdrop-filter: blur(12px);
-    color: #F5D799;
+    color: #F8E0A8;
     font-size: 0.70rem;
     letter-spacing: 0.15em;
     margin-bottom: 1.35rem;
@@ -294,9 +305,10 @@ body.editorial-front-page .editorial-gold-rule {
 }
 
 body.editorial-front-page .editorial-lead {
-    color: rgba(226, 232, 240, 0.86);
+    color: rgba(244, 247, 252, 0.95);
     font-size: 1.02rem;
     max-width: 470px;
+    text-shadow: 0 2px 14px rgba(8, 14, 30, 0.52);
 }
 
 body.editorial-front-page .editorial-btn-dark {
@@ -314,52 +326,53 @@ body.editorial-front-page .editorial-btn-dark:hover {
 }
 
 body.editorial-front-page .editorial-btn-cream {
-    background: rgba(255, 255, 255, 0.08);
-    color: #F8FAFC;
-    border: 1px solid rgba(255, 255, 255, 0.22);
+    background: rgba(255, 255, 255, 0.14);
+    color: #FFFFFF;
+    border: 1px solid rgba(255, 255, 255, 0.32);
     backdrop-filter: blur(12px);
     padding: 0.88rem 1.55rem;
 }
 
 body.editorial-front-page .editorial-btn-cream:hover {
-    background: rgba(255, 255, 255, 0.16);
-    border-color: rgba(229, 190, 115, 0.55);
+    background: rgba(255, 255, 255, 0.22);
+    border-color: rgba(229, 190, 115, 0.65);
     color: #FFFFFF;
 }
 
 body.editorial-front-page .editorial-pillars {
-    border-top: 1px solid rgba(255, 255, 255, 0.14);
+    border-top: 1px solid rgba(255, 255, 255, 0.22);
     margin-top: 2.15rem;
     padding-top: 1.25rem;
     gap: 1.55rem;
 }
 
 body.editorial-front-page .editorial-pillar-icon {
-    background: rgba(255, 255, 255, 0.08);
-    border: 1px solid rgba(229, 190, 115, 0.35);
-    color: #F0CE88;
+    background: rgba(255, 255, 255, 0.14);
+    border: 1px solid rgba(229, 190, 115, 0.45);
+    color: #F4D898;
 }
 
 body.editorial-front-page .editorial-pillar-title {
     color: #FFFFFF;
+    text-shadow: 0 2px 10px rgba(8, 14, 30, 0.45);
 }
 
 body.editorial-front-page .editorial-pillar-sub {
-    color: rgba(203, 213, 225, 0.72);
+    color: rgba(226, 232, 240, 0.90);
 }
 
 /* ── Luminous Frosted Twilight Glass Planner Card ── */
 .rb-smoked-card {
-    background: linear-gradient(165deg, rgba(22, 32, 60, 0.58) 0%, rgba(15, 22, 44, 0.68) 100%) !important;
+    background: linear-gradient(165deg, rgba(34, 50, 92, 0.44) 0%, rgba(22, 34, 68, 0.54) 100%) !important;
     backdrop-filter: blur(22px) saturate(185%) !important;
     -webkit-backdrop-filter: blur(22px) saturate(185%) !important;
-    border: 1px solid rgba(255, 255, 255, 0.22) !important;
+    border: 1px solid rgba(255, 255, 255, 0.30) !important;
     border-radius: 1.5rem !important;
     padding: 1.5rem 1.55rem 1.35rem !important;
     color: #F8FAFC !important;
     box-shadow:
-        0 26px 60px -15px rgba(8, 12, 28, 0.55),
-        inset 0 1px 0 rgba(255, 255, 255, 0.18) !important;
+        0 24px 56px -14px rgba(10, 16, 36, 0.44),
+        inset 0 1px 0 rgba(255, 255, 255, 0.28) !important;
 }
 
 .rb-smoked-card .editorial-card-title {
@@ -368,24 +381,24 @@ body.editorial-front-page .editorial-pillar-sub {
 }
 
 .rb-smoked-card .text-muted {
-    color: rgba(203, 213, 225, 0.72) !important;
+    color: rgba(236, 242, 250, 0.90) !important;
 }
 
 .rb-smoked-card .editorial-field-row {
-    border-top: 1px solid rgba(255, 255, 255, 0.09);
+    border-top: 1px solid rgba(255, 255, 255, 0.14);
     padding: 0.72rem 0;
 }
 
 .rb-smoked-card .editorial-field-label {
-    color: rgba(226, 232, 240, 0.78);
+    color: rgba(241, 245, 249, 0.94);
     font-size: 0.67rem;
     letter-spacing: 0.09em;
 }
 
-.rb-smoked-card .form-control,
-.rb-smoked-card .form-select {
-    background: rgba(255, 255, 255, 0.07) !important;
-    border: 1px solid rgba(255, 255, 255, 0.16) !important;
+body.editorial-front-page .rb-smoked-card .form-control,
+body.editorial-front-page .rb-smoked-card .form-select {
+    background: rgba(255, 255, 255, 0.14) !important;
+    border: 1px solid rgba(255, 255, 255, 0.28) !important;
     color: #FFFFFF !important;
     border-radius: 0.78rem;
     padding: 0.58rem 0.85rem;
@@ -393,20 +406,20 @@ body.editorial-front-page .editorial-pillar-sub {
     box-shadow: none !important;
 }
 
-.rb-smoked-card .form-control::placeholder {
-    color: rgba(148, 163, 184, 0.75);
+body.editorial-front-page .rb-smoked-card .form-control::placeholder {
+    color: rgba(226, 232, 240, 0.80);
 }
 
 .rb-smoked-card .form-select option {
-    background: #0F172A;
+    background: #142042;
     color: #F8FAFC;
 }
 
-.rb-smoked-card .form-control:focus,
-.rb-smoked-card .form-select:focus {
-    background: rgba(255, 255, 255, 0.11) !important;
-    border-color: rgba(229, 190, 115, 0.78) !important;
-    box-shadow: 0 0 0 3px rgba(229, 190, 115, 0.22) !important;
+body.editorial-front-page .rb-smoked-card .form-control:focus,
+body.editorial-front-page .rb-smoked-card .form-select:focus {
+    background: rgba(255, 255, 255, 0.20) !important;
+    border-color: rgba(229, 190, 115, 0.85) !important;
+    box-shadow: 0 0 0 3px rgba(229, 190, 115, 0.24) !important;
 }
 
 /* Luminous Heroic Submit Button inside Planner Card */
@@ -442,7 +455,7 @@ body.editorial-front-page .editorial-pillar-sub {
     gap: 0.45rem;
     margin-top: 0.85rem;
     padding-top: 0.85rem;
-    border-top: 1px solid rgba(255, 255, 255, 0.10);
+    border-top: 1px solid rgba(255, 255, 255, 0.15);
 }
 
 @media (max-width: 575.98px) {
@@ -452,9 +465,9 @@ body.editorial-front-page .editorial-pillar-sub {
 }
 
 .rb-vibe-pill {
-    background: rgba(255, 255, 255, 0.06);
-    border: 1px solid rgba(255, 255, 255, 0.13);
-    color: rgba(241, 245, 249, 0.88);
+    background: rgba(255, 255, 255, 0.11);
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    color: #F8FAFC;
     border-radius: 0.72rem;
     padding: 0.42rem 0.35rem;
     font-size: 0.72rem;
@@ -469,16 +482,16 @@ body.editorial-front-page .editorial-pillar-sub {
 
 .rb-vibe-pill:hover,
 .rb-vibe-pill.active {
-    background: rgba(229, 190, 115, 0.18);
-    border-color: rgba(229, 190, 115, 0.68);
-    color: #F8E3B0;
+    background: rgba(229, 190, 115, 0.24);
+    border-color: rgba(229, 190, 115, 0.75);
+    color: #F9E7BC;
     transform: translateY(-1px);
 }
 
 body.editorial-front-page footer {
-    background: #101832 !important;
-    border-top: 1px solid rgba(255, 255, 255, 0.12) !important;
-    color: #CBD5E1 !important;
+    background: #142042 !important;
+    border-top: 1px solid rgba(255, 255, 255, 0.16) !important;
+    color: #E2E8F0 !important;
 }
 
 /* ── Hotels Cosmic Luxury Hero ── */
@@ -745,9 +758,9 @@ body.editorial-front-page footer {
 .rb-showcase-band {
     position: relative;
     background:
-        radial-gradient(circle at 18% 20%, rgba(56, 189, 248, 0.14), transparent 45%),
-        radial-gradient(circle at 84% 75%, rgba(168, 85, 247, 0.16), transparent 45%),
-        linear-gradient(180deg, #101832 0%, #162144 52%, #101832 100%);
+        radial-gradient(circle at 18% 20%, rgba(56, 189, 248, 0.18), transparent 45%),
+        radial-gradient(circle at 84% 75%, rgba(168, 85, 247, 0.18), transparent 45%),
+        linear-gradient(180deg, #142042 0%, #1B2B56 52%, #142042 100%);
     color: #F8FAFC;
     padding: 3.5rem 0 4.5rem;
     overflow: hidden;
@@ -844,10 +857,10 @@ body.editorial-front-page footer {
 }
 
 .rb-cap-card {
-    background: rgba(255, 255, 255, 0.05);
+    background: rgba(255, 255, 255, 0.08);
     backdrop-filter: blur(16px);
     -webkit-backdrop-filter: blur(16px);
-    border: 1px solid rgba(255, 255, 255, 0.12);
+    border: 1px solid rgba(255, 255, 255, 0.18);
     border-radius: 1.35rem;
     padding: 1.45rem;
     height: 100%;
@@ -855,10 +868,14 @@ body.editorial-front-page footer {
     transition: transform 0.3s var(--rb-ease-out), border-color 0.25s ease, background-color 0.25s ease;
 }
 
+.rb-cap-card p {
+    color: #CBD5E1 !important;
+}
+
 .rb-cap-card:hover {
     transform: translateY(-5px);
-    background: rgba(255, 255, 255, 0.09);
-    border-color: rgba(34, 211, 238, 0.45);
+    background: rgba(255, 255, 255, 0.13);
+    border-color: rgba(34, 211, 238, 0.55);
 }
 
 .rb-cap-icon {

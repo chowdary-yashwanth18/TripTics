@@ -715,10 +715,13 @@ def voice_agent_stt():
 @app.route('/api/voice-agent/tts', methods=['POST'])
 def voice_agent_tts():
     from flask import Response
-    from utils.speech_services import synthesize_speech_edge_tts
+    from utils.speech_services import synthesize_speech_edge_tts, synthesize_speech_elevenlabs
     data = request.get_json(silent=True) or {}
     text = (data.get('text') or '').strip()
     lang = data.get('language') or 'en-IN'
+    audio_bytes, meta = synthesize_speech_elevenlabs(text, language=lang)
+    if audio_bytes:
+        return Response(audio_bytes, mimetype='audio/mpeg', headers={'X-TTS-Provider': 'elevenlabs', 'Cache-Control': 'no-store'})
     audio_bytes, meta = synthesize_speech_edge_tts(text, language=lang)
     if audio_bytes:
         return Response(audio_bytes, mimetype='audio/mpeg', headers={'X-TTS-Provider': 'edge-tts', 'Cache-Control': 'no-store'})

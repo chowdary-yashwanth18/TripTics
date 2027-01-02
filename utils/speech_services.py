@@ -12,8 +12,10 @@ connectivity are unavailable.
 import asyncio
 import concurrent.futures
 import io
+import json
 import os
 import re
+import urllib.request
 
 try:
     from groq import Groq
@@ -91,6 +93,8 @@ def get_speech_and_ai_capabilities():
         "groq_whisper_model": read_env_secret("GROQ_WHISPER_MODEL", "whisper-large-v3-turbo"),
         "gemini_configured": bool(read_env_secret("GEMINI_API_KEY")),
         "gemini_model": read_env_secret("GEMINI_MODEL", "gemini-3.5-flash-lite"),
+        "elevenlabs_tts_configured": bool(read_env_secret("ELEVENLABS_API_KEY")),
+        "elevenlabs_model": read_env_secret("ELEVENLABS_MODEL_ID", "eleven_multilingual_v2"),
         "edge_tts_available": bool(edge_tts is not None and read_env_secret("EDGE_TTS_ENABLED", "1") != "0"),
         "browser_fallback_available": True,
         "ollama_available": bool(ollama_status.get("available")),
@@ -285,3 +289,56 @@ def synthesize_speech_edge_tts(text, language="en-IN", timeout_sec=6.0, communic
     except Exception:
         pass
     return None, {"fallback": "browser_tts", "error": "Edge TTS unavailable or timed out; using browser SpeechSynthesis fallback."}
+
+
+def synthesize_speech_elevenlabs(text, language="en-IN", timeout_sec=8.0, api_opener=None):
+    """
+    Synthesizes realistic multilingual voice audio via ElevenLabs REST API when
+    ELEVENLABS_API_KEY is set in `.env`. Automatically falls back cleanly on errors/timeouts.
+    Never exposes or logs the API key.
+    """
+    clean = re.sub(r"\s+", " ", str(text or "").strip())
+    if not clean:
+        return None, {"fallback": "edge_tts", "error": "Empty text."}
+    if read_env_secret("ELEVENLABS_ENABLED", "1") == "0":
+        return None, {"fallback": "edge_tts", "error": "ElevenLabs TTS disabled."}
+    api_key = read_env_secret("ELEVENLABS_API_KEY")
+    if not api_key:
+        return None, {"fallback": "edge_tts", "error": "ELEVENLABS_API_KEY not configured."}
+
+    voice_id = read_env_secret("ELEVENLABS_VOICE_ID", "EXAVITQu4vr4xnSDxMaL") or "EXAVITQu4vr4xnSDxMaL"
+    model_id = read_env_secret("ELEVENLABS_MODEL_ID", "eleven_multilingual_v2") or "eleven_multilingual_v2"
+    url = f"https://api.elevenlabs.io/v1/text-to-speech/{voice_id}"
+    payload = {
+        "text": clean[:600],
+        "model_id": model_id,
+        "voice_settings": {
+            "stability": 0.5,
+            "similarity_boost": 0.75,
+        },
+    }
+    req = urllib.request.Request(
+        url,
+        data=json.dumps(payload).encode("utf-8"),
+        headers={
+            "xi-api-key": api_key,
+            "Content-Type": "application/json",
+            "Accept": "audio/mpeg",
+        },
+        method="POST",
+    )
+    opener = api_opener or urllib.request.urlopen
+    try:
+        with opener(req, timeout=timeout_sec) as resp:
+            audio = resp.read()
+        if audio and len(audio) > 64:
+            return audio, {
+                "provider": "elevenlabs",
+                "voice": voice_id,
+                "model": model_id,
+                "language": str(language or "en-IN"),
+                "mime_type": "audio/mpeg",
+            }
+    except Exception as exc:
+        print(f"[ElevenLabs TTS fallback] {type(exc).__name__}")
+    return None, {"fallback": "edge_tts", "error": "ElevenLabs TTS unavailable; falling back to Edge Neural TTS."}
